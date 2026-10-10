@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const dateSchema = z.iso.date();
 export const timestampSchema = z.iso.datetime({ offset: true });
 export const decimalSchema = z.string().regex(/^-?\d+(?:\.\d+)?$/, 'Expected a decimal string.');
+export const sortDirectionSchema = z.enum(['asc', 'desc']);
 export const nullableDecimalSchema = decimalSchema.nullable();
 
 export const documentSourceSchema = z.enum(['GMAIL', 'UPLOAD']);

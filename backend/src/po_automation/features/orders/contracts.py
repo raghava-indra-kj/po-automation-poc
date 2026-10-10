@@ -2,12 +2,20 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, field_validator, model_validator
 
 from ...api.schema import ApiSchema
 from ..po_processing.contracts import ExtractedPO
+
+OrderSortColumn = Literal[
+    "poNumber", "buyerName", "supplierName", "poDate", "createdAt", "requestedDeliveryDate", "itemCount", "grandTotal"
+]
+RequestSortColumn = Literal[
+    "poNumber", "buyerName", "supplierName", "source", "receivedAt", "poDate", "grandTotal", "status", "requestedDeliveryDate"
+]
+SortDirection = Literal["asc", "desc"]
 
 
 class TextPatch(ApiSchema):
@@ -139,6 +147,7 @@ class RequestSummary(ApiSchema):
     original_filename: str | None
     received_at: datetime
     created_at: datetime
+    requested_delivery_date: date | None = None
     item_count: int
 
 
@@ -190,7 +199,11 @@ class OrderSummary(ApiSchema):
     grand_total: Decimal | None
     currency: str | None
     accepted_at: datetime
+    created_at: datetime
     item_count: int
+    requested_delivery_date: date | None = None
+    payment_terms: str | None = None
+    ship_to_name: str | None = None
 
 
 class OrderList(ApiSchema):

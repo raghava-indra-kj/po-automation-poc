@@ -1,7 +1,28 @@
 import { z } from 'zod';
-import { dateSchema, decimalSchema, extractedPOSchema, pageParamsSchema, timestampSchema } from './common';
+import {
+    dateSchema,
+    decimalSchema,
+    extractedPOSchema,
+    pageParamsSchema,
+    timestampSchema,
+    sortDirectionSchema,
+} from './common';
 
-export const ordersQuerySchema = pageParamsSchema.extend({ search: z.string().max(200).optional() });
+export const orderSortColumnSchema = z.enum([
+    'poNumber',
+    'buyerName',
+    'supplierName',
+    'poDate',
+    'createdAt',
+    'requestedDeliveryDate',
+    'itemCount',
+    'grandTotal',
+]);
+export const ordersQuerySchema = pageParamsSchema.extend({
+    search: z.string().max(200).optional(),
+    sortBy: orderSortColumnSchema.optional(),
+    sortDirection: sortDirectionSchema.optional(),
+});
 
 export const orderSummarySchema = z.strictObject({
     id: z.number().int(),
@@ -13,7 +34,11 @@ export const orderSummarySchema = z.strictObject({
     grandTotal: decimalSchema.nullable(),
     currency: z.string().nullable(),
     acceptedAt: timestampSchema,
+    createdAt: timestampSchema.nullable().default(null),
     itemCount: z.number().int(),
+    requestedDeliveryDate: dateSchema.nullable().default(null),
+    paymentTerms: z.string().nullable().default(null),
+    shipToName: z.string().nullable().default(null),
 });
 
 export const orderListSchema = z.strictObject({

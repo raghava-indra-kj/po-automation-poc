@@ -11,18 +11,33 @@ import {
     requestStatusSchema,
     timestampSchema,
     totalsSchema,
+    sortDirectionSchema,
 } from './common';
 
+export const requestSortColumnSchema = z.enum([
+    'poNumber',
+    'buyerName',
+    'supplierName',
+    'source',
+    'receivedAt',
+    'requestedDeliveryDate',
+    'poDate',
+    'grandTotal',
+    'status',
+]);
 export const requestsQuerySchema = pageParamsSchema.extend({
     status: requestStatusSchema.optional(),
     source: documentSourceSchema.optional(),
     search: z.string().max(200).optional(),
+    sortBy: requestSortColumnSchema.optional(),
+    sortDirection: sortDirectionSchema.optional(),
 });
 
 export const requestSummarySchema = z.strictObject({
     id: z.number().int(),
     poNumber: z.string().nullable(),
     poDate: dateSchema.nullable(),
+    requestedDeliveryDate: dateSchema.nullable().optional(),
     buyerName: z.string().nullable(),
     supplierName: z.string().nullable(),
     grandTotal: decimalSchema.nullable(),

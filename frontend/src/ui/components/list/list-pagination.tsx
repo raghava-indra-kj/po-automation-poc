@@ -7,12 +7,12 @@ export type ListPageInfo = { page: number; pageSize: number; total: number; tota
 
 export function ListPagination({
     data,
+    kind,
     onPageChange,
-    onPageSizeChange,
 }: {
     data: ListPageInfo;
+    kind: 'orders' | 'requests';
     onPageChange: (page: number) => void;
-    onPageSizeChange: (size: number) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     const { page, pageSize, total, totalPages } = data;
@@ -20,22 +20,15 @@ export function ListPagination({
     const visible = getVisibleOrderPages(page, pages);
     return (
         <Pagination size="sm" className="po-list-pagination" aria-label={t('lists.pagination')}>
-            <label className="po-list-page-size">
-                <span>{t('lists.rowsPerPage')}</span>
-                <select value={pageSize} onChange={(event) => onPageSizeChange(Number(event.target.value))}>
-                    {[10, 20, 50, 100].map((size) => (
-                        <option key={size} value={size}>
-                            {size}
-                        </option>
-                    ))}
-                </select>
-            </label>
             <Pagination.Summary>
-                {t('lists.range', {
-                    first: total ? (page - 1) * pageSize + 1 : 0,
-                    last: Math.min(page * pageSize, total),
-                    total,
-                })}
+                {total === 0
+                    ? t(kind === 'orders' ? 'orders.pagination.empty' : 'requests.pagination.empty')
+                    : t(kind === 'orders' ? 'orders.pagination.range' : 'requests.pagination.range', {
+                          first: (page - 1) * pageSize + 1,
+                          last: Math.min(page * pageSize, total),
+                          total,
+                          count: total,
+                      })}
             </Pagination.Summary>
             <Pagination.Content>
                 <Pagination.Item>
@@ -45,7 +38,6 @@ export function ListPagination({
                         aria-label={t('lists.previous')}
                     >
                         <Pagination.PreviousIcon />
-                        <span>{t('lists.previous')}</span>
                     </Pagination.Previous>
                 </Pagination.Item>
                 {visible[0] > 1 && (
@@ -99,7 +91,6 @@ export function ListPagination({
                         onPress={() => onPageChange(page + 1)}
                         aria-label={t('lists.next')}
                     >
-                        <span>{t('lists.next')}</span>
                         <Pagination.NextIcon />
                     </Pagination.Next>
                 </Pagination.Item>

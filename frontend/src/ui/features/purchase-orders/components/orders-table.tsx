@@ -3,27 +3,30 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { OrderList } from '@/infra/api/po-automation/contracts/orders';
 import { commonNamespace } from '@/infra/i18n/namespaces';
-import { ExpandableListTable, type ListTableToolbar } from '@/ui/components/list/expandable-list-table';
+import { ExpandableListTable, type ListTableToolbar, type ListSort } from '@/ui/components/list/expandable-list-table';
 import { BuyerIdentity } from '@/ui/components/list/buyer-identity';
 import { ListRowAction } from '@/ui/components/list/list-row-action';
-import { formatAcceptedAt, formatOrderAmount, formatOrderDate } from '../orders-format';
+import { ListText } from '@/ui/components/list/list-text';
+import { formatOrderAmount, formatOrderDate, formatAcceptedAt } from '../orders-format';
 
 export function OrdersTable({
     data,
     isLoading,
     hasSearch,
     onPageChange,
-    onPageSizeChange,
     toolbar,
     error,
+    sort,
+    onSortChange,
 }: {
     data: OrderList | undefined;
     isLoading: boolean;
     hasSearch: boolean;
     onPageChange: (page: number) => void;
-    onPageSizeChange: (size: number) => void;
     toolbar?: ListTableToolbar;
     error?: ReactNode;
+    sort?: ListSort;
+    onSortChange: (sort: ListSort | undefined) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     return (
@@ -37,18 +40,56 @@ export function OrdersTable({
             emptyTitle={t(hasSearch ? 'orders.table.noMatchesTitle' : 'orders.table.emptyTitle')}
             emptyDescription={t(hasSearch ? 'orders.table.noMatchesDescription' : 'orders.table.emptyDescription')}
             onPageChange={onPageChange}
-            onPageSizeChange={onPageSizeChange}
+            sort={sort}
+            defaultSort={{ column: 'createdAt', direction: 'descending' }}
+            onSortChange={onSortChange}
             columns={[
-                { id: 'reference', label: t('lists.poReference'), className: 'po-list-reference-column' },
-                { id: 'buyer', label: t('lists.buyer'), className: 'po-list-buyer-column' },
-                { id: 'supplier', label: t('orders.table.supplier'), className: 'po-list-supplier-column' },
-                { id: 'date', label: t('orders.table.poDate') },
-                { id: 'accepted', label: t('orders.table.acceptedAt'), defaultHidden: true },
-                { id: 'amount', label: t('orders.table.amount'), className: 'po-list-numeric' },
-                { id: 'action', label: t('orders.table.action'), className: 'po-list-action-column' },
+                {
+                    id: 'reference',
+                    label: t('orders.table.poNumber'),
+                    className: 'po-list-reference-column',
+                    sortKey: 'poNumber',
+                },
+                {
+                    id: 'buyer',
+                    label: t('orders.table.customer'),
+                    className: 'po-list-buyer-column',
+                    sortKey: 'buyerName',
+                },
+                {
+                    id: 'supplier',
+                    label: t('orders.table.supplier'),
+                    className: 'po-list-supplier-column',
+                    sortKey: 'supplierName',
+                },
+                {
+                    id: 'date',
+                    label: t('orders.table.createdDate'),
+                    className: 'po-list-date-column',
+                    sortKey: 'createdAt',
+                },
+                {
+                    id: 'delivery',
+                    label: t('orders.table.requestedDelivery'),
+                    className: 'po-list-delivery-column',
+                    sortKey: 'requestedDeliveryDate',
+                },
+                {
+                    id: 'items',
+                    label: t('orders.table.items'),
+                    className: 'po-list-items-column',
+                    isItemCount: true,
+                    sortKey: 'itemCount',
+                },
+                {
+                    id: 'amount',
+                    label: t('orders.table.orderTotal'),
+                    className: 'po-list-numeric',
+                    sortKey: 'grandTotal',
+                },
+                { id: 'action', label: t('orders.table.actions'), className: 'po-list-action-column' },
             ]}
             rows={(data?.items ?? []).map((order) => {
-                const date = formatAcceptedAt(order.acceptedAt);
                 const buyer = order.buyerName.trim() || order.poNumber;
                 return {
                     id: order.id,
@@ -61,19 +102,19 @@ export function OrdersTable({
                             </Link>
                         </div>,
                         <BuyerIdentity key="buyer" name={buyer} subtitle="" to={`/purchase-orders/${order.id}`} />,
-                        <span key="supplier" className="po-list-supplier" title={order.supplierName}>
-                            {order.supplierName}
-                        </span>,
-                        <span key="date" className="po-list-date">
-                            {formatOrderDate(order.poDate)}
-                        </span>,
-                        <div key="received" className="po-list-date">
-                            <span>{date.date}</span>
-                            <small>{date.time}</small>
+                        <ListText key="supplier" text={order.supplierName} className="po-list-supplier" />,
+                        <div key="date" className="po-list-date">
+                            <span>{order.createdAt ? formatAcceptedAt(order.createdAt).date : '—'}</span>
                         </div>,
-                        <strong key="amount" className="po-list-amount">
-                            {formatOrderAmount(order.grandTotal, order.currency)}
-                        </strong>,
+                        <div key="delivery" className="po-list-date">
+                            {order.requestedDeliveryDate ? formatOrderDate(order.requestedDeliveryDate) : '—'}
+                        </div>,
+                        order.itemCount,
+                        <div key="amount" className="po-list-money">
+                            <strong className="po-list-amount">
+                                {formatOrderAmount(order.grandTotal, order.currency)}
+                            </strong>
+                        </div>,
                         <ListRowAction
                             key="action"
                             to={`/purchase-orders/${order.id}`}

@@ -2,6 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { getVisibleRequestPages, parseRequestListFilters, withRequestListFilters } from './requests-filters';
 
 describe('Requests URL filters', () => {
+    it('validates bookmarked sorting and preserves request filters on sort changes', () => {
+        expect(parseRequestListFilters(new URLSearchParams('sortBy=receivedAt&sortDirection=desc'))).toMatchObject({
+            sortBy: 'receivedAt',
+            sortDirection: 'desc',
+        });
+        expect(parseRequestListFilters(new URLSearchParams('sortBy=unsupported')).sortBy).toBeUndefined();
+        const next = withRequestListFilters(new URLSearchParams('page=4&source=GMAIL&search=Hair'), {
+            sortBy: 'grandTotal',
+            sortDirection: 'desc',
+        });
+        expect(next.has('page')).toBe(false);
+        expect(next.get('sortBy')).toBe('grandTotal');
+        expect(next.get('source')).toBe('GMAIL');
+        expect(next.get('search')).toBe('Hair');
+    });
     it('defaults invalid pages and never passes unsupported statuses or sources to the backend', () => {
         expect(parseRequestListFilters(new URLSearchParams('page=0&status=UNCERTAIN&source=PERSONAL'))).toEqual({
             page: 1,

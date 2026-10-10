@@ -14,6 +14,7 @@
 .po-review-shell {
     display: grid;
     width: 100%;
+    min-width: 1200px;
     height: 100dvh;
     min-height: 320px;
     grid-template-rows: var(--po-shell-topbar-height) minmax(0, 1fr);
@@ -252,6 +253,11 @@
         color 140ms ease,
         background 140ms ease;
 }
+.po-rail-label {
+    width: 100%;
+    text-align: center;
+    white-space: normal;
+}
 .po-rail-link--orders {
     --po-rail-color: #7754b8;
 }
@@ -425,59 +431,7 @@
     outline: 2px solid var(--focus);
     outline-offset: 3px;
 }
-@media (max-width: 800px) {
-    .po-header-gmail-state {
-        display: none;
-    }
-    .po-page-container {
-        padding: 16px 18px 30px;
-    }
-}
-@media (max-width: 640px) {
-    :root {
-        --po-shell-rail-width: 64px;
-    }
-    .po-app-topbar {
-        gap: 8px;
-    }
-    .po-topbar-brand-region {
-        padding-left: 10px;
-    }
-    .po-brand {
-        gap: 7px;
-    }
-    .po-brand-name {
-        font-size: 12px;
-        white-space: normal;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-    }
-    .po-header-actions {
-        gap: 6px;
-        padding-right: 10px;
-    }
-    .po-header-gmail {
-        width: 32px;
-        padding: 0;
-    }
-    .po-header-gmail-label,
-    .po-header-profile-copy {
-        display: none;
-    }
-    .po-header-profile {
-        padding-left: 0;
-        margin-left: 2px;
-        border: 0;
-    }
-    .po-rail-link {
-        min-height: 70px;
-        font-size: 9px;
-    }
-    .po-rail-icon {
-        width: 44px;
-    }
-}
+
 @media (prefers-reduced-motion: reduce) {
     .po-rail-link,
     .po-rail-icon,

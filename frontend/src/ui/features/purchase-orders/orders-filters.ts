@@ -1,18 +1,28 @@
 export const ORDERS_PAGE_SIZE = 20;
 export const ORDERS_SEARCH_DELAY_MS = 350;
 
-export type OrderListFilters = { page: number; pageSize?: number; search: string };
+export type OrderListFilters = { page: number; pageSize?: number; search: string } & Pick<
+    OrdersQuery,
+    'sortBy' | 'sortDirection'
+>;
 
 /** Accept only the backend-supported search and page parameters from bookmarked URLs. */
 export function parseOrderListFilters(params: URLSearchParams): OrderListFilters {
     const rawPage = params.get('page');
     const validPage =
         rawPage && /^[1-9]\d*$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) && Number(rawPage) <= 1_000_000;
+    const sortBy = orderSortColumnSchema.safeParse(params.get('sortBy'));
 
     return {
         ...([10, 50, 100].includes(Number(params.get('pageSize'))) ? { pageSize: Number(params.get('pageSize')) } : {}),
         page: validPage ? Number(rawPage) : 1,
         search: (params.get('search') ?? '').trim().slice(0, 200),
+        ...(sortBy.success
+            ? {
+                  sortBy: sortBy.data,
+                  sortDirection: params.get('sortDirection') === 'desc' ? ('desc' as const) : ('asc' as const),
+              }
+            : {}),
     };
 }
 
@@ -38,6 +48,16 @@ export function withOrderListFilters(current: URLSearchParams, changes: Partial<
         else next.delete('pageSize');
         next.delete('page');
     }
+    if ('sortBy' in changes) {
+        if (changes.sortBy) {
+            next.set('sortBy', changes.sortBy);
+            next.set('sortDirection', changes.sortDirection ?? 'asc');
+        } else {
+            next.delete('sortBy');
+            next.delete('sortDirection');
+        }
+        next.delete('page');
+    }
     return next;
 }
 
@@ -48,3 +68,4 @@ export function getVisibleOrderPages(page: number, totalPages: number): number[]
     const last = Math.min(totalPages, first + 4);
     return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
+import { orderSortColumnSchema, type OrdersQuery } from '@/infra/api/po-automation/contracts/orders';

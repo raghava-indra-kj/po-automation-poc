@@ -78,14 +78,55 @@ describe('application shell routes', () => {
             '/purchase-orders',
         );
         expect(within(header).queryByRole('navigation')).not.toBeInTheDocument();
-        expect(within(header).getByRole('button', { name: 'Manage Gmail connection' })).toBeInTheDocument();
+        expect(within(header).queryByRole('button', { name: 'Manage Gmail connection' })).not.toBeInTheDocument();
         expect(within(header).getByRole('button', { name: 'Reset demo data' })).toBeInTheDocument();
-        expect(within(header).getByText('Raghavendra K J')).toBeInTheDocument();
-        expect(within(header).getByText('Admin')).toBeInTheDocument();
+        expect(within(header).getByText('Administrator')).toBeInTheDocument();
+        expect(within(header).getByText('admin@gmail.com')).toBeInTheDocument();
         const pageBar = screen.getByRole('heading', { level: 1, name: 'Requests' }).closest('header')!;
         expect(within(pageBar).queryByRole('navigation')).not.toBeInTheDocument();
         expect(within(pageBar).queryByRole('link')).not.toBeInTheDocument();
-        expect(within(pageBar).getByRole('button', { name: 'Upload PO' })).toBeInTheDocument();
+        expect(within(pageBar).queryByRole('button', { name: 'Sync Gmail' })).not.toBeInTheDocument();
+        const toolbar = screen
+            .getByRole('button', { name: 'New Purchase Order' })
+            .closest<HTMLElement>('.po-list-toolbar-actions')!;
+        expect(within(toolbar).getByRole('button', { name: 'Connect Emails' })).toBeInTheDocument();
+        expect(within(toolbar).queryByRole('button', { name: 'Sync Gmail' })).not.toBeInTheDocument();
+        expect(within(pageBar).queryByRole('button', { name: 'New Purchase Order' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
+    });
+
+    it('opens the existing upload dialog on Requests from the Purchase Orders toolbar', async () => {
+        const user = userEvent.setup();
+        renderRoute('/purchase-orders');
+        const search = screen.getByRole('searchbox', { name: 'Search purchase orders' });
+        expect(
+            within(search.closest('.po-list-toolbar-search-actions')!).getByRole('button', {
+                name: 'New Purchase Order',
+            }),
+        ).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
+        expect(await screen.findByRole('dialog', { name: 'Upload purchase order' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'Requests', hidden: true })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        const rail = screen.getByRole('navigation', { name: 'Primary navigation' });
+        await user.click(within(rail).getByRole('link', { name: 'Purchase Orders' }));
+        await user.click(within(rail).getByRole('link', { name: 'Requests' }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('opens the upload dialog directly from the Requests toolbar', async () => {
+        const user = userEvent.setup();
+        renderRoute('/requests');
+        const search = screen.getByRole('searchbox', { name: 'Search requests' });
+        expect(
+            within(search.closest('.po-list-toolbar-search-actions')!).getByRole('button', {
+                name: 'New Purchase Order',
+            }),
+        ).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
+        expect(await screen.findByRole('dialog', { name: 'Upload purchase order' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'Requests', hidden: true })).toBeInTheDocument();
     });
 
     it('uses a fixed rail, ignores old collapse preferences, and shows full labels on hover', async () => {
@@ -104,8 +145,8 @@ describe('application shell routes', () => {
     it('shows rail tooltips on keyboard focus and dismisses with Escape', async () => {
         const user = userEvent.setup();
         renderRoute('/requests');
-        // Skip link, brand, Gmail, reset, then the first rail destination.
-        for (let index = 0; index < 5; index++) await user.tab();
+        // Skip link, brand, reset, then the first rail destination.
+        for (let index = 0; index < 4; index++) await user.tab();
         expect(screen.getByRole('link', { name: 'Purchase Orders' })).toHaveFocus();
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Purchase Orders');
         await user.keyboard('{Escape}');
@@ -159,22 +200,26 @@ describe('application shell routes', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
     });
 
-    it('opens Gmail management from the header and returns focus after dismissal', async () => {
+    it('starts email authorization from the Requests toolbar', async () => {
         const user = userEvent.setup();
+        const open = vi.spyOn(window, 'open').mockImplementation(() => null);
         renderRoute('/requests');
-        const toggle = screen.getByRole('button', { name: 'Manage Gmail connection' });
-        await user.click(toggle);
-        expect(screen.getByRole('dialog', { name: 'Gmail integration' })).toBeInTheDocument();
-        await user.keyboard('{Escape}');
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        await waitFor(() => expect(toggle).toHaveFocus());
+        const button = screen.getByRole('button', { name: 'Connect Emails' });
+        await waitFor(() => expect(button).toBeEnabled());
+        await user.click(button);
+        expect(open).toHaveBeenCalledWith(
+            'http://127.0.0.1:8000/api/v1/gmail/connect',
+            '_blank',
+            'noopener,noreferrer',
+        );
+        expect(screen.getByText('Waiting for email authorization…')).toBeInTheDocument();
+        open.mockRestore();
     });
 
-    it('keeps header utilities available in the immersive review layout', async () => {
-        const user = userEvent.setup();
+    it('keeps Gmail controls out of the immersive review layout', () => {
         renderRoute('/requests/42');
-        await user.click(screen.getByRole('button', { name: 'Manage Gmail connection' }));
-        expect(screen.getByRole('dialog', { name: 'Gmail integration' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Manage Gmail connection' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Reset demo data' })).toBeInTheDocument();
         expect(screen.queryByRole('navigation', { name: 'Primary navigation' })).not.toBeInTheDocument();
     });
 });

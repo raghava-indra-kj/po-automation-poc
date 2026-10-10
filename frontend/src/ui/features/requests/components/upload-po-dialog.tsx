@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Button, Modal, Spinner } from '@heroui/react';
-import { AlertTriangle, CheckCircle2, FileText, Plus, UploadCloud, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileText, UploadCloud, XCircle } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -11,6 +11,7 @@ import { poQueryKeys } from '@/ui/query/po-query-keys';
 import { getDocumentUploadOutcome, type DocumentUploadOutcome } from '../upload/document-upload-state';
 import { MAX_PO_UPLOAD_BYTES, validatePOUpload, type UploadValidationIssue } from '../upload/upload-file-validation';
 import { useDocumentUploadStatus, useUploadDocument } from '../upload/use-document-upload';
+import { NewPurchaseOrderButton } from './new-purchase-order-button';
 import '../upload/upload.css';
 
 const issueKey: Record<UploadValidationIssue, string> = {
@@ -23,13 +24,13 @@ const issueKey: Record<UploadValidationIssue, string> = {
 };
 
 /** File selection is native; dialog and action buttons use HeroUI v3 primitives. */
-export function UploadPODialog() {
+export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
     const { t } = useTranslation(commonNamespace);
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const inputId = useId();
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(initiallyOpen);
     const [file, setFile] = useState<File | null>(null);
     const [issue, setIssue] = useState<UploadValidationIssue | null>(null);
     const [dragOver, setDragOver] = useState(false);
@@ -130,9 +131,7 @@ export function UploadPODialog() {
 
     return (
         <Modal>
-            <Button size="md" variant="primary" onPress={() => setIsOpen(true)}>
-                <Plus size={16} aria-hidden="true" /> {t('requests.upload.trigger')}
-            </Button>
+            <NewPurchaseOrderButton onPress={() => setIsOpen(true)} />
             <Modal.Backdrop
                 isOpen={isOpen}
                 onOpenChange={handleOpenChange}

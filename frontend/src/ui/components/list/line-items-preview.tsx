@@ -1,6 +1,5 @@
 import { Button, Spinner } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
-import { PackageOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { getOrder } from '@/infra/api/po-automation/orders';
@@ -33,48 +32,43 @@ export function LineItemsPreview({ id, kind }: { id: number; kind: 'orders' | 'r
             </div>
         );
     const { po } = detail.data;
-    if (!po.items.length)
-        return (
-            <div className="po-line-items-feedback">
-                <PackageOpen size={18} />
-                {t('lists.noItems')}
-            </div>
-        );
+    if (!po.items.length) return <div className="po-line-items-feedback">{t('lists.noItems')}</div>;
     return (
         <section className="po-line-items" aria-label={t('lists.lineItems')}>
-            <div className="po-line-items-heading">
-                <PackageOpen size={16} aria-hidden="true" />
-                <strong>{t('lists.lineItems')}</strong>
-                <span>{po.items.length}</span>
-            </div>
-            <table aria-label={t('lists.lineItems')}>
-                <thead>
-                    <tr>
-                        <th>{t('lists.product')}</th>
-                        <th>{t('lists.quantity')}</th>
-                        <th>{t('lists.unitPrice')}</th>
-                        <th>{t('lists.lineTotal')}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {po.items.map((item, index) => (
-                        <tr key={`${item.lineNumber}-${index}`}>
-                            <td>
-                                <span className="po-line-number">{item.lineNumber}</span>
-                                <span className="po-line-product">
-                                    <strong>{item.description || '—'}</strong>
-                                    <small>{item.productCode || '—'}</small>
-                                </span>
-                            </td>
-                            <td>
-                                {formatOrderQuantity(item.quantity)} <span className="po-list-muted">{item.uom}</span>
-                            </td>
-                            <td>{formatOrderUnitPrice(item.unitPrice, po.currency)}</td>
-                            <td>{formatOrderAmount(item.lineAmount, po.currency)}</td>
+            <div className="po-line-items-table">
+                <table aria-label={t('lists.lineItems')}>
+                    <thead>
+                        <tr>
+                            <th scope="col" className="po-line-number-column">
+                                #
+                            </th>
+                            <th scope="col" className="po-line-description-column">
+                                {t('lists.product')}
+                            </th>
+                            <th scope="col">{t('lists.quantity')}</th>
+                            <th scope="col">{t('lists.unitPrice')}</th>
+                            <th scope="col">{t('lists.lineTotal')}</th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {po.items.map((item, index) => (
+                            <tr key={`${item.lineNumber}-${index}`}>
+                                <td className="po-line-number-column">{item.lineNumber}</td>
+                                <td className="po-line-description-column">
+                                    <span className="po-line-product">
+                                        <strong>{item.description || '—'}</strong>
+                                    </span>
+                                </td>
+                                <td>
+                                    {formatOrderQuantity(item.quantity)} <span className="po-list-muted">{item.uom}</span>
+                                </td>
+                                <td>{formatOrderUnitPrice(item.unitPrice, po.currency)}</td>
+                                <td>{formatOrderAmount(item.lineAmount, po.currency)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </section>
     );
 }

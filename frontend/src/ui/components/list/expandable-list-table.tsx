@@ -1,16 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { Button, Table } from '@heroui/react';
-import { ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsUpDown, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { EmptyState } from '@/ui/components/empty-state';
 import { LineItemsPreview } from './line-items-preview';
 import { ListPagination, type ListPageInfo } from './list-pagination';
-import { ListColumns } from './list-columns';
 
 export type ListRow = { id: number; label: string; itemCount: number; cells: ReactNode[] };
-export type ListColumn = { id: string; label: string; className?: string; defaultHidden?: boolean };
-export type ListTableToolbar = { heading?: ReactNode; actions?: ReactNode; search: ReactNode };
+export type ListColumn = { id: string; label: string; className?: string; isItemCount?: boolean; sortKey?: string };
+export type ListSort = { column: string; direction: 'ascending' | 'descending' };
+export type ListTableToolbar = { search: ReactNode };
 
 /** Shared HeroUI table structure with accessible, lazy-loaded detail rows. */
 export function ExpandableListTable({
@@ -23,9 +23,11 @@ export function ExpandableListTable({
     emptyDescription,
     data,
     onPageChange,
-    onPageSizeChange,
     toolbar,
     error,
+    sort,
+    defaultSort,
+    onSortChange,
 }: {
     rows: ListRow[];
     columns: ListColumn[];
@@ -36,54 +38,77 @@ export function ExpandableListTable({
     emptyDescription: string;
     data?: ListPageInfo;
     onPageChange: (page: number) => void;
-    onPageSizeChange: (size: number) => void;
     toolbar?: ListTableToolbar;
     error?: ReactNode;
+    sort?: ListSort;
+    defaultSort?: ListSort;
+    onSortChange?: (sort: ListSort | undefined) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     const [expanded, setExpanded] = useState<number | null>(null);
-    const [hiddenColumns, setHiddenColumns] = useState(
-        () => new Set(columns.filter((column) => column.defaultHidden).map((column) => column.id)),
-    );
-    const visibleColumns = columns
-        .map((column, index) => ({ ...column, index }))
-        .filter((column) => !hiddenColumns.has(column.id));
+    const visibleColumns = columns.map((column, index) => ({ ...column, index }));
+    const effectiveSort = sort ?? defaultSort;
     const entries = rows.flatMap((row) => [
         { id: String(row.id), row, detail: false },
         ...(expanded === row.id ? [{ id: `${row.id}-detail`, row, detail: true }] : []),
     ]);
     const toggle = (id: number) => setExpanded((current) => (current === id ? null : id));
+    const hasItemCountColumn = visibleColumns.some((column) => column.isItemCount);
+    const renderItemCount = (row: ListRow, standalone = false) => (
+        <button
+            type="button"
+            className={`po-list-item-count${standalone ? ' po-list-items-button' : ''}`}
+            disabled={row.itemCount === 0}
+            onClick={() => toggle(row.id)}
+            aria-expanded={expanded === row.id}
+            title={t(expanded === row.id ? 'lists.hideLineItems' : 'lists.showLineItems')}
+            aria-controls={expanded === row.id ? `po-${kind}-${row.id}-items` : undefined}
+        >
+            {t('lists.itemCount', { count: row.itemCount })}
+        </button>
+    );
     return (
-        <div className="po-list-collection">
+        <section className="po-list-collection" aria-label={label}>
             {toolbar && (
-                <>
-                    {toolbar.heading && <div className="po-list-collection-heading">{toolbar.heading}</div>}
-                    <div className="po-list-toolbar">
-                        <div className="po-list-toolbar-actions">
-                            {toolbar.actions}
-                            <ListColumns
-                                columns={columns}
-                                hidden={hiddenColumns}
-                                onToggle={(id) =>
-                                    setHiddenColumns((current) => {
-                                        const next = new Set(current);
-                                        if (next.has(id)) next.delete(id);
-                                        else next.add(id);
-                                        return next;
-                                    })
-                                }
-                            />
-                        </div>
-                        {toolbar.search}
+                <header className="po-list-card-header">
+                    <div className="po-list-card-header-content">
+                        <div className="po-list-toolbar">{toolbar.search}</div>
                     </div>
-                </>
+                </header>
             )}
             {error ? (
                 <div className="po-list-error">{error}</div>
             ) : (
-                <Table className="po-list-table">
-                    <Table.ScrollContainer>
-                        <Table.Content aria-label={label} className="po-list-table-content">
+                <Table className={`po-list-table po-list-table--${kind}`}>
+                    <Table.ScrollContainer className="po-list-card-body">
+                        <Table.Content
+                            aria-label={label}
+                            className="po-list-table-content"
+                            sortDescriptor={
+                                effectiveSort
+                                    ? {
+                                          column:
+                                              visibleColumns.find((column) => column.sortKey === effectiveSort.column)
+                                                  ?.id ?? effectiveSort.column,
+                                          direction: effectiveSort.direction,
+                                      }
+                                    : undefined
+                            }
+                            onSortChange={(next) => {
+                                const column = visibleColumns.find((column) => column.id === next.column);
+                                if (!column?.sortKey) return;
+                                // Clearing an explicit sort restores the server's default ordering.
+                                const sameColumn = sort?.column === column.sortKey;
+                                onSortChange?.(
+                                    sameColumn && sort.direction === 'descending'
+                                        ? undefined
+                                        : {
+                                              column: column.sortKey,
+                                              direction: sameColumn ? 'descending' : 'ascending',
+                                          },
+                                );
+                            }}
+                        >
                             <Table.Header>
                                 {visibleColumns.map((column, index) => (
                                     <Table.Column
@@ -91,8 +116,36 @@ export function ExpandableListTable({
                                         id={column.id}
                                         isRowHeader={index === 0}
                                         className={column.className}
+                                        allowsSorting={Boolean(column.sortKey && onSortChange)}
                                     >
-                                        {column.label}
+                                        {({ sortDirection }) => (
+                                            <span
+                                                className="po-list-column-heading"
+                                                title={
+                                                    column.sortKey
+                                                        ? t(
+                                                              sort?.column === column.sortKey && sort.direction === 'descending'
+                                                                  ? 'lists.resetSort'
+                                                                  : sort?.column === column.sortKey
+                                                                    ? 'lists.sortDescending'
+                                                                    : 'lists.sortAscending',
+                                                              { column: column.label },
+                                                          )
+                                                        : undefined
+                                                }
+                                            >
+                                                {column.label}
+                                                {column.sortKey &&
+                                                    onSortChange &&
+                                                    (sortDirection === 'ascending' ? (
+                                                        <ArrowUp size={14} aria-hidden="true" />
+                                                    ) : sortDirection === 'descending' ? (
+                                                        <ArrowDown size={14} aria-hidden="true" />
+                                                    ) : (
+                                                        <ChevronsUpDown size={14} aria-hidden="true" />
+                                                    ))}
+                                            </span>
+                                        )}
                                     </Table.Column>
                                 ))}
                             </Table.Header>
@@ -101,7 +154,7 @@ export function ExpandableListTable({
                                 renderEmptyState={() =>
                                     isLoading ? (
                                         <div className="po-list-loading" role="status">
-                                            {t('lists.loading')}
+                                            {t(kind === 'orders' ? 'orders.table.loading' : 'requests.table.loading')}
                                         </div>
                                     ) : (
                                         <EmptyState title={emptyTitle} description={emptyDescription} />
@@ -125,10 +178,10 @@ export function ExpandableListTable({
                                         <Table.Row
                                             id={id}
                                             textValue={row.label}
-                                            className="po-list-document-row"
+                                            className={`po-list-document-row${expanded === row.id ? ' is-expanded' : ''}`}
                                             onAction={row.itemCount > 0 ? () => toggle(row.id) : undefined}
                                         >
-                                            {visibleColumns.map(({ index, id: columnId, className }) => (
+                                            {visibleColumns.map(({ index, id: columnId, className, isItemCount }) => (
                                                 <Table.Cell key={columnId} className={className}>
                                                     {index === 0 ? (
                                                         <div className="po-list-identity-cell">
@@ -162,17 +215,11 @@ export function ExpandableListTable({
                                                             </Button>
                                                             <div className="po-list-identity">
                                                                 {row.cells[index]}
-                                                                <button
-                                                                    type="button"
-                                                                    className="po-list-item-count"
-                                                                    disabled={row.itemCount === 0}
-                                                                    onClick={() => toggle(row.id)}
-                                                                    aria-expanded={expanded === row.id}
-                                                                >
-                                                                    {t('lists.itemCount', { count: row.itemCount })}
-                                                                </button>
+                                                                {!hasItemCountColumn && renderItemCount(row)}
                                                             </div>
                                                         </div>
+                                                    ) : isItemCount ? (
+                                                        renderItemCount(row, true)
                                                     ) : (
                                                         row.cells[index]
                                                     )}
@@ -185,16 +232,14 @@ export function ExpandableListTable({
                         </Table.Content>
                     </Table.ScrollContainer>
                     {data && (
-                        <Table.Footer>
-                            <ListPagination
-                                data={data}
-                                onPageChange={onPageChange}
-                                onPageSizeChange={onPageSizeChange}
-                            />
+                        <Table.Footer className="po-list-card-footer">
+                            <div className="po-list-card-footer-content">
+                                <ListPagination data={data} kind={kind} onPageChange={onPageChange} />
+                            </div>
                         </Table.Footer>
                     )}
                 </Table>
             )}
-        </div>
+        </section>
     );
 }

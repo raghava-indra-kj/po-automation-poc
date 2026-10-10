@@ -1,5 +1,7 @@
 """Step 6 acceptance tests against the real FastAPI app and an offline relational test database."""
 
+from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -318,6 +320,131 @@ def test_cannot_change_request_while_identified_but_extraction_pending(applicati
     assert_problem(client.post(f"/api/v1/requests/{request_id}/accept"), "requests.not_editable", 409)
 
 
+@pytest.mark.parametrize("with_terms", [True, False])
+def test_order_list_includes_accepted_delivery_and_terms(application, with_terms) -> None:
+    client, factory, _app, _ai = application
+    data = sample_po()
+    data["requestedDeliveryDate"] = "2026-10-15" if with_terms else None
+    data["paymentTerms"] = "Net 30 days" if with_terms else None
+    data["shipTo"]["name"] = "Warehouse Two" if with_terms else None
+    request_id, _ = create_request(application, data=data)
+    requests = client.get("/api/v1/requests").json()["items"]
+    assert requests[0]["requestedDeliveryDate"] == data["requestedDeliveryDate"]
+    accepted = client.post(f"/api/v1/requests/{request_id}/accept")
+    assert accepted.status_code == 200, accepted.text
+    order_id = accepted.json()["purchaseOrderId"]
+
+    # The list must read the accepted order, not subsequent changes to its source request.
+    with factory.begin() as session:
+        source = session.get(PORequest, request_id)
+        source.requested_delivery_date = None
+        source.payment_terms = "Changed source terms"
+        source.ship_to_name = "Changed source destination"
+
+    response = client.get("/api/v1/purchase-orders")
+    assert response.status_code == 200, response.text
+    summary = response.json()["items"][0]
+    assert summary["id"] == order_id
+    assert summary["requestedDeliveryDate"] == data["requestedDeliveryDate"]
+    assert summary["paymentTerms"] == data["paymentTerms"]
+    assert summary["shipToName"] == data["shipTo"]["name"]
+    assert summary["itemCount"] == 2
+
+
+def test_order_list_uses_record_creation_date_for_default_sorting(application) -> None:
+    client, factory, _app, _ai = application
+    ids = []
+    for index in range(3):
+        data = sample_po()
+        data["poNumber"] = f"CREATED-{index}"
+        request_id, _ = create_request(application, data=data)
+        response = client.post(f"/api/v1/requests/{request_id}/accept")
+        assert response.status_code == 200, response.text
+        ids.append(response.json()["purchaseOrderId"])
+
+    # Make creation, acceptance, and document dates distinct to catch the wrong default column.
+    with factory.begin() as session:
+        for index, order_id in enumerate(ids):
+            order = session.get(PurchaseOrder, order_id)
+            order.created_at = datetime(2026, 10, 10 + index, 10, tzinfo=UTC)
+            order.accepted_at = datetime(2026, 10, 20 - index, 10, tzinfo=UTC)
+
+    response = client.get("/api/v1/purchase-orders?pageSize=1")
+    assert response.status_code == 200, response.text
+    newest = response.json()["items"][0]
+    assert newest["id"] == ids[2]
+    assert newest["createdAt"] == "2026-10-12T10:00:00Z"
+    assert newest["poDate"] != "2026-10-12"
+    assert newest["acceptedAt"] != newest["createdAt"]
+    assert client.get("/api/v1/purchase-orders?pageSize=1&page=2").json()["items"][0]["id"] == ids[1]
+    ascending = client.get("/api/v1/purchase-orders?sortBy=createdAt&sortDirection=asc").json()
+    assert [row["id"] for row in ascending["items"]] == ids
+
+
+@pytest.mark.parametrize(
+    "route,sort_by",
+    [
+        ("purchase-orders", field)
+        for field in [
+            "poNumber",
+            "buyerName",
+            "supplierName",
+            "poDate",
+            "createdAt",
+            "requestedDeliveryDate",
+            "itemCount",
+            "grandTotal",
+        ]
+    ]
+    + [
+        ("requests", field)
+        for field in ["poNumber", "buyerName", "supplierName", "source", "receivedAt", "poDate", "grandTotal", "status", "requestedDeliveryDate"]
+    ],
+)
+def test_list_sorting_precedes_pagination_and_keeps_missing_values_last(application, route, sort_by) -> None:
+    client, _factory, _app, _ai = application
+    for index, (number, amount, delivery) in enumerate(
+        [
+            ("C", "100.00", None),
+            ("A", "9.00", "2026-10-12"),
+            ("B", "20.00", "2026-10-10"),
+        ]
+    ):
+        data = sample_po()
+        data["poNumber"] = number
+        data["buyer"]["name"] = number + " customer"
+        data["supplier"]["name"] = number + " supplier"
+        data["poDate"] = f"2026-10-{9 - index:02d}"
+        data["requestedDeliveryDate"] = delivery
+        data["totals"]["grandTotal"] = amount
+        if index == 1:
+            data["items"] = data["items"][:1]
+        if index == 2:
+            data["items"].append({**data["items"][0], "lineNumber": 3})
+        request_id, _ = create_request(application, data=data)
+        accepted = client.post(f"/api/v1/requests/{request_id}/accept")
+        assert accepted.status_code == 200, accepted.text
+
+    all_rows = client.get(f"/api/v1/{route}").json()["items"]
+    present = sorted([row for row in all_rows if row[sort_by] is not None], key=lambda row: row["id"])
+    missing = sorted([row for row in all_rows if row[sort_by] is None], key=lambda row: row["id"])
+    for direction in ["asc", "desc"]:
+        expected = (
+            sorted(
+                present,
+                key=lambda row: Decimal(row[sort_by]) if sort_by == "grandTotal" else row[sort_by],
+                reverse=direction == "desc",
+            )
+            + missing
+        )
+        actual = []
+        for page in range(1, 4):
+            response = client.get(f"/api/v1/{route}?sortBy={sort_by}&sortDirection={direction}&pageSize=1&page={page}")
+            assert response.status_code == 200, response.text
+            actual.extend(response.json()["items"])
+        assert [row["id"] for row in actual] == [row["id"] for row in expected]
+
+
 def test_lists_pagination_search_filter_and_stable_page_boundaries(application) -> None:
     client, _factory, _app, _ai = application
     first, _ = create_request(application)
@@ -360,6 +487,10 @@ def test_lists_pagination_search_filter_and_stable_page_boundaries(application) 
         "/api/v1/requests?source=ANY",
         "/api/v1/purchase-orders?page=0",
         "/api/v1/purchase-orders?pageSize=101",
+        "/api/v1/purchase-orders?sortBy=unsupported",
+        "/api/v1/purchase-orders?sortDirection=sideways",
+        "/api/v1/requests?sortBy=unsupported",
+        "/api/v1/requests?sortDirection=sideways",
     ],
 )
 def test_query_validation(application, route) -> None:

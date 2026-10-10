@@ -2,6 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { getVisibleOrderPages, parseOrderListFilters, withOrderListFilters } from './orders-filters';
 
 describe('Purchase Orders URL filters', () => {
+    it('validates bookmarked sorting and resets the page when the sort changes', () => {
+        expect(parseOrderListFilters(new URLSearchParams('sortBy=createdAt&sortDirection=desc'))).toMatchObject({
+            sortBy: 'createdAt',
+            sortDirection: 'desc',
+        });
+        expect(parseOrderListFilters(new URLSearchParams('sortBy=grandTotal&sortDirection=desc'))).toMatchObject({
+            sortBy: 'grandTotal',
+            sortDirection: 'desc',
+        });
+        expect(parseOrderListFilters(new URLSearchParams('sortBy=unsupported')).sortBy).toBeUndefined();
+        const next = withOrderListFilters(new URLSearchParams('page=4&search=Hair'), {
+            sortBy: 'poDate',
+            sortDirection: 'asc',
+        });
+        expect(next.has('page')).toBe(false);
+        expect(next.get('sortBy')).toBe('poDate');
+        expect(next.get('search')).toBe('Hair');
+        const cleared = withOrderListFilters(next, { sortBy: undefined });
+        expect(cleared.has('sortBy')).toBe(false);
+        expect(cleared.has('sortDirection')).toBe(false);
+        expect(cleared.get('search')).toBe('Hair');
+    });
     it('accepts only supported search and page parameters', () => {
         expect(parseOrderListFilters(new URLSearchParams('page=0&status=FAILED&sort=poDate'))).toEqual({
             page: 1,

@@ -13,6 +13,7 @@ export function ListRowAction({ to, label, review = false }: { to: string; label
                 aria-label={label}
             >
                 <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
             </Tooltip.Trigger>
             <Tooltip.Content>{label}</Tooltip.Content>
         </Tooltip>

@@ -121,7 +121,15 @@ class PurchaseOrderService:
         )
 
     def list_requests(
-        self, *, page: int, page_size: int, status: str | None, source: str | None, search: str | None
+        self,
+        *,
+        page: int,
+        page_size: int,
+        status: str | None,
+        source: str | None,
+        search: str | None,
+        sort_by: str | None = None,
+        sort_direction: str = "asc",
     ) -> RequestList:
         with self.factory() as session:
             conditions = []
@@ -146,6 +154,27 @@ class PurchaseOrderService:
                 .where(*conditions)
             )
             total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
+            sort_columns = {
+                "poNumber": PORequest.po_number,
+                "buyerName": PORequest.buyer_name,
+                "supplierName": PORequest.supplier_name,
+                "source": SourceDocument.source,
+                "receivedAt": SourceDocument.received_at,
+                "requestedDeliveryDate": PORequest.requested_delivery_date,
+                "poDate": PORequest.po_date,
+                "grandTotal": PORequest.grand_total,
+                "status": PORequest.status,
+            }
+            column = sort_columns.get(sort_by)
+            ordering = (
+                [
+                    column.is_(None).asc(),
+                    column.desc() if sort_direction == "desc" else column.asc(),
+                    PORequest.id.asc(),
+                ]
+                if column is not None
+                else [SourceDocument.received_at.desc(), PORequest.id.desc()]
+            )
             rows = session.execute(
                 select(
                     PORequest,
@@ -157,7 +186,7 @@ class PurchaseOrderService:
                 )
                 .join(SourceDocument, PORequest.source_document_id == SourceDocument.id)
                 .where(*conditions)
-                .order_by(SourceDocument.received_at.desc(), PORequest.id.desc())
+                .order_by(*ordering)
                 .offset((page - 1) * page_size)
                 .limit(page_size)
             ).all()
@@ -167,6 +196,7 @@ class PurchaseOrderService:
                     id=request.id,
                     po_number=request.po_number,
                     po_date=request.po_date,
+                    requested_delivery_date=request.requested_delivery_date,
                     buyer_name=request.buyer_name,
                     supplier_name=request.supplier_name,
                     grand_total=request.grand_total,
@@ -376,7 +406,9 @@ class PurchaseOrderService:
             )
         return result
 
-    def list_orders(self, *, page: int, page_size: int, search: str | None) -> OrderList:
+    def list_orders(
+        self, *, page: int, page_size: int, search: str | None, sort_by: str | None = None, sort_direction: str = "asc"
+    ) -> OrderList:
         with self.factory() as session:
             conditions = []
             if search:
@@ -390,16 +422,39 @@ class PurchaseOrderService:
                     )
                 )
             total = session.scalar(select(func.count()).select_from(PurchaseOrder).where(*conditions)) or 0
+            item_count = (
+                select(func.count(PurchaseOrderItem.id))
+                .where(PurchaseOrderItem.purchase_order_id == PurchaseOrder.id)
+                .correlate(PurchaseOrder)
+                .scalar_subquery()
+            )
+            sort_columns = {
+                "poNumber": PurchaseOrder.po_number,
+                "buyerName": PurchaseOrder.buyer_name,
+                "supplierName": PurchaseOrder.supplier_name,
+                "poDate": PurchaseOrder.po_date,
+                "createdAt": PurchaseOrder.created_at,
+                "requestedDeliveryDate": PurchaseOrder.requested_delivery_date,
+                "itemCount": item_count,
+                "grandTotal": PurchaseOrder.grand_total,
+            }
+            column = sort_columns.get(sort_by)
+            ordering = (
+                [
+                    column.is_(None).asc(),
+                    column.desc() if sort_direction == "desc" else column.asc(),
+                    PurchaseOrder.id.asc(),
+                ]
+                if column is not None
+                else [PurchaseOrder.created_at.desc(), PurchaseOrder.id.desc()]
+            )
             rows = session.execute(
                 select(
                     PurchaseOrder,
-                    select(func.count(PurchaseOrderItem.id))
-                    .where(PurchaseOrderItem.purchase_order_id == PurchaseOrder.id)
-                    .correlate(PurchaseOrder)
-                    .scalar_subquery(),
+                    item_count,
                 )
                 .where(*conditions)
-                .order_by(PurchaseOrder.accepted_at.desc(), PurchaseOrder.id.desc())
+                .order_by(*ordering)
                 .offset((page - 1) * page_size)
                 .limit(page_size)
             ).all()
@@ -415,7 +470,11 @@ class PurchaseOrderService:
                     grand_total=order.grand_total,
                     currency=order.currency,
                     accepted_at=self._timestamp(order.accepted_at),
+                    created_at=self._timestamp(order.created_at),
                     item_count=count,
+                    requested_delivery_date=order.requested_delivery_date,
+                    payment_terms=order.payment_terms,
+                    ship_to_name=order.ship_to_name,
                 )
                 for order, count in rows
             ]

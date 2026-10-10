@@ -4,6 +4,7 @@ import { parseApiResponse } from '@/infra/api/parse-response';
 import { documentStatusSchema } from './documents';
 import { extractedPOSchema } from './common';
 import { requestDetailsSchema, requestListSchema, reviewPatchSchema } from './requests';
+import { orderSummarySchema } from './orders';
 
 const timestamp = '2026-10-09T10:24:00+00:00';
 
@@ -45,6 +46,41 @@ function validPo() {
 }
 
 describe('PO Automation server contracts', () => {
+    it('validates order list delivery and optional terms while supporting older list responses', () => {
+        const summary = {
+            id: 1,
+            sourceRequestId: 2,
+            poNumber: 'PO-1',
+            poDate: '2026-10-07',
+            buyerName: 'Customer',
+            supplierName: 'Supplier',
+            grandTotal: '100.00',
+            currency: 'INR',
+            acceptedAt: timestamp,
+            itemCount: 2,
+        };
+        const expanded = {
+            ...summary,
+            createdAt: timestamp,
+            requestedDeliveryDate: '2026-10-15',
+            paymentTerms: 'Net 30 days',
+            shipToName: 'Warehouse',
+        };
+        expect(orderSummarySchema.parse(expanded)).toEqual(expanded);
+        expect(orderSummarySchema.parse(summary)).toMatchObject({
+            createdAt: null,
+            requestedDeliveryDate: null,
+            paymentTerms: null,
+            shipToName: null,
+        });
+        expect(
+            orderSummarySchema.parse({ ...summary, requestedDeliveryDate: null, paymentTerms: null, shipToName: null }),
+        ).toMatchObject({ requestedDeliveryDate: null, paymentTerms: null, shipToName: null });
+        expect(orderSummarySchema.safeParse({ ...expanded, requestedDeliveryDate: 'tomorrow' }).success).toBe(false);
+        expect(orderSummarySchema.safeParse({ ...expanded, paymentTerms: 30 }).success).toBe(false);
+        expect(orderSummarySchema.safeParse({ ...expanded, createdAt: 'tomorrow' }).success).toBe(false);
+    });
+
     it('accepts the actual nullable PO structure and decimal strings without coercion', () => {
         const po = extractedPOSchema.parse(validPo());
         expect(po.items[0].unitPrice).toBe('245.0000');

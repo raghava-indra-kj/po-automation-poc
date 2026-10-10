@@ -1,5 +1,6 @@
 import type { RequestStatus, DocumentSource } from '@/infra/api/po-automation/contracts/common';
 import { documentSourceSchema, requestStatusSchema } from '@/infra/api/po-automation/contracts/common';
+import { requestSortColumnSchema, type RequestsQuery } from '@/infra/api/po-automation/contracts/requests';
 
 export const REQUESTS_PAGE_SIZE = 20;
 export const REQUESTS_SEARCH_DELAY_MS = 350;
@@ -10,7 +11,7 @@ export type RequestListFilters = {
     search: string;
     status: RequestStatus | undefined;
     source: DocumentSource | undefined;
-};
+} & Pick<RequestsQuery, 'sortBy' | 'sortDirection'>;
 
 /** Only supported backend filters are read from the URL; invalid values cannot reach the API. */
 export function parseRequestListFilters(params: URLSearchParams): RequestListFilters {
@@ -21,6 +22,7 @@ export function parseRequestListFilters(params: URLSearchParams): RequestListFil
             : 1;
     const parsedStatus = requestStatusSchema.safeParse(params.get('status'));
     const parsedSource = documentSourceSchema.safeParse(params.get('source'));
+    const sortBy = requestSortColumnSchema.safeParse(params.get('sortBy'));
 
     return {
         page,
@@ -28,6 +30,12 @@ export function parseRequestListFilters(params: URLSearchParams): RequestListFil
         search: (params.get('search') ?? '').trim().slice(0, 200),
         status: parsedStatus.success ? parsedStatus.data : undefined,
         source: parsedSource.success ? parsedSource.data : undefined,
+        ...(sortBy.success
+            ? {
+                  sortBy: sortBy.data,
+                  sortDirection: params.get('sortDirection') === 'desc' ? ('desc' as const) : ('asc' as const),
+              }
+            : {}),
     };
 }
 
@@ -61,6 +69,16 @@ export function withRequestListFilters(
         if (changes.pageSize && [10, 50, 100].includes(changes.pageSize))
             next.set('pageSize', String(changes.pageSize));
         else next.delete('pageSize');
+    }
+    if ('sortBy' in changes) {
+        if (changes.sortBy) {
+            next.set('sortBy', changes.sortBy);
+            next.set('sortDirection', changes.sortDirection ?? 'asc');
+        } else {
+            next.delete('sortBy');
+            next.delete('sortDirection');
+        }
+        next.delete('page');
     }
     return next;
 }

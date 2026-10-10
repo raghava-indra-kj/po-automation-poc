@@ -10,6 +10,7 @@ export function useOrdersList(filters: OrderListFilters) {
         page: filters.page,
         pageSize: filters.pageSize ?? ORDERS_PAGE_SIZE,
         ...(filters.search ? { search: filters.search } : {}),
+        ...(filters.sortBy ? { sortBy: filters.sortBy, sortDirection: filters.sortDirection } : {}),
     };
 
     return useQuery({ queryKey: poQueryKeys.orders.list(query), queryFn: () => listOrders(query) });

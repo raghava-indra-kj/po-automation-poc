@@ -11,11 +11,14 @@ from .contracts import (
     AcceptedOrder,
     OrderDetails,
     OrderList,
+    OrderSortColumn,
     RejectBody,
     RejectedRequest,
     RequestDetails,
     RequestList,
+    RequestSortColumn,
     ReviewPatch,
+    SortDirection,
 )
 from .service import PurchaseOrderService
 
@@ -38,8 +41,18 @@ def list_requests(
     status: Literal["PROCESSING", "PENDING_REVIEW", "ACCEPTED", "REJECTED", "FAILED"] | None = None,
     source: Literal["GMAIL", "UPLOAD"] | None = None,
     search: Annotated[str | None, Query(max_length=200)] = None,
+    sort_by: Annotated[RequestSortColumn | None, Query(alias="sortBy")] = None,
+    sort_direction: Annotated[SortDirection, Query(alias="sortDirection")] = "asc",
 ) -> RequestList:
-    return service.list_requests(page=page, page_size=page_size, status=status, source=source, search=search)
+    return service.list_requests(
+        page=page,
+        page_size=page_size,
+        status=status,
+        source=source,
+        search=search,
+        sort_by=sort_by,
+        sort_direction=sort_direction,
+    )
 
 
 @request_router.get("/{request_id}", response_model=RequestDetails)
@@ -98,8 +111,12 @@ def list_orders(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, alias="pageSize")] = 20,
     search: Annotated[str | None, Query(max_length=200)] = None,
+    sort_by: Annotated[OrderSortColumn | None, Query(alias="sortBy")] = None,
+    sort_direction: Annotated[SortDirection, Query(alias="sortDirection")] = "asc",
 ) -> OrderList:
-    return service.list_orders(page=page, page_size=page_size, search=search)
+    return service.list_orders(
+        page=page, page_size=page_size, search=search, sort_by=sort_by, sort_direction=sort_direction
+    )
 
 
 @order_router.get("/{order_id}", response_model=OrderDetails)

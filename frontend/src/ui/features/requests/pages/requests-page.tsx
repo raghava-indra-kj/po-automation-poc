@@ -1,28 +1,39 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import type { RequestStatus, DocumentSource } from '@/infra/api/po-automation/contracts/common';
+import type { RequestsQuery } from '@/infra/api/po-automation/contracts/requests';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { QueryRefreshNotice } from '@/ui/components/query-refresh-notice';
 import { ErrorState } from '@/ui/components/error-state';
 import { ListPage } from '@/ui/components/list/list-page';
 import { ListSearch } from '@/ui/components/list/list-search';
-import { RequestStatusSummary } from '../components/request-status-summary';
 import { RequestsTable } from '../components/requests-table';
-import { RequestsToolbar } from '../components/requests-toolbar';
 import { UploadPODialog } from '../components/upload-po-dialog';
-import { GmailSyncButton } from '@/ui/features/gmail/gmail-sync-button';
+import { GmailConnectionButton } from '@/ui/features/gmail/gmail-connection-button';
 import { REQUESTS_SEARCH_DELAY_MS, parseRequestListFilters, withRequestListFilters } from '../requests-filters';
-import { useRequestsCounts, useRequestsList } from '../requests-list-queries';
+import { useRequestsList } from '../requests-list-queries';
 
-/** Requests is the working landing page. The backend owns search, filtering and pagination. */
+/** The backend owns search, filtering and pagination; uploading starts the request workflow. */
 export default function RequestsPage() {
     const { t } = useTranslation(commonNamespace);
     const [searchParams, setSearchParams] = useSearchParams();
     const filters = parseRequestListFilters(searchParams);
     const [searchInput, setSearchInput] = useState(filters.search);
     const results = useRequestsList(filters);
-    const counts = useRequestsCounts(filters);
+    const openUploadOnArrival = searchParams.get('upload') === 'new';
+
+    // Consume the navigation intent so returning to this page does not reopen the dialog.
+    useEffect(() => {
+        if (!openUploadOnArrival) return;
+        setSearchParams(
+            (params) => {
+                const next = new URLSearchParams(params);
+                next.delete('upload');
+                return next;
+            },
+            { replace: true },
+        );
+    }, [openUploadOnArrival, setSearchParams]);
 
     useEffect(() => {
         setSearchInput(filters.search);
@@ -47,12 +58,6 @@ export default function RequestsPage() {
         return () => window.clearTimeout(handle);
     }, [searchInput, filters.search, setSearchParams]);
 
-    function changeStatus(status: RequestStatus | undefined) {
-        setSearchParams((params) => withRequestListFilters(params, { status }), { replace: true });
-    }
-    function changeSource(source: DocumentSource | undefined) {
-        setSearchParams((params) => withRequestListFilters(params, { source }), { replace: true });
-    }
     function changePage(page: number) {
         setSearchParams((params) => withRequestListFilters(params, { page }));
     }
@@ -60,16 +65,7 @@ export default function RequestsPage() {
     const hasFilters = Boolean(filters.search || filters.status || filters.source);
 
     return (
-        <ListPage
-            title={t('pages.requests.title')}
-            description={t('pages.requests.description')}
-            actions={
-                <>
-                    <GmailSyncButton />
-                    <UploadPODialog />
-                </>
-            }
-        >
+        <ListPage title={t('pages.requests.title')} description={t('pages.requests.description')}>
             <section className="po-list-panel">
                 {results.isError && results.data && <QueryRefreshNotice onRetry={() => void results.refetch()} />}
                 <RequestsTable
@@ -79,43 +75,46 @@ export default function RequestsPage() {
                         ) : undefined
                     }
                     toolbar={{
-                        heading: (
-                            <RequestStatusSummary
-                                counts={counts}
-                                selectedStatus={filters.status}
-                                onSelectStatus={changeStatus}
-                            />
-                        ),
-                        actions: (
-                            <RequestsToolbar
-                                status={filters.status}
-                                onStatusChange={changeStatus}
-                                source={filters.source}
-                                onSourceChange={changeSource}
-                                onReset={() =>
-                                    setSearchParams(
-                                        (params) =>
-                                            withRequestListFilters(params, { status: undefined, source: undefined }),
-                                        { replace: true },
-                                    )
-                                }
-                            />
-                        ),
                         search: (
-                            <ListSearch
-                                label={t('requests.filters.search')}
-                                placeholder={t('requests.filters.searchPlaceholder')}
-                                value={searchInput}
-                                onChange={setSearchInput}
-                            />
+                            <div className="po-list-toolbar-search-actions">
+                                <ListSearch
+                                    label={t('requests.filters.search')}
+                                    placeholder={t('requests.filters.searchPlaceholder')}
+                                    value={searchInput}
+                                    onChange={setSearchInput}
+                                />
+                                <div className="po-list-toolbar-actions">
+                                    <GmailConnectionButton />
+                                    <UploadPODialog initiallyOpen={openUploadOnArrival} />
+                                </div>
+                            </div>
                         ),
                     }}
                     data={results.data}
                     isLoading={results.isPending}
                     hasFilters={hasFilters}
                     onPageChange={changePage}
-                    onPageSizeChange={(pageSize) =>
-                        setSearchParams((params) => withRequestListFilters(params, { pageSize }))
+                    sort={
+                        filters.sortBy
+                            ? {
+                                  column: filters.sortBy,
+                                  direction: filters.sortDirection === 'desc' ? 'descending' : 'ascending',
+                              }
+                            : undefined
+                    }
+                    onSortChange={(sort) =>
+                        setSearchParams(
+                            (params) =>
+                                withRequestListFilters(params, {
+                                    sortBy: sort?.column as RequestsQuery['sortBy'],
+                                    sortDirection: sort
+                                        ? sort.direction === 'descending'
+                                            ? 'desc'
+                                            : 'asc'
+                                        : undefined,
+                                }),
+                            { replace: true },
+                        )
                     }
                 />
             </section>

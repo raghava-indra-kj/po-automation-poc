@@ -14,6 +14,8 @@ vi.mock('@/infra/api/po-automation/requests', () => ({ listRequests: vi.fn() }))
 vi.mock('@/infra/api/po-automation/gmail', () => ({
     getGmailStatus: vi.fn().mockResolvedValue({ connected: false, connection: null, lastSync: null }),
     syncGmail: vi.fn(),
+    disconnectGmail: vi.fn(),
+    gmailConnectUrl: vi.fn(),
 }));
 
 const testI18n = i18next.createInstance();
@@ -43,6 +45,7 @@ function request(id: number, changes: Partial<RequestSummary> = {}): RequestSumm
         originalFilename: 'source.pdf',
         receivedAt: '2026-10-09T10:24:00+00:00',
         createdAt: '2026-10-09T10:24:00+00:00',
+        requestedDeliveryDate: '2026-10-20',
         itemCount: 2,
         ...changes,
     };
@@ -131,37 +134,32 @@ describe('Requests page backed by the paginated API', () => {
             'href',
             '/requests/11',
         );
-        expect(screen.getByRole('button', { name: 'Upload PO' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'incoming.xlsx' })).toHaveAttribute('href', '/requests/12');
-        expect(screen.getAllByText('Gmail').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText('Mail').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Upload').length).toBeGreaterThanOrEqual(1);
+        expect(screen.queryByText('source.pdf')).not.toBeInTheDocument();
+        expect(screen.getByRole('columnheader', { name: /Received Date/ })).toBeInTheDocument();
+        expect(screen.getByRole('columnheader', { name: /Delivery Date/ })).toBeInTheDocument();
+        expect(screen.getByRole('columnheader', { name: 'Line Items' })).toBeInTheDocument();
+        expect(screen.getAllByText('Oct 20, 2026').length).toBeGreaterThan(0);
+        const headers = screen.getAllByRole('columnheader');
+        expect(headers[headers.length - 2]).toHaveTextContent('Source');
         expect(screen.getByText(/85,384\.80/)).toBeInTheDocument();
-        expect(screen.getByText('1–3 of 3 results')).toBeInTheDocument();
-        expect(await screen.findByRole('button', { name: /All Requests 3/ })).toBeInTheDocument();
-        expect(await screen.findByRole('button', { name: /Processing 1/ })).toBeInTheDocument();
-        expect(await screen.findByRole('button', { name: /Failed 1/ })).toBeInTheDocument();
+        expect(screen.getByText('1–3 of 3 requests')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Rows per page')).not.toBeInTheDocument();
+        expect(screen.getAllByText('Chromatica Labs')).toHaveLength(3);
         expect(vi.mocked(listRequests)).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
     });
 
-    it('filters by status and source while reflecting filter changes in the URL', async () => {
-        const user = userEvent.setup();
-        renderPage('/requests?page=4');
-        expect(await screen.findByRole('link', { name: 'Velvet Roots Beauty' })).toBeInTheDocument();
-        await user.click(await screen.findByRole('button', { name: /To Review 1/ }));
-        await waitFor(() => expect(screen.getByTestId('requests-location')).toHaveTextContent('status=PENDING_REVIEW'));
-        expect(screen.getByTestId('requests-location')).not.toHaveTextContent('page=4');
-        expect(screen.getByRole('link', { name: 'Velvet Roots Beauty' })).toBeInTheDocument();
-        expect(screen.queryByRole('link', { name: 'incoming.xlsx' })).not.toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: /^Filters$/ }));
-        await user.selectOptions(screen.getByLabelText('Source'), 'UPLOAD');
-        await user.click(screen.getByRole('button', { name: 'Done' }));
-        await waitFor(() => expect(screen.getByTestId('requests-location')).toHaveTextContent('source=UPLOAD'));
-        expect(await screen.findByText('No matching requests')).toBeInTheDocument();
-        expect(
-            vi
-                .mocked(listRequests)
-                .mock.calls.some(([query]) => query?.source === 'UPLOAD' && query?.status === 'PENDING_REVIEW'),
-        ).toBe(true);
+    it('preserves supported bookmarked filters while showing only search and creation controls', async () => {
+        renderPage('/requests?status=PROCESSING&source=UPLOAD');
+        expect(await screen.findByRole('link', { name: 'incoming.xlsx' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
+        expect(listRequests).toHaveBeenCalledWith({ page: 1, pageSize: 20, status: 'PROCESSING', source: 'UPLOAD' });
     });
 
     it('debounces server-side search and uses the backend search query', async () => {
@@ -175,6 +173,32 @@ describe('Requests page backed by the paginated API', () => {
         expect(vi.mocked(listRequests).mock.calls.some(([query]) => query?.search === 'Retail')).toBe(true);
     });
 
+    it('sorts request headers through the API and preserves search and bookmarked filters', async () => {
+        const user = userEvent.setup();
+        renderPage('/requests?search=Velvet&source=GMAIL&sortBy=receivedAt&sortDirection=desc');
+        await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
+        expect(screen.getByRole('columnheader', { name: /Received/ })).toHaveAttribute('aria-sort', 'descending');
+        const buyer = screen.getByRole('columnheader', { name: /Customer/ });
+        await user.click(buyer);
+        await waitFor(() =>
+            expect(listRequests).toHaveBeenCalledWith({
+                page: 1,
+                pageSize: 20,
+                search: 'Velvet',
+                source: 'GMAIL',
+                sortBy: 'buyerName',
+                sortDirection: 'asc',
+            }),
+        );
+        expect(buyer).toHaveAttribute('aria-sort', 'ascending');
+        await user.click(buyer);
+        await waitFor(() => expect(buyer).toHaveAttribute('aria-sort', 'descending'));
+        await user.click(buyer);
+        await waitFor(() => expect(buyer).not.toHaveAttribute('aria-sort', 'descending'));
+        expect(listRequests).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, search: 'Velvet', source: 'GMAIL' });
+        expect(screen.getByRole('columnheader', { name: /Received/ })).toHaveAttribute('aria-sort', 'descending');
+    });
+
     it('uses the API pagination metadata and navigates to the second page', async () => {
         const user = userEvent.setup();
         records = Array.from({ length: 22 }, (_, index) => request(index + 1, { buyerName: `Buyer ${index + 1}` }));
@@ -182,7 +206,7 @@ describe('Requests page backed by the paginated API', () => {
         const page2 = await screen.findByRole('button', { name: 'Page 2' });
         await user.click(page2);
         expect(await screen.findByRole('link', { name: 'Buyer 21' })).toBeInTheDocument();
-        expect(screen.getByText('21–22 of 22 results')).toBeInTheDocument();
+        expect(screen.getByText('21–22 of 22 requests')).toBeInTheDocument();
         expect(screen.getByTestId('requests-location')).toHaveTextContent('page=2');
         expect(vi.mocked(listRequests).mock.calls.some(([query]) => query?.page === 2 && query?.pageSize === 20)).toBe(
             true,
@@ -206,7 +230,7 @@ describe('Requests page backed by the paginated API', () => {
     it('shows a loading state while the backend response is pending', () => {
         vi.mocked(listRequests).mockImplementation(() => new Promise<RequestList>(() => undefined));
         renderPage();
-        expect(screen.getByText('Loading records…')).toBeInTheDocument();
+        expect(screen.getByText('Loading requests…')).toBeInTheDocument();
     });
 
     it('shows an error state with a retry action when the backend request fails', async () => {

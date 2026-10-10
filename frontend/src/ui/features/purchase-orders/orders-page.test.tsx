@@ -94,7 +94,11 @@ function order(id: number, changes: Partial<Order> = {}): Order {
         grandTotal: '85384.80',
         currency: 'INR',
         acceptedAt: '2026-10-09T10:24:00+00:00',
+        createdAt: '2026-10-10T10:24:00+00:00',
         itemCount: 2,
+        requestedDeliveryDate: '2026-10-15',
+        paymentTerms: 'Net 30 days',
+        shipToName: 'Warehouse Two',
         ...changes,
     };
 }
@@ -176,7 +180,28 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         expect(screen.getByText('PO-2026-11')).toBeInTheDocument();
         expect(screen.getAllByText(/85,384\.80/).length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText('—')).toBeInTheDocument();
-        expect(screen.getByText('1–3 of 3 results')).toBeInTheDocument();
+        expect(screen.getByText('1–3 of 3 purchase orders')).toBeInTheDocument();
+        expect(screen.getAllByRole('link', { name: 'View' })).toHaveLength(3);
+        expect(screen.getByRole('searchbox')).toHaveAttribute(
+            'placeholder',
+            'Search by PO number, customer or supplier',
+        );
+        expect(screen.getByRole('button', { name: 'Page 1' })).toHaveTextContent(/^1$/);
+        expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+            'PO Number',
+            'Customer',
+            'Supplier',
+            'Created Date',
+            'Delivery Date',
+            'Line Items',
+            'Amount',
+            'Actions',
+        ]);
+        expect(screen.getAllByText('Oct 15, 2026')).toHaveLength(3);
+        expect(screen.getAllByText('Oct 10, 2026')).toHaveLength(3);
+        expect(screen.queryByText('Oct 7, 2026')).not.toBeInTheDocument();
+        expect(screen.getByRole('columnheader', { name: /Created Date/ })).toHaveAttribute('aria-sort', 'descending');
+        expect(screen.queryByText(/Accepted Oct/)).not.toBeInTheDocument();
         expect(vi.mocked(listOrders)).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
         // Neither source nor order processing status is included in this backend contract.
         expect(screen.queryByText('Gmail')).not.toBeInTheDocument();
@@ -191,6 +216,17 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         expect(getOrder).not.toHaveBeenCalled();
         await user.click(expand);
         expect(await screen.findByText('Hair Color Cream')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: /Line items/ })).not.toBeInTheDocument();
+        const lineItems = screen.getByRole('table', { name: 'Line items' });
+        expect(
+            within(lineItems)
+                .getAllByRole('columnheader')
+                .map((header) => header.textContent),
+        ).toEqual(['#', 'Product Name', 'Quantity', 'Unit Price', 'Amount']);
+        expect(within(lineItems).queryByText('HC-1N')).not.toBeInTheDocument();
+        const firstLine = within(lineItems).getAllByRole('row')[1];
+        expect(within(firstLine).getAllByRole('cell')[0]).toHaveTextContent(/^1$/);
+        expect(within(firstLine).getAllByRole('cell')[1]).toHaveTextContent('Hair Color Cream');
         expect(getOrder).toHaveBeenCalledWith(11);
         await user.click(screen.getByRole('button', { name: 'Collapse items for Velvet Roots Beauty' }));
         expect(screen.queryByText('Hair Color Cream')).not.toBeInTheDocument();
@@ -208,16 +244,109 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         expect(await screen.findByText('Hair Color Cream')).toBeInTheDocument();
     });
 
-    it('resets pagination and queries the selected page size', async () => {
-        const user = userEvent.setup();
+    it('preserves bookmarked page sizes without displaying a page size selector', async () => {
         records = Array.from({ length: 22 }, (_, index) => order(index + 1, { buyerName: `Buyer ${index + 1}` }));
-        renderPage('/purchase-orders?page=2');
-        expect(await screen.findByRole('link', { name: 'Buyer 21' })).toBeInTheDocument();
-        await user.selectOptions(screen.getByLabelText('Rows per page'), '10');
-        expect(await screen.findByRole('link', { name: 'Buyer 1' })).toBeInTheDocument();
+        renderPage('/purchase-orders?page=2&pageSize=10');
+        expect(await screen.findByRole('link', { name: 'Buyer 11' })).toBeInTheDocument();
+        expect(screen.getByText('11–20 of 22 purchase orders')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Rows per page')).not.toBeInTheDocument();
         expect(screen.getByTestId('orders-location')).toHaveTextContent('pageSize=10');
-        expect(screen.getByTestId('orders-location')).not.toHaveTextContent('page=2');
-        expect(listOrders).toHaveBeenCalledWith({ page: 1, pageSize: 10 });
+        expect(listOrders).toHaveBeenCalledWith({ page: 2, pageSize: 10 });
+    });
+
+    it('keeps only search and creation controls in the card and sorts through the server', async () => {
+        const user = userEvent.setup();
+        renderPage('/purchase-orders?page=2&pageSize=10&search=Beauty');
+        await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
+        expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
+        const customer = screen.getByRole('columnheader', { name: /Customer/ });
+        await user.click(customer);
+        await waitFor(() =>
+            expect(listOrders).toHaveBeenCalledWith({
+                page: 1,
+                pageSize: 10,
+                search: 'Beauty',
+                sortBy: 'buyerName',
+                sortDirection: 'asc',
+            }),
+        );
+        expect(customer).toHaveAttribute('aria-sort', 'ascending');
+        expect(within(customer).getByTitle('Sort Customer descending')).toBeInTheDocument();
+        expect(screen.getByTestId('orders-location')).toHaveTextContent('sortBy=buyerName');
+        await user.click(customer);
+        await waitFor(() => expect(customer).toHaveAttribute('aria-sort', 'descending'));
+        expect(within(customer).getByTitle('Reset to default order')).toBeInTheDocument();
+        expect(listOrders).toHaveBeenCalledWith({
+            page: 1,
+            pageSize: 10,
+            search: 'Beauty',
+            sortBy: 'buyerName',
+            sortDirection: 'desc',
+        });
+        await user.click(customer);
+        await waitFor(() => expect(customer).not.toHaveAttribute('aria-sort', 'descending'));
+        expect(screen.getByTestId('orders-location')).not.toHaveTextContent('sortBy=');
+        expect(screen.getByTestId('orders-location')).not.toHaveTextContent('sortDirection=');
+        expect(listOrders).toHaveBeenLastCalledWith({ page: 1, pageSize: 10, search: 'Beauty' });
+        expect(screen.getByRole('columnheader', { name: /Created Date/ })).toHaveAttribute('aria-sort', 'descending');
+    });
+
+    it('cycles Created Date sorting and restores the newest-first default', async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
+        const created = screen.getByRole('columnheader', { name: /Created Date/ });
+        await user.click(created);
+        await waitFor(() =>
+            expect(listOrders).toHaveBeenLastCalledWith({
+                page: 1,
+                pageSize: 20,
+                sortBy: 'createdAt',
+                sortDirection: 'asc',
+            }),
+        );
+        expect(created).toHaveAttribute('aria-sort', 'ascending');
+        await user.click(created);
+        await waitFor(() =>
+            expect(listOrders).toHaveBeenLastCalledWith({
+                page: 1,
+                pageSize: 20,
+                sortBy: 'createdAt',
+                sortDirection: 'desc',
+            }),
+        );
+        await user.click(created);
+        await waitFor(() => expect(screen.getByTestId('orders-location')).not.toHaveTextContent('sortBy='));
+        expect(listOrders).toHaveBeenLastCalledWith({ page: 1, pageSize: 20 });
+        expect(created).toHaveAttribute('aria-sort', 'descending');
+    });
+
+    it('expands and collapses line items from the Items column', async () => {
+        const user = userEvent.setup();
+        vi.mocked(getOrder).mockResolvedValue(fixture());
+        renderPage();
+        const reference = await screen.findByRole('link', { name: 'PO-2026-11' });
+        const row = reference.closest('tr')!;
+        expect(within(row).getAllByRole('button', { name: '2 items' })).toHaveLength(1);
+        await user.click(within(row).getByRole('button', { name: '2 items' }));
+        expect(await screen.findByText('Hair Color Cream')).toBeInTheDocument();
+        expect(getOrder).toHaveBeenCalledWith(11);
+        await user.click(within(row).getByRole('button', { name: '2 items' }));
+        expect(screen.queryByText('Hair Color Cream')).not.toBeInTheDocument();
+    });
+
+    it('shows missing delivery and disables expansion for zero items', async () => {
+        records = [order(11, { requestedDeliveryDate: null, paymentTerms: null, shipToName: null, itemCount: 0 })];
+        renderPage();
+        const reference = await screen.findByRole('link', { name: 'PO-2026-11' });
+        const row = reference.closest('tr')!;
+        expect(within(row).getByText('—')).toBeInTheDocument();
+        expect(within(row).getByRole('button', { name: '0 items' })).toBeDisabled();
+        expect(screen.getByText('1–1 of 1 purchase order')).toBeInTheDocument();
+        expect(getOrder).not.toHaveBeenCalled();
     });
 
     it('navigates to the detail route with the actual server order ID', async () => {
@@ -244,7 +373,7 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         renderPage();
         await user.click(await screen.findByRole('button', { name: 'Page 2' }));
         expect(await screen.findByRole('link', { name: 'Buyer 21' })).toBeInTheDocument();
-        expect(screen.getByText('21–22 of 22 results')).toBeInTheDocument();
+        expect(screen.getByText('21–22 of 22 purchase orders')).toBeInTheDocument();
         expect(screen.getByTestId('orders-location')).toHaveTextContent('page=2');
         expect(vi.mocked(listOrders).mock.calls.some(([query]) => query?.page === 2 && query?.pageSize === 20)).toBe(
             true,
@@ -260,19 +389,20 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
     it('shows an accurate empty state for no orders', async () => {
         records = [];
         renderPage();
-        expect(await screen.findByText('No accepted purchase orders yet')).toBeInTheDocument();
+        expect(await screen.findByText('No purchase orders yet')).toBeInTheDocument();
+        expect(screen.getByText('No purchase orders')).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Velvet Roots Beauty' })).not.toBeInTheDocument();
     });
 
     it('shows a distinct empty state when search has no matches', async () => {
         renderPage('/purchase-orders?search=DoesNotExist');
-        expect(await screen.findByText('No matching purchase orders')).toBeInTheDocument();
+        expect(await screen.findByText('No purchase orders match your search')).toBeInTheDocument();
     });
 
     it('shows a loading state while the API is pending', () => {
         vi.mocked(listOrders).mockImplementation(() => new Promise<OrderList>(() => undefined));
         renderPage();
-        expect(screen.getByText('Loading records…')).toBeInTheDocument();
+        expect(screen.getByText('Loading purchase orders…')).toBeInTheDocument();
     });
 
     it('shows a recoverable error with a working retry action', async () => {

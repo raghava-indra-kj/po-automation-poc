@@ -3,10 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { RequestList } from '@/infra/api/po-automation/contracts/requests';
 import { commonNamespace } from '@/infra/i18n/namespaces';
-import { ExpandableListTable, type ListTableToolbar } from '@/ui/components/list/expandable-list-table';
+import { ExpandableListTable, type ListTableToolbar, type ListSort } from '@/ui/components/list/expandable-list-table';
 import { BuyerIdentity } from '@/ui/components/list/buyer-identity';
 import { ListRowAction } from '@/ui/components/list/list-row-action';
-import { SourceBadge } from '@/ui/components/source-badge';
+import { ListText } from '@/ui/components/list/list-text';
+import { formatOrderDate } from '@/ui/features/purchase-orders/orders-format';
+import { RequestSourceBadge } from './request-source-badge';
 import { StatusChip } from '@/ui/components/status-chip';
 import { formatRequestAmount, formatRequestReceivedAt, getRequestIdentity } from '../requests-format';
 
@@ -15,17 +17,19 @@ export function RequestsTable({
     isLoading,
     hasFilters,
     onPageChange,
-    onPageSizeChange,
     toolbar,
     error,
+    sort,
+    onSortChange,
 }: {
     data: RequestList | undefined;
     isLoading: boolean;
     hasFilters: boolean;
     onPageChange: (page: number) => void;
-    onPageSizeChange: (size: number) => void;
     toolbar?: ListTableToolbar;
     error?: ReactNode;
+    sort?: ListSort;
+    onSortChange: (sort: ListSort | undefined) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     return (
@@ -39,14 +43,54 @@ export function RequestsTable({
             emptyTitle={t(hasFilters ? 'requests.table.noMatchesTitle' : 'requests.table.emptyTitle')}
             emptyDescription={t(hasFilters ? 'requests.table.noMatchesDescription' : 'requests.table.emptyDescription')}
             onPageChange={onPageChange}
-            onPageSizeChange={onPageSizeChange}
+            sort={sort}
+            defaultSort={{ column: 'receivedAt', direction: 'descending' }}
+            onSortChange={onSortChange}
             columns={[
-                { id: 'reference', label: t('lists.poReference'), className: 'po-list-reference-column' },
-                { id: 'buyer', label: t('lists.buyer'), className: 'po-list-buyer-column' },
-                { id: 'source', label: t('requests.table.source') },
-                { id: 'received', label: t('requests.table.received') },
-                { id: 'amount', label: t('requests.table.amount'), className: 'po-list-numeric' },
-                { id: 'status', label: t('requests.table.status') },
+                {
+                    id: 'reference',
+                    label: t('lists.poReference'),
+                    className: 'po-list-reference-column',
+                    sortKey: 'poNumber',
+                },
+                { id: 'buyer', label: t('lists.buyer'), className: 'po-list-buyer-column', sortKey: 'buyerName' },
+                {
+                    id: 'supplier',
+                    label: t('lists.supplier'),
+                    className: 'po-list-supplier-column',
+                    sortKey: 'supplierName',
+                },
+                {
+                    id: 'received',
+                    label: t('requests.table.received'),
+                    className: 'po-list-date-column',
+                    sortKey: 'receivedAt',
+                },
+                {
+                    id: 'delivery',
+                    label: t('orders.table.requestedDelivery'),
+                    className: 'po-list-delivery-column',
+                    sortKey: 'requestedDeliveryDate',
+                },
+                { id: 'items', label: t('orders.table.items'), className: 'po-list-items-column', isItemCount: true },
+                {
+                    id: 'amount',
+                    label: t('requests.table.amount'),
+                    className: 'po-list-numeric',
+                    sortKey: 'grandTotal',
+                },
+                {
+                    id: 'status',
+                    label: t('requests.table.status'),
+                    className: 'po-list-status-column',
+                    sortKey: 'status',
+                },
+                {
+                    id: 'source',
+                    label: t('requests.table.source'),
+                    className: 'po-list-source-column',
+                    sortKey: 'source',
+                },
                 { id: 'action', label: t('requests.table.action'), className: 'po-list-action-column' },
             ]}
             rows={(data?.items ?? []).map((request) => {
@@ -62,21 +106,23 @@ export function RequestsTable({
                                 {request.poNumber?.trim() || `#REQ-${request.id}`}
                             </Link>
                         </div>,
-                        <BuyerIdentity
-                            key="buyer"
-                            name={identity.title}
-                            subtitle={request.originalFilename?.trim() || identity.subtitle}
-                            to={`/requests/${request.id}`}
-                        />,
-                        <SourceBadge key="source" source={request.source} />,
+                        <BuyerIdentity key="buyer" name={identity.title} subtitle="" to={`/requests/${request.id}`} />,
+                        <ListText key="supplier" text={request.supplierName} className="po-list-supplier" />,
                         <div key="received" className="po-list-date">
                             <span>{date.date}</span>
                             <small>{date.time}</small>
                         </div>,
-                        <strong key="amount" className="po-list-amount">
-                            {formatRequestAmount(request.grandTotal, request.currency)}
-                        </strong>,
+                        <div key="delivery" className="po-list-date">
+                            {request.requestedDeliveryDate ? formatOrderDate(request.requestedDeliveryDate) : '—'}
+                        </div>,
+                        request.itemCount,
+                        <div key="amount" className="po-list-money">
+                            <strong className="po-list-amount">
+                                {formatRequestAmount(request.grandTotal, request.currency)}
+                            </strong>
+                        </div>,
                         <StatusChip key="status" status={request.status} />,
+                        <RequestSourceBadge key="source" source={request.source} />,
                         <ListRowAction
                             key="action"
                             to={`/requests/${request.id}`}

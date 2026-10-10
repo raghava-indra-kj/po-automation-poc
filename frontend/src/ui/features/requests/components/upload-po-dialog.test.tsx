@@ -112,7 +112,7 @@ describe('purchase order document upload dialog', () => {
     it('rejects unsupported, empty and oversized files before calling the backend', async () => {
         const user = userEvent.setup();
         renderDialog();
-        await user.click(screen.getByRole('button', { name: 'Upload PO' }));
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         const input = screen.getByLabelText('Choose a document');
         await user.upload(input, new File(['data'], 'invoice.png', { type: 'image/png' }), { applyAccept: false });
         expect(await screen.findByRole('alert')).toHaveTextContent('Only PDF, DOCX, and XLSX documents are supported.');
@@ -125,7 +125,7 @@ describe('purchase order document upload dialog', () => {
     it('uploads one file and polls the document status without showing a Review link prematurely', async () => {
         const user = userEvent.setup();
         renderDialog();
-        await user.click(screen.getByRole('button', { name: 'Upload PO' }));
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         const file = new File(['%PDF-1.4 test'], 'request.pdf', { type: 'application/pdf' });
         await user.upload(screen.getByLabelText('Choose a document'), file);
         await user.click(screen.getByRole('button', { name: 'Upload document' }));
@@ -139,7 +139,7 @@ describe('purchase order document upload dialog', () => {
         const user = userEvent.setup();
         vi.mocked(getDocumentStatus).mockResolvedValue(status({ classification: 'NOT_PO', status: 'SUCCEEDED' }));
         renderDialog();
-        await user.click(screen.getByRole('button', { name: 'Upload PO' }));
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
             screen.getByLabelText('Choose a document'),
             new File(['test'], 'not-po.pdf', { type: 'application/pdf' }),
@@ -164,7 +164,7 @@ describe('purchase order document upload dialog', () => {
         );
         const { client } = renderDialog();
         const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
-        await user.click(screen.getByRole('button', { name: 'Upload PO' }));
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
             screen.getByLabelText('Choose a document'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
@@ -186,7 +186,7 @@ describe('purchase order document upload dialog', () => {
             }),
         );
         renderDialog();
-        await user.click(screen.getByRole('button', { name: 'Upload PO' }));
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
             screen.getByLabelText('Choose a document'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
@@ -201,7 +201,7 @@ describe('purchase order document upload dialog', () => {
         const user = userEvent.setup();
         vi.mocked(uploadDocument).mockRejectedValue(new Error('offline'));
         renderDialog();
-        await user.click(screen.getByRole('button', { name: 'Upload PO' }));
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
             screen.getByLabelText('Choose a document'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
@@ -216,7 +216,7 @@ describe('purchase order document upload dialog', () => {
         const user = userEvent.setup();
         vi.mocked(getDocumentStatus).mockRejectedValue(new Error('offline'));
         renderDialog();
-        await user.click(screen.getByRole('button', { name: 'Upload PO' }));
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
             screen.getByLabelText('Choose a document'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),

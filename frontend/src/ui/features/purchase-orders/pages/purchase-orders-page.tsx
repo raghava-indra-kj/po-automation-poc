@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { QueryRefreshNotice } from '@/ui/components/query-refresh-notice';
 import { ErrorState } from '@/ui/components/error-state';
@@ -9,10 +9,13 @@ import { OrdersTable } from '../components/orders-table';
 import { OrdersToolbar } from '../components/orders-toolbar';
 import { ORDERS_SEARCH_DELAY_MS, parseOrderListFilters, withOrderListFilters } from '../orders-filters';
 import { useOrdersList } from '../orders-list-queries';
+import { NewPurchaseOrderButton } from '@/ui/features/requests/components/new-purchase-order-button';
+import type { OrdersQuery } from '@/infra/api/po-automation/contracts/orders';
 
 /** Accepted orders are queried from the backend; this page does not recreate PO acceptance logic. */
 export default function PurchaseOrdersPage() {
     const { t } = useTranslation(commonNamespace);
+    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const filters = parseOrderListFilters(searchParams);
     const [searchInput, setSearchInput] = useState(filters.search);
@@ -54,13 +57,39 @@ export default function PurchaseOrdersPage() {
                             <ErrorState error={results.error} onRetry={() => void results.refetch()} />
                         ) : undefined
                     }
-                    toolbar={{ search: <OrdersToolbar search={searchInput} onSearchChange={setSearchInput} /> }}
+                    toolbar={{
+                        search: (
+                            <div className="po-list-toolbar-search-actions">
+                                <OrdersToolbar search={searchInput} onSearchChange={setSearchInput} />
+                                <NewPurchaseOrderButton onPress={() => navigate('/requests?upload=new')} />
+                            </div>
+                        ),
+                    }}
                     data={results.data}
                     isLoading={results.isPending}
                     hasSearch={Boolean(filters.search)}
                     onPageChange={changePage}
-                    onPageSizeChange={(pageSize) =>
-                        setSearchParams((params) => withOrderListFilters(params, { pageSize }))
+                    sort={
+                        filters.sortBy
+                            ? {
+                                  column: filters.sortBy,
+                                  direction: filters.sortDirection === 'desc' ? 'descending' : 'ascending',
+                              }
+                            : undefined
+                    }
+                    onSortChange={(sort) =>
+                        setSearchParams(
+                            (params) =>
+                                withOrderListFilters(params, {
+                                    sortBy: sort?.column as OrdersQuery['sortBy'],
+                                    sortDirection: sort
+                                        ? sort.direction === 'descending'
+                                            ? 'desc'
+                                            : 'asc'
+                                        : undefined,
+                                }),
+                            { replace: true },
+                        )
                     }
                 />
             </section>
