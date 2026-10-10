@@ -1,0 +1,93 @@
+:root,
+.light,
+.default,
+[data-theme='light'],
+[data-theme='default'] {
+    /* Semantic roles bridge the brand palette and HeroUI component tokens. */
+    --color-text-default: #0f1824;
+    --color-text-secondary: #5e6978;
+    --color-border-default: #e5e7eb;
+    --color-border-secondary: #eceff3;
+    --table-header-bg: #f3f4f6;
+    --accent: var(--color-primary);
+    --accent-foreground: var(--color-on-primary);
+    --background: #f3f4f7;
+    --border: var(--color-border-default);
+    --danger: oklch(65.32% 0.2375 28.14);
+    --danger-foreground: oklch(99.11% 0 0);
+    --default: #eef0f3;
+    --default-foreground: var(--color-text-default);
+    --field-background: #ffffff;
+    --field-border: transparent;
+    --field-foreground: var(--color-text-default);
+    --field-placeholder: var(--color-text-secondary);
+    --focus: var(--color-primary);
+    --foreground: var(--color-text-default);
+    --muted: var(--color-text-secondary);
+    --overlay: #ffffff;
+    --overlay-foreground: var(--color-text-default);
+    --scrollbar: #d1d5db;
+    --segment: #ffffff;
+    --segment-foreground: var(--color-text-default);
+    --separator: var(--color-border-secondary);
+    --success: oklch(73.29% 0.1974 153.21);
+    --success-foreground: oklch(21.03% 0.0059 153.21);
+    --surface: #ffffff;
+    --surface-foreground: var(--color-text-default);
+    --surface-secondary: #f3f4f6;
+    --surface-secondary-foreground: var(--color-text-default);
+    --surface-tertiary: #e5e7eb;
+    --surface-tertiary-foreground: var(--color-text-default);
+    --warning: oklch(78.19% 0.1617 74.73);
+    --warning-foreground: oklch(21.03% 0.0059 74.73);
+
+    /* Border Radius */
+    --radius: 0.25rem;
+    --field-radius: 0.25rem;
+
+    /* Typography */
+    --font-sans: var(--font-dm-sans);
+}
+
+.dark,
+[data-theme='dark'] {
+    color-scheme: dark;
+
+    /* Theme Colors - Dark */
+    --color-text-default: #f3f4f6;
+    --color-text-secondary: #aeb8c6;
+    --color-border-default: #374151;
+    --color-border-secondary: #2b3442;
+    --table-header-bg: #263244;
+    --accent: var(--color-primary);
+    --accent-foreground: var(--color-on-primary);
+    --background: oklch(12% 0.01 273.85);
+    --border: oklch(28% 0.01 273.85);
+    --danger: oklch(59.4% 0.2006 27.03);
+    --danger-foreground: oklch(99.11% 0 0);
+    --default: oklch(27.4% 0.01 273.85);
+    --default-foreground: oklch(99.11% 0 0);
+    --field-background: oklch(21.03% 0.02 273.85);
+    --field-border: transparent;
+    --field-foreground: oklch(99.11% 0.01 273.85);
+    --field-placeholder: oklch(70.5% 0.02 273.85);
+    --focus: var(--color-primary-300);
+    --foreground: oklch(99.11% 0.01 273.85);
+    --muted: oklch(70.5% 0.02 273.85);
+    --overlay: oklch(21.03% 0.02 273.85);
+    --overlay-foreground: oklch(99.11% 0.01 273.85);
+    --scrollbar: oklch(70.5% 0.01 273.85);
+    --segment: oklch(39.64% 0.01 273.85);
+    --segment-foreground: oklch(99.11% 0.01 273.85);
+    --separator: oklch(25% 0.01 273.85);
+    --success: oklch(73.29% 0.1974 153.21);
+    --success-foreground: oklch(21.03% 0.0059 153.21);
+    --surface: oklch(21.03% 0.02 273.85);
+    --surface-foreground: oklch(99.11% 0.01 273.85);
+    --surface-secondary: oklch(25.7% 0.015 273.85);
+    --surface-secondary-foreground: oklch(99.11% 0.01 273.85);
+    --surface-tertiary: oklch(27.21% 0.015 273.85);
+    --surface-tertiary-foreground: oklch(99.11% 0.01 273.85);
+    --warning: oklch(82.03% 0.1416 78.74);
+    --warning-foreground: oklch(21.03% 0.0059 78.74);
+}

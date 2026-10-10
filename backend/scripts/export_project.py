@@ -18,23 +18,86 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = PROJECT_ROOT / "exports"
 
 SKIP_DIRS = {
-    ".git", ".hg", ".svn", ".idea", ".venv", "venv", "virtualenv", ".virtualenv",
-    "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".ty_cache",
-    ".tox", ".nox", ".hypothesis", ".cache", ".uv", "site-packages",
-    "node_modules", ".pnpm-store", ".yarn", ".next", ".nuxt", ".output",
-    ".turbo", ".vite", ".parcel-cache", ".svelte-kit", ".angular",
-    "dist", "build", "out", "coverage", "htmlcov", "test-results", "playwright-report",
-    "storybook-static", "exports",
+    ".git",
+    ".hg",
+    ".svn",
+    ".idea",
+    ".venv",
+    "venv",
+    "virtualenv",
+    ".virtualenv",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".ty_cache",
+    ".tox",
+    ".nox",
+    ".hypothesis",
+    ".cache",
+    ".uv",
+    "site-packages",
+    "node_modules",
+    ".pnpm-store",
+    ".yarn",
+    ".next",
+    ".nuxt",
+    ".output",
+    ".turbo",
+    ".vite",
+    ".parcel-cache",
+    ".svelte-kit",
+    ".angular",
+    "dist",
+    "build",
+    "out",
+    "coverage",
+    "htmlcov",
+    "test-results",
+    "playwright-report",
+    "storybook-static",
+    "exports",
 }
 SKIP_FILES = {
-    ".ds_store", "thumbs.db", "desktop.ini", ".envrc", ".npmrc", ".pypirc", ".netrc",
-    "credentials.json", "secrets.json", "service-account.json", "service_account.json",
-    "id_rsa", "id_ed25519", "id_ecdsa", ".coverage",
+    ".ds_store",
+    "thumbs.db",
+    "desktop.ini",
+    ".envrc",
+    ".npmrc",
+    ".pypirc",
+    ".netrc",
+    "credentials.json",
+    "secrets.json",
+    "service-account.json",
+    "service_account.json",
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
+    ".coverage",
 }
 SKIP_EXTENSIONS = {
-    ".pyc", ".pyo", ".log", ".whl", ".egg", ".exe", ".dll", ".so", ".dylib",
-    ".class", ".o", ".obj", ".map", ".pem", ".key", ".p12", ".pfx", ".jks",
-    ".keystore", ".sqlite", ".sqlite3", ".db",
+    ".pyc",
+    ".pyo",
+    ".log",
+    ".whl",
+    ".egg",
+    ".exe",
+    ".dll",
+    ".so",
+    ".dylib",
+    ".class",
+    ".o",
+    ".obj",
+    ".map",
+    ".pem",
+    ".key",
+    ".p12",
+    ".pfx",
+    ".jks",
+    ".keystore",
+    ".sqlite",
+    ".sqlite3",
+    ".db",
 }
 ENV_EXAMPLES = {".env.example", ".env.sample", ".env.template"}
 LARGE_FILE_BYTES = 20 * 1024 * 1024
@@ -66,7 +129,7 @@ def project_name() -> str:
                 name = tomllib.load(handle).get("project", {}).get("name")
             if isinstance(name, str) and name.strip():
                 return re.sub(r"[^a-zA-Z0-9._-]+", "-", name.strip()).strip(".-_")
-        except (OSError, ValueError):
+        except OSError, ValueError:
             pass
     return re.sub(r"[^a-zA-Z0-9._-]+", "-", PROJECT_ROOT.name).strip(".-_") or "project"
 
@@ -79,7 +142,12 @@ def source_files() -> tuple[list[Path], int]:
         keep_dirs = []
         for directory in sorted(dirs):
             full_path = base_path / directory
-            if directory.lower() in SKIP_DIRS or directory.lower().endswith(".egg-info") or full_path.is_symlink():
+            if (
+                directory.lower() in SKIP_DIRS
+                or (base_path == PROJECT_ROOT and directory == "storage")
+                or directory.lower().endswith(".egg-info")
+                or full_path.is_symlink()
+            ):
                 skipped += 1
             else:
                 keep_dirs.append(directory)

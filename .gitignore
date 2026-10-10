@@ -1,6 +1,7 @@
 # Local workspace / scratch
 space/
 exports/
+/output/
 
 # Environment and sensitive configuration
 **/.env

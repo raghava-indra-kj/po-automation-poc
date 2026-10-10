@@ -1,0 +1,193 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import i18next from 'i18next';
+import { I18nextProvider } from 'react-i18next';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import translations from '../../public/locales/en/common.json';
+import { appRouteObjects } from './app-routes';
+import { getPageBreadcrumb } from './layout/navigation';
+
+// Gmail status is now shown by the shell; route tests must never contact Google or FastAPI.
+vi.mock('@/infra/api/po-automation/gmail', () => ({
+    getGmailStatus: vi.fn().mockResolvedValue({ connected: false, connection: null, lastSync: null }),
+    gmailConnectUrl: vi.fn(() => 'http://127.0.0.1:8000/api/v1/gmail/connect'),
+    disconnectGmail: vi.fn(),
+    syncGmail: vi.fn(),
+}));
+
+// Reset belongs to a local-only backend route; route tests must not submit it.
+vi.mock('@/infra/api/po-automation/demo', () => ({ resetDemo: vi.fn() }));
+
+// Requests is now API-backed; route tests keep the network deterministic.
+vi.mock('@/infra/api/po-automation/requests', () => ({
+    listRequests: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 }),
+    getRequest: vi.fn().mockImplementation(() => new Promise(() => {})),
+    saveRequest: vi.fn(),
+    acceptRequest: vi.fn(),
+    rejectRequest: vi.fn(),
+}));
+
+// Processing Issues is now API-backed; route tests must never contact a real worker.
+vi.mock('@/infra/api/po-automation/processing', () => ({
+    listProcessingIssues: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 }),
+    getProcessingJob: vi.fn().mockImplementation(() => new Promise(() => {})),
+    retryProcessingJob: vi.fn(),
+}));
+
+// Purchase Orders now loads from the backend; route tests must not make real HTTP requests.
+vi.mock('@/infra/api/po-automation/orders', () => ({
+    listOrders: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 }),
+    getOrder: vi.fn().mockImplementation(() => new Promise(() => {})),
+}));
+
+const testI18n = i18next.createInstance();
+
+beforeAll(async () => {
+    await testI18n.init({
+        lng: 'en',
+        fallbackLng: 'en',
+        resources: { en: { common: translations } },
+        defaultNS: 'common',
+        interpolation: { escapeValue: false },
+    });
+});
+
+function renderRoute(route: string) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const router = createMemoryRouter(appRouteObjects, { initialEntries: [route] });
+    return render(
+        <I18nextProvider i18n={testI18n}>
+            <QueryClientProvider client={client}>
+                <RouterProvider router={router} />
+            </QueryClientProvider>
+        </I18nextProvider>,
+    );
+}
+
+describe('application shell routes', () => {
+    beforeEach(() => window.localStorage.clear());
+
+    it('keeps utilities in the main header and only the title and page actions in the secondary bar', () => {
+        renderRoute('/requests');
+        const header = screen.getByRole('link', { name: 'Purchase Order Processing System' }).closest('header')!;
+        expect(within(header).getByRole('link', { name: 'Purchase Order Processing System' })).toBeInTheDocument();
+        expect(within(header).getByRole('link', { name: 'Purchase Order Processing System' })).toHaveAttribute(
+            'href',
+            '/purchase-orders',
+        );
+        expect(within(header).queryByRole('navigation')).not.toBeInTheDocument();
+        expect(within(header).getByRole('button', { name: 'Manage Gmail connection' })).toBeInTheDocument();
+        expect(within(header).getByRole('button', { name: 'Reset demo data' })).toBeInTheDocument();
+        expect(within(header).getByText('Raghavendra K J')).toBeInTheDocument();
+        expect(within(header).getByText('Admin')).toBeInTheDocument();
+        const pageBar = screen.getByRole('heading', { level: 1, name: 'Requests' }).closest('header')!;
+        expect(within(pageBar).queryByRole('navigation')).not.toBeInTheDocument();
+        expect(within(pageBar).queryByRole('link')).not.toBeInTheDocument();
+        expect(within(pageBar).getByRole('button', { name: 'Upload PO' })).toBeInTheDocument();
+    });
+
+    it('uses a fixed rail, ignores old collapse preferences, and shows full labels on hover', async () => {
+        window.localStorage.setItem('po.sidebar.collapsed', 'true');
+        const user = userEvent.setup();
+        renderRoute('/requests');
+        expect(screen.queryByRole('button', { name: /sidebar|navigation/i })).not.toBeInTheDocument();
+        const rail = screen.getByRole('navigation', { name: 'Primary navigation' });
+        expect(within(rail).getAllByRole('link')).toHaveLength(3);
+        expect(within(rail).queryByRole('button')).not.toBeInTheDocument();
+        fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
+        await user.hover(within(rail).getByRole('link', { name: 'Purchase Orders' }));
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Purchase Orders');
+    });
+
+    it('shows rail tooltips on keyboard focus and dismisses with Escape', async () => {
+        const user = userEvent.setup();
+        renderRoute('/requests');
+        // Skip link, brand, Gmail, reset, then the first rail destination.
+        for (let index = 0; index < 5; index++) await user.tab();
+        expect(screen.getByRole('link', { name: 'Purchase Orders' })).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Purchase Orders');
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    it('redirects the root route to Purchase Orders', async () => {
+        renderRoute('/');
+        expect(await screen.findByRole('heading', { level: 1, name: 'Purchase Orders' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Purchase Orders' })).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('navigates between the three real rail destinations', async () => {
+        const user = userEvent.setup();
+        renderRoute('/requests');
+        await user.click(screen.getByRole('link', { name: 'Purchase Orders' }));
+        expect(screen.getByRole('heading', { level: 1, name: 'Purchase Orders' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Purchase Orders' })).toHaveAttribute('aria-current', 'page');
+
+        await user.click(screen.getByRole('link', { name: 'Processing Issues' }));
+        expect(screen.getByRole('heading', { level: 1, name: 'Processing Issues' })).toBeInTheDocument();
+    });
+
+    it('opens a separate demo-reset dialog without adding another business route', async () => {
+        const user = userEvent.setup();
+        renderRoute('/requests');
+        await user.click(screen.getByRole('button', { name: 'Reset demo data' }));
+        expect(screen.getByRole('dialog', { name: 'Reset demo data' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Reset selected data' })).toBeDisabled();
+    });
+
+    it('uses a rail-free immersive layout for Request Review', () => {
+        renderRoute('/requests/42');
+        expect(screen.getByRole('heading', { level: 1, name: 'Review Request' })).toBeInTheDocument();
+        expect(screen.queryByRole('navigation', { name: 'Primary navigation' })).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Back to Requests' })).toHaveAttribute('href', '/requests');
+    });
+
+    it('keeps the normal shell for confirmed order details', () => {
+        renderRoute('/purchase-orders/8');
+        expect(screen.getByRole('heading', { level: 1, name: 'Purchase Order Detail' })).toBeInTheDocument();
+        expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Back to Purchase Orders' })).toHaveAttribute(
+            'href',
+            '/purchase-orders',
+        );
+    });
+
+    it('shows a real not-found state for unknown paths', () => {
+        renderRoute('/not-a-real-screen');
+        expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+    });
+
+    it('opens Gmail management from the header and returns focus after dismissal', async () => {
+        const user = userEvent.setup();
+        renderRoute('/requests');
+        const toggle = screen.getByRole('button', { name: 'Manage Gmail connection' });
+        await user.click(toggle);
+        expect(screen.getByRole('dialog', { name: 'Gmail integration' })).toBeInTheDocument();
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        await waitFor(() => expect(toggle).toHaveFocus());
+    });
+
+    it('keeps header utilities available in the immersive review layout', async () => {
+        const user = userEvent.setup();
+        renderRoute('/requests/42');
+        await user.click(screen.getByRole('button', { name: 'Manage Gmail connection' }));
+        expect(screen.getByRole('dialog', { name: 'Gmail integration' })).toBeInTheDocument();
+        expect(screen.queryByRole('navigation', { name: 'Primary navigation' })).not.toBeInTheDocument();
+    });
+});
+
+describe('breadcrumb route resolution', () => {
+    it('keeps request and order detail routes within the correct navigation group', () => {
+        expect(getPageBreadcrumb('/requests/123')).toMatchObject({
+            parent: { to: '/requests' },
+            titleKey: 'pages.requestReview.title',
+        });
+        expect(getPageBreadcrumb('/purchase-orders/123')).toMatchObject({
+            parent: { to: '/purchase-orders' },
+            titleKey: 'pages.purchaseOrderDetail.title',
+        });
+    });
+});

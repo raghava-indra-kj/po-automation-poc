@@ -1,0 +1,412 @@
+"""Step 6 acceptance tests against the real FastAPI app and an offline relational test database."""
+
+from pathlib import Path
+
+import pytest
+from document_fixtures import docx_bytes, pdf_bytes, xlsx_bytes
+from fastapi.testclient import TestClient
+from processing_fixtures import processing_test_database
+from pydantic import SecretStr
+from sqlalchemy import func, select
+from test_po_ai_pipeline import FakeAI, sample_po
+
+import po_automation.app as app_module
+import po_automation.features.orders.service as orders_module
+from po_automation.config import Settings
+from po_automation.infra.database.models.documents import SourceDocument
+from po_automation.infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
+
+
+@pytest.fixture
+def application(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    engine, factory = processing_test_database(tmp_path / "review.sqlite")
+    ai = FakeAI([])
+
+    class FakeDatabase:
+        def __init__(self, _url):
+            self.session_factory = factory
+
+        def dispose(self):
+            engine.dispose()
+
+    monkeypatch.setattr(app_module, "Database", FakeDatabase)
+    monkeypatch.setattr(app_module, "OpenAICompatibleJsonClient", lambda **_kw: ai)
+    app = app_module.create_app(
+        Settings(
+            database_url=SecretStr("mysql+pymysql://fake/db"),
+            processing_enabled=False,
+            ai_api_key=SecretStr("secret"),
+            ai_model="fake-model",
+            document_storage_dir=tmp_path / "documents",
+        )
+    )
+    with TestClient(app) as client:
+        yield client, factory, app, ai
+
+
+def create_request(application, *, filename="po.pdf", document=None, data=None, extract=True):
+    client, _factory, app, ai = application
+    ai.responses.extend([{"classification": "PO"}])
+    if extract:
+        ai.responses.append(sample_po() if data is None else data)
+    blob = document if document is not None else pdf_bytes()
+    result = client.post("/api/v1/requests/upload", files={"file": (filename, blob)})
+    assert result.status_code == 202, result.text
+    document_id = result.json()["documentId"]
+    assert app.state.processing_worker.run_once()  # Identify
+    if extract:
+        assert app.state.processing_worker.run_once()  # Extract
+    with _factory() as session:
+        request = session.scalar(select(PORequest).where(PORequest.source_document_id == document_id))
+        return request.id, document_id
+
+
+def assert_problem(response, code: str, status_code: int) -> None:
+    assert response.status_code == status_code, response.text
+    body = response.json()
+    assert body["code"] == code
+    assert body["status"] == status_code
+    assert response.headers["content-type"].startswith("application/problem+json")
+
+
+def test_request_listing_only_contains_identified_pos(application) -> None:
+    client, factory, app, ai = application
+    assert client.get("/api/v1/requests").json() == {
+        "items": [],
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "totalPages": 0,
+    }
+    ai.responses.append({"classification": "NOT_PO"})
+    r = client.post("/api/v1/requests/upload", files={"file": ("not-po.pdf", pdf_bytes())})
+    assert r.status_code == 202
+    ignored_doc_id = r.json()["documentId"]
+    assert client.get("/api/v1/requests").json()["total"] == 0
+    assert app.state.processing_worker.run_once()
+    with factory() as session:
+        doc = session.get(SourceDocument, ignored_doc_id)
+        assert doc.classification == "NOT_PO"
+        assert doc.storage_key is None
+    assert client.get("/api/v1/requests").json()["total"] == 0
+    request_id, _ = create_request(application)
+    listing = client.get("/api/v1/requests").json()
+    assert listing["total"] == 1
+    assert listing["items"][0]["id"] == request_id
+    assert listing["items"][0]["itemCount"] == 2
+    assert listing["items"][0]["source"] == "UPLOAD"
+    assert listing["items"][0]["status"] == "PENDING_REVIEW"
+    assert listing["items"][0]["poNumber"] == "D-2026-110"
+
+
+def test_request_details_include_fixed_schema_items_and_extraction_status(application) -> None:
+    client, _factory, _app, _ai = application
+    request_id, document_id = create_request(application)
+    response = client.get(f"/api/v1/requests/{request_id}")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["document"]["id"] == document_id
+    assert body["document"]["originalFilename"] == "po.pdf"
+    assert body["senderEmail"] is None
+    assert body["emailSubject"] is None
+    assert body["po"]["poNumber"] == "D-2026-110"
+    assert body["po"]["buyer"]["name"] == "Demo Salons"
+    assert body["po"]["supplier"]["name"] == "Color Labs"
+    assert len(body["po"]["items"]) == 2
+    assert body["po"]["items"][0]["lineNumber"] == 1
+    assert body["po"]["items"][0]["quantity"] == "25.000"
+    assert body["extraction"]["status"] == "SUCCEEDED"
+    assert body["extraction"]["attemptCount"] == 1
+    assert body["purchaseOrderId"] is None
+    assert body["createdAt"].endswith("Z")
+    assert "storageKey" not in response.text
+
+
+def test_partial_header_correction_and_warning_recalculation(application) -> None:
+    client, factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    r = client.patch(
+        f"/api/v1/requests/{request_id}",
+        json={
+            "buyer": {"name": "  New Buyer  "},
+            "totals": {"grandTotal": "9000.00"},
+            "poDate": "2026-10-08",
+        },
+    )
+    assert r.status_code == 200, r.text
+    po = r.json()["po"]
+    assert po["buyer"]["name"] == "New Buyer"
+    assert po["buyer"]["address"] == "Warehouse 2"
+    assert po["supplier"]["name"] == "Color Labs"
+    assert po["poDate"] == "2026-10-08"
+    assert po["totals"]["subtotal"] == "7625.00"
+    assert po["totals"]["grandTotal"] == "9000.00"
+    with factory() as session:
+        assert session.get(PORequest, request_id).buyer_name == "New Buyer"
+
+
+def test_replacing_items_atomically_and_clearing_optional_fields(application) -> None:
+    client, factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    changed = client.patch(
+        f"/api/v1/requests/{request_id}",
+        json={
+            "notes": "  confirmed manual corrections  ",
+            "shipTo": {"address": None},
+            "items": [
+                {"lineNumber": 4, "description": "Special shade", "quantity": "7.500", "unitPrice": "22.0000"},
+            ],
+        },
+    )
+    assert changed.status_code == 200, changed.text
+    po = changed.json()["po"]
+    assert po["notes"] == "confirmed manual corrections"
+    assert po["shipTo"]["address"] is None
+    assert len(po["items"]) == 1
+    assert po["items"][0]["lineNumber"] == 4
+    assert po["items"][0]["unitPrice"] == "22.0000"
+    assert po["items"][0]["productCode"] is None
+    with factory() as session:
+        lines = session.scalars(select(PORequestItem).where(PORequestItem.request_id == request_id)).all()
+        assert len(lines) == 1
+        assert lines[0].line_number == 4
+
+
+@pytest.mark.parametrize(
+    "update",
+    [
+        {},
+        {"items": None},
+        {"buyer": None},
+        {"items": [{"lineNumber": 1}, {"lineNumber": 1}]},
+        {"items": [{"lineNumber": 0}]},
+        {"items": [{"lineNumber": 1, "quantity": "not-a-number"}]},
+        {"nonExistentField": "abc"},
+    ],
+)
+def test_invalid_patch_does_not_modify_saved_data(application, update) -> None:
+    client, factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    result = client.patch(f"/api/v1/requests/{request_id}", json=update)
+    assert result.status_code == 422, result.text
+    with factory() as session:
+        assert session.get(PORequest, request_id).po_number == "D-2026-110"
+        assert session.scalar(select(func.count(PORequestItem.id))) == 2
+
+
+def test_accept_creates_immutable_full_snapshot_and_items(application) -> None:
+    client, factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    corrected = client.patch(
+        f"/api/v1/requests/{request_id}",
+        json={
+            "poNumber": "CORRECTED-123",
+            "items": [
+                {"lineNumber": 1, "description": "Corrected hair color", "quantity": "12.500", "unitPrice": "50.1000"}
+            ],
+        },
+    )
+    assert corrected.status_code == 200
+    accepted = client.post(f"/api/v1/requests/{request_id}/accept")
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["status"] == "ACCEPTED"
+    assert accepted.json()["acceptedAt"].endswith("Z")
+    order_id = accepted.json()["purchaseOrderId"]
+    detail = client.get(f"/api/v1/purchase-orders/{order_id}")
+    assert detail.status_code == 200, detail.text
+    data = detail.json()
+    assert data["sourceRequestId"] == request_id
+    assert data["po"]["poNumber"] == "CORRECTED-123"
+    assert data["po"]["buyer"]["name"] == "Demo Salons"
+    assert data["po"]["items"][0]["description"] == "Corrected hair color"
+    assert data["po"]["items"][0]["quantity"] == "12.500"
+    with factory() as session:
+        assert session.scalar(select(func.count(PurchaseOrder.id))) == 1
+        assert session.scalar(select(func.count(PurchaseOrderItem.id))) == 1
+        assert session.get(PORequest, request_id).status == "ACCEPTED"
+        # Deliberately mutate a source record outside the HTTP API to prove independence of the confirmed copy.
+        session.get(PORequest, request_id).po_number = "SOURCE-MUTATED"
+        session.commit()
+    assert client.get(f"/api/v1/purchase-orders/{order_id}").json()["po"]["poNumber"] == "CORRECTED-123"
+    assert client.get(f"/api/v1/requests/{request_id}").json()["purchaseOrderId"] == order_id
+    assert_problem(client.patch(f"/api/v1/requests/{request_id}", json={"notes": "late"}), "requests.not_editable", 409)
+    # Retrying acceptance (e.g., due to a lost HTTP response) returns the same PO.
+    repeated = client.post(f"/api/v1/requests/{request_id}/accept")
+    assert repeated.status_code == 200
+    assert repeated.json() == accepted.json()
+    assert_problem(
+        client.post(f"/api/v1/requests/{request_id}/reject", json={"reason": "late"}), "requests.not_editable", 409
+    )
+    with factory() as session:
+        assert session.scalar(select(func.count(PurchaseOrder.id))) == 1
+
+
+def test_missing_business_fields_block_accept_until_corrected(application) -> None:
+    client, factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    assert (
+        client.patch(
+            f"/api/v1/requests/{request_id}",
+            json={"poNumber": None, "buyer": {"name": " "}, "items": [{"lineNumber": 1, "quantity": -2}]},
+        ).status_code
+        == 200
+    )
+    detail = client.get(f"/api/v1/requests/{request_id}").json()
+    warned = {w["field"] for w in detail["extractionWarnings"]}
+    assert {"poNumber", "buyer.name", "items[0].description", "items[0].quantity"}.issubset(warned)
+    assert_problem(client.post(f"/api/v1/requests/{request_id}/accept"), "requests.invalid_po", 422)
+    with factory() as session:
+        assert session.scalar(select(func.count(PurchaseOrder.id))) == 0
+        assert session.get(PORequest, request_id).status == "PENDING_REVIEW"
+    corrected = client.patch(
+        f"/api/v1/requests/{request_id}",
+        json={
+            "poNumber": "VALID-1",
+            "buyer": {"name": "Restored buyer"},
+            "items": [{"lineNumber": 1, "description": "Product", "quantity": "5.000"}],
+        },
+    )
+    assert corrected.status_code == 200
+    assert client.post(f"/api/v1/requests/{request_id}/accept").status_code == 200
+
+
+def test_acceptance_rolls_back_header_if_item_insertion_fails(application, monkeypatch: pytest.MonkeyPatch) -> None:
+    client, factory, _app, _ai = application
+    request_id, _ = create_request(application)
+
+    def fail_item(**_kwargs):
+        raise RuntimeError("synthetic unexpected item write failure")
+
+    with monkeypatch.context() as isolated:
+        isolated.setattr(orders_module, "PurchaseOrderItem", fail_item)
+        result = client.post(f"/api/v1/requests/{request_id}/accept")
+        assert result.status_code == 500
+        assert "synthetic" not in result.text
+    with factory() as session:
+        assert session.scalar(select(func.count(PurchaseOrder.id))) == 0
+        assert session.scalar(select(func.count(PurchaseOrderItem.id))) == 0
+        assert session.get(PORequest, request_id).status == "PENDING_REVIEW"
+    assert client.post(f"/api/v1/requests/{request_id}/accept").status_code == 200
+
+
+def test_reject_requires_reason_and_prevents_acceptance(application) -> None:
+    client, factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    assert client.post(f"/api/v1/requests/{request_id}/reject", json={"reason": "   "}).status_code == 422
+    result = client.post(f"/api/v1/requests/{request_id}/reject", json={"reason": "  Not an order we can accept. "})
+    assert result.status_code == 200, result.text
+    assert result.json()["rejectionReason"] == "Not an order we can accept."
+    detail = client.get(f"/api/v1/requests/{request_id}").json()
+    assert detail["status"] == "REJECTED"
+    assert detail["reviewedAt"].endswith("Z")
+    assert_problem(client.post(f"/api/v1/requests/{request_id}/accept"), "requests.not_editable", 409)
+    with factory() as session:
+        assert session.scalar(select(func.count(PurchaseOrder.id))) == 0
+    assert client.get("/api/v1/requests?status=REJECTED").json()["total"] == 1
+
+
+def test_cannot_change_request_while_identified_but_extraction_pending(application) -> None:
+    client, _factory, _app, _ai = application
+    request_id, _ = create_request(application, extract=False)
+    detail = client.get(f"/api/v1/requests/{request_id}")
+    assert detail.status_code == 200
+    assert detail.json()["status"] == "PROCESSING"
+    assert detail.json()["po"]["poNumber"] is None
+    assert_problem(
+        client.patch(f"/api/v1/requests/{request_id}", json={"poNumber": "ABC"}), "requests.not_editable", 409
+    )
+    assert_problem(client.post(f"/api/v1/requests/{request_id}/accept"), "requests.not_editable", 409)
+
+
+def test_lists_pagination_search_filter_and_stable_page_boundaries(application) -> None:
+    client, _factory, _app, _ai = application
+    first, _ = create_request(application)
+    second_data = sample_po()
+    second_data["poNumber"] = "WAVE-102"
+    second_data["buyer"]["name"] = "Another buyer"
+    second, _ = create_request(application, data=second_data)
+    third_data = sample_po()
+    third_data["poNumber"] = "PERCENT%101"
+    third, _ = create_request(application, data=third_data)
+    first_page = client.get("/api/v1/requests?page=1&pageSize=2").json()
+    next_page = client.get("/api/v1/requests?page=2&pageSize=2").json()
+    assert first_page["total"] == 3
+    assert first_page["totalPages"] == 2
+    assert len(first_page["items"]) == 2
+    assert len(next_page["items"]) == 1
+    assert {i["id"] for i in first_page["items"] + next_page["items"]} == {first, second, third}
+    assert client.get("/api/v1/requests?search=wave").json()["items"][0]["id"] == second
+    assert client.get("/api/v1/requests?search=%25").json()["items"][0]["id"] == third
+    assert client.get("/api/v1/requests?search=nonexistent").json()["total"] == 0
+    assert client.get("/api/v1/requests?source=GMAIL").json()["total"] == 0
+    assert client.get("/api/v1/requests?status=REJECTED").json()["total"] == 0
+    assert client.post(f"/api/v1/requests/{first}/accept").status_code == 200
+    assert client.post(f"/api/v1/requests/{second}/accept").status_code == 200
+    orders = client.get("/api/v1/purchase-orders?pageSize=1&page=1").json()
+    assert orders["total"] == 2
+    assert orders["totalPages"] == 2
+    assert orders["items"][0]["itemCount"] == 2
+    assert client.get("/api/v1/purchase-orders?search=wave").json()["total"] == 1
+    assert client.get("/api/v1/purchase-orders?search=none").json()["total"] == 0
+
+
+@pytest.mark.parametrize(
+    "route",
+    [
+        "/api/v1/requests?page=0",
+        "/api/v1/requests?pageSize=0",
+        "/api/v1/requests?pageSize=101",
+        "/api/v1/requests?status=NOT_PO",
+        "/api/v1/requests?source=ANY",
+        "/api/v1/purchase-orders?page=0",
+        "/api/v1/purchase-orders?pageSize=101",
+    ],
+)
+def test_query_validation(application, route) -> None:
+    assert application[0].get(route).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/requests/9999",
+        "/api/v1/purchase-orders/9999",
+        "/api/v1/requests/9999/document",
+    ],
+)
+def test_missing_entities_return_404(application, path) -> None:
+    assert application[0].get(path).status_code == 404
+
+
+def test_document_endpoint_serves_original_without_exposing_storage_key(application) -> None:
+    client, factory, _app, _ai = application
+    original = pdf_bytes()
+    request_id, document_id = create_request(application, document=original)
+    result = client.get(f"/api/v1/requests/{request_id}/document")
+    assert result.status_code == 200
+    assert result.content == original
+    assert result.headers["content-type"] == "application/pdf"
+    assert result.headers["content-disposition"].startswith("inline")
+    assert result.headers["cache-control"] == "no-store"
+    assert result.headers["x-content-type-options"] == "nosniff"
+    with factory.begin() as session:
+        session.get(SourceDocument, document_id).storage_key = "../not-allowed.pdf"
+    assert client.get(f"/api/v1/requests/{request_id}/document").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "name,contents,mime",
+    [
+        ("purchase.docx", docx_bytes(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        ("purchase.xlsx", xlsx_bytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ],
+    ids=["docx", "xlsx"],
+)
+def test_word_and_excel_original_files_are_downloads(application, name, contents, mime) -> None:
+    client, _factory, _app, _ai = application
+    request_id, _ = create_request(application, filename=name, document=contents)
+    result = client.get(f"/api/v1/requests/{request_id}/document")
+    assert result.status_code == 200
+    assert result.content == contents
+    assert result.headers["content-type"] == mime
+    assert result.headers["content-disposition"].startswith("attachment")

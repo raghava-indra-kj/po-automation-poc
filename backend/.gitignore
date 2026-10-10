@@ -37,3 +37,11 @@ Thumbs.db
 *.swp
 
 exports/
+
+# Temporary local databases and test reports
+*.db
+*.sqlite3
+.junit.xml
+
+# Uploaded PO content (never commit or export actual documents)
+/storage/

@@ -1,1 +1,560 @@
-{ "home": { "title": "PO Automation", "description": "Starter template ready for development." } }
+{
+    "app": { "name": "Purchase Order Processing System", "workspace": "Workspace", "demoRole": "Admin" },
+    "navigation": {
+        "primary": "Primary navigation",
+        "breadcrumb": "Breadcrumb",
+        "requests": "Requests",
+        "purchaseOrders": "Purchase Orders",
+        "processingIssues": "Processing Issues",
+        "rail": { "orders": "Orders", "requests": "Requests", "issues": "Issues" },
+        "openMenu": "Open navigation",
+        "closeMenu": "Close navigation",
+        "collapseSidebar": "Collapse sidebar",
+        "expandSidebar": "Expand sidebar",
+        "skipToContent": "Skip to main content",
+        "backToRequests": "Back to Requests",
+        "backToPurchaseOrders": "Back to Purchase Orders"
+    },
+    "pages": {
+        "requests": {
+            "title": "Requests",
+            "description": "Review incoming purchase order documents and follow their processing status.",
+            "placeholderTitle": "Requests workspace",
+            "placeholderDescription": "Incoming requests and their review actions will appear here after backend integration."
+        },
+        "requestReview": {
+            "title": "Review Request",
+            "description": "Compare the original document and extracted purchase order before making a decision.",
+            "placeholderTitle": "Document review workspace",
+            "placeholderDescription": "The original document and editable extracted fields will be added in the review step."
+        },
+        "purchaseOrders": {
+            "title": "Purchase Orders",
+            "description": "Browse purchase orders confirmed after review.",
+            "placeholderTitle": "Confirmed orders workspace",
+            "placeholderDescription": "Accepted purchase orders will appear here when the listing is integrated."
+        },
+        "purchaseOrderDetail": {
+            "title": "Purchase Order Detail",
+            "description": "View confirmed purchase order information and line items.",
+            "placeholderTitle": "Order detail workspace",
+            "placeholderDescription": "The read-only order summary and items will be implemented in the order detail step."
+        },
+        "processingIssues": {
+            "title": "Processing Issues",
+            "description": "Inspect processing failures and retry eligible operations.",
+            "placeholderTitle": "Processing issues workspace",
+            "placeholderDescription": "Processing failures and retry details will appear here after integration."
+        },
+        "notFound": {
+            "title": "Page not found",
+            "description": "The page you requested does not exist.",
+            "placeholderTitle": "This route is unavailable",
+            "placeholderDescription": "Use the navigation to return to a supported workspace."
+        }
+    },
+    "sources": { "gmail": "Gmail", "upload": "Upload" },
+    "statuses": {
+        "processing": "Processing",
+        "pendingReview": "To Review",
+        "accepted": "Accepted",
+        "rejected": "Rejected",
+        "failed": "Failed",
+        "pending": "Pending",
+        "running": "Running",
+        "retryWait": "Retry Scheduled",
+        "succeeded": "Succeeded",
+        "connected": "Connected",
+        "disconnected": "Disconnected",
+        "reauthRequired": "Reconnect Required"
+    },
+    "feedback": {
+        "errorTitle": "Unable to load information",
+        "errorDescription": "Something went wrong. Please try again.",
+        "retry": "Try again",
+        "refreshFailed": "The latest refresh failed. Previously loaded data is still shown."
+    },
+    "requests": {
+        "summary": {
+            "title": "Request status filters",
+            "all": "All Requests",
+            "review": "To Review",
+            "processing": "Processing",
+            "failed": "Failed",
+            "unavailable": "Count unavailable"
+        },
+        "filters": {
+            "search": "Search requests",
+            "searchPlaceholder": "Search customer, PO number, or filename…",
+            "status": "Status",
+            "allStatuses": "All statuses",
+            "source": "Source",
+            "allSources": "All sources"
+        },
+        "table": {
+            "label": "Purchase order requests",
+            "identity": "Customer / Request",
+            "source": "Source",
+            "received": "Received",
+            "amount": "Amount",
+            "status": "Status",
+            "action": "Action",
+            "review": "Review",
+            "view": "View",
+            "loading": "Loading requests…",
+            "emptyTitle": "No purchase order requests yet",
+            "emptyDescription": "Identified purchase orders will appear here after they are received.",
+            "noMatchesTitle": "No matching requests",
+            "noMatchesDescription": "Try changing the search or filters."
+        },
+        "pagination": {
+            "summary": "Showing {{first}}–{{last}} of {{total}} requests",
+            "label": "Requests pages",
+            "previous": "Previous page",
+            "next": "Next page",
+            "page": "Page {{number}}"
+        },
+        "upload": {
+            "trigger": "Upload PO",
+            "title": "Upload purchase order",
+            "description": "Add a PDF, Word, or Excel document. We will check whether it is a purchase order and extract its details automatically.",
+            "chooseFile": "Choose a document",
+            "dropHint": "or drag and drop one file here",
+            "allowedTypes": "PDF, DOCX, or XLSX · Up to {{maxSize}}",
+            "selectedFile": "Selected document",
+            "submit": "Upload document",
+            "cancel": "Cancel",
+            "close": "Close",
+            "another": "Upload another",
+            "reviewRequest": "Review Request",
+            "processing": "Checking document status…",
+            "identifying": "Identifying purchase order…",
+            "extracting": "Extracting purchase order details…",
+            "waitingRetry": "Processing will retry automatically…",
+            "backgroundHint": "Processing happens automatically. You can close this window; identified requests will appear in the list.",
+            "readyTitle": "Purchase order ready for review",
+            "readyDescription": "The document was identified as a PO and its extracted details are ready to review.",
+            "notPoTitle": "Not a purchase order",
+            "notPoDescription": "This document was not identified as a purchase order. It will not appear in Requests.",
+            "failedTitle": "Document processing failed",
+            "failedDescription": "The document could not be processed. Details are recorded in Processing Issues.",
+            "invalidTitle": "Unexpected processing result",
+            "invalidDescription": "The backend returned an incomplete result. Check the processing logs before reviewing the document.",
+            "statusUnavailableTitle": "Unable to check document status",
+            "statusUnavailableDescription": "The document was uploaded, but its current processing status could not be fetched. Try again.",
+            "errors": {
+                "missing": "Choose a document before uploading.",
+                "multiple": "Upload one document at a time.",
+                "empty": "The selected file is empty. Choose a valid document.",
+                "tooLarge": "This file exceeds the upload limit. Choose a smaller document.",
+                "unsupported": "Only PDF, DOCX, and XLSX documents are supported.",
+                "mismatch": "The file type does not match the filename. Choose a valid PDF, DOCX, or XLSX document.",
+                "uploadFailed": "The document could not be uploaded. Check your connection and try again."
+            },
+            "uploading": "Uploading document…"
+        }
+    },
+    "review": {
+        "requestNumber": "Request #{{number}}",
+        "loading": "Loading request details…",
+        "invalidRequest": "This Request ID is invalid.",
+        "rejectionReason": "Rejection reason",
+        "editor": {
+            "title": "Extracted Purchase Order",
+            "description": "Compare with the original document and correct any details before saving.",
+            "readOnly": "This Request is no longer editable."
+        },
+        "document": {
+            "title": "Original Document",
+            "untitled": "Unnamed document",
+            "open": "Open PDF",
+            "openNewTab": "Open PDF in a new tab",
+            "download": "Download original",
+            "previewTitle": "Preview of {{filename}}",
+            "previewUnavailable": "Inline preview is not available",
+            "downloadDescription": "This {{format}} document is provided as a download by the backend. Open the original file in a compatible application to compare its contents."
+        },
+        "sections": {
+            "po": "PO Information",
+            "buyer": "Buyer",
+            "supplier": "Supplier",
+            "addresses": "Billing & Shipping",
+            "items": "Order Items",
+            "amounts": "Totals",
+            "terms": "Delivery & Terms"
+        },
+        "fields": {
+            "poNumber": "PO Number",
+            "poDate": "PO Date",
+            "currency": "Currency",
+            "name": "Name",
+            "gstin": "GSTIN",
+            "address": "Address",
+            "billToName": "Bill To Name",
+            "shipToName": "Ship To Name",
+            "billToAddress": "Bill To Address",
+            "shipToAddress": "Ship To Address",
+            "subtotal": "Subtotal",
+            "discountAmount": "Discount",
+            "taxRate": "Tax Rate (%)",
+            "taxAmount": "Tax Amount",
+            "grandTotal": "Grand Total",
+            "requestedDeliveryDate": "Requested Delivery Date",
+            "deliveryInstructions": "Delivery Instructions",
+            "paymentTerms": "Payment Terms",
+            "notes": "Notes"
+        },
+        "warnings": { "count": "{{count}} warning", "count_other": "{{count}} warnings" },
+        "items": {
+            "tableLabel": "Purchase order line items",
+            "count": "{{count}} item",
+            "count_other": "{{count}} items",
+            "add": "Add Item",
+            "noItems": "No line items have been extracted.",
+            "unnamed": "Unnamed item",
+            "line": "Line {{number}}",
+            "editLine": "Details for line {{number}}",
+            "inspectLine": "Edit or inspect line {{number}}",
+            "removeLine": "Remove line {{number}}",
+            "actions": "Actions",
+            "product": "Product / Code",
+            "productCode": "Product Code",
+            "description": "Description",
+            "hsnCode": "HSN Code",
+            "quantity": "Quantity",
+            "uom": "Unit",
+            "packSize": "Pack Size",
+            "unitPrice": "Unit Price",
+            "taxRate": "Tax Rate (%)",
+            "lineAmount": "Line Amount",
+            "viewLine": "View line {{number}}"
+        },
+        "save": {
+            "action": "Save Changes",
+            "saving": "Saving…",
+            "success": "Changes saved.",
+            "failed": "Unable to save changes. Try again.",
+            "unsaved": "Unsaved changes",
+            "current": "All changes saved",
+            "validationFailed": "Check the highlighted fields before saving."
+        },
+        "navigation": {
+            "title": "Leave without saving?",
+            "description": "You have unsaved changes to this Request. Leaving now will discard those changes.",
+            "stay": "Keep editing",
+            "leave": "Discard and leave"
+        },
+        "decision": {
+            "cancel": "Cancel",
+            "accept": {
+                "action": "Accept PO",
+                "title": "Accept purchase order?",
+                "description": "Accepting creates a confirmed, read-only Purchase Order. Review the source document and all required fields before continuing.",
+                "saveFirst": "Unsaved corrections will be saved before acceptance. If saving fails, the Request will not be accepted.",
+                "confirm": "Confirm acceptance",
+                "failed": "Unable to accept the Request. Please try again.",
+                "saveFailed": "Changes could not be saved. The Request was not accepted.",
+                "viewOrder": "View Purchase Order",
+                "saving": "Saving corrections…",
+                "accepting": "Accepting…"
+            },
+            "reject": {
+                "action": "Reject",
+                "title": "Reject this Request?",
+                "description": "The Request will remain in history but will not become a Purchase Order. Explain why you are rejecting it.",
+                "discardEdits": "You have unsaved edits. Rejecting will discard those edits rather than saving them.",
+                "reason": "Reason for rejection",
+                "confirm": "Confirm rejection",
+                "failed": "Unable to reject the Request. Your reason has not been submitted.",
+                "rejecting": "Rejecting…"
+            },
+            "validation": {
+                "required": "This field is required before acceptance.",
+                "positive": "Enter a quantity greater than zero.",
+                "atLeastOne": "Add at least one valid line item.",
+                "tooLong": "Keep the rejection reason within 1,000 characters.",
+                "checkLine": "Correct this line item before acceptance.",
+                "reasonRequired": "Enter a reason before rejecting the Request."
+            },
+            "readOnly": "This Request is read-only."
+        }
+    },
+    "orders": {
+        "filters": {
+            "search": "Search purchase orders",
+            "searchPlaceholder": "Search by buyer, supplier, or PO number..."
+        },
+        "table": {
+            "label": "Accepted purchase orders",
+            "identity": "Buyer / PO Reference",
+            "supplier": "Supplier",
+            "poDate": "PO Date",
+            "acceptedAt": "Accepted",
+            "amount": "Total",
+            "action": "Action",
+            "view": "View",
+            "loading": "Loading purchase orders…",
+            "emptyTitle": "No accepted purchase orders yet",
+            "emptyDescription": "Purchase orders will appear here after a Request is accepted.",
+            "noMatchesTitle": "No matching purchase orders",
+            "noMatchesDescription": "Try a different buyer, supplier, or PO number."
+        },
+        "pagination": {
+            "summary": "Showing {{first}}–{{last}} of {{total}} purchase orders",
+            "label": "Purchase Order pages",
+            "previous": "Previous page",
+            "next": "Next page",
+            "page": "Page {{number}}"
+        },
+        "detail": {
+            "loading": "Loading purchase order details…",
+            "invalidId": "This Purchase Order ID is invalid.",
+            "overview": "Accepted purchase order summary",
+            "unknownBuyer": "Buyer not provided",
+            "missing": "Not provided",
+            "confirmedOrder": "Confirmed purchase order",
+            "acceptedOn": "Accepted {{date}}, {{time}}",
+            "viewSourceRequest": "View Source Request",
+            "openOriginal": "Open Original File",
+            "summaryAside": "Purchase order totals and acceptance information",
+            "sections": {
+                "info": "Purchase Order Information",
+                "parties": "Buyer & Supplier",
+                "addresses": "Billing & Shipping",
+                "items": "Order Items",
+                "terms": "Delivery & Terms",
+                "totals": "Totals",
+                "acceptance": "Acceptance Details"
+            },
+            "billTo": "Bill To",
+            "shipTo": "Ship To",
+            "acceptedAt": "Accepted At",
+            "sourceRequest": "Source Request",
+            "items": {
+                "tableLabel": "Confirmed purchase order items",
+                "line": "#",
+                "product": "Product",
+                "quantity": "Quantity / Unit",
+                "unitPrice": "Unit Price",
+                "taxRate": "Tax Rate",
+                "amount": "Amount",
+                "productCode": "Code",
+                "pack": "Pack",
+                "hsn": "HSN",
+                "count": "{{count}} item",
+                "count_other": "{{count}} items",
+                "empty": "No order items available"
+            }
+        }
+    },
+    "processing": {
+        "filters": { "status": "Status", "all": "All issues" },
+        "stages": {
+            "fetchMessage": "Fetch message",
+            "download": "Download attachment",
+            "identify": "Identify PO",
+            "extract": "Extract PO"
+        },
+        "table": {
+            "label": "Processing issues",
+            "source": "Source record",
+            "stage": "Stage",
+            "status": "Status",
+            "attempts": "Attempts",
+            "updated": "Updated",
+            "error": "Latest error",
+            "action": "Actions",
+            "document": "Document #{{id}}",
+            "gmailMessage": "Gmail message #{{id}}",
+            "jobId": "Job #{{id}}",
+            "attemptCount": "{{count}} / {{max}}",
+            "nextAttempt": "Next retry: {{time}}",
+            "loading": "Loading processing issues…",
+            "emptyTitle": "No processing issues",
+            "emptyDescription": "There are no failed or retry-waiting jobs to resolve.",
+            "filteredEmptyTitle": "No issues with this status",
+            "filteredEmptyDescription": "Try selecting a different status.",
+            "sourceUnavailable": "Source record unavailable"
+        },
+        "actions": {
+            "details": "Details",
+            "retry": "Retry",
+            "retrying": "Scheduling…",
+            "refresh": "Refresh",
+            "close": "Close",
+            "retryFailed": "Unable to schedule a retry. Check the job status and try again.",
+            "retryScheduled": "Retry scheduled for Job #{{id}}. Processing continues automatically."
+        },
+        "pagination": {
+            "summary": "Showing {{first}}–{{last}} of {{total}} issues",
+            "label": "Processing issue pages",
+            "previous": "Previous page",
+            "next": "Next page",
+            "page": "Page {{number}}"
+        },
+        "detail": {
+            "title": "Job #{{id}}",
+            "description": "Processing status and execution history.",
+            "loading": "Loading job details…",
+            "history": "Attempt history",
+            "noAttempts": "No processing attempts recorded yet.",
+            "attempt": "Attempt {{number}}",
+            "started": "Started",
+            "finished": "Finished",
+            "duration": "Duration",
+            "retryable": "Retryable",
+            "yes": "Yes",
+            "no": "No",
+            "httpStatus": "HTTP status",
+            "provider": "Provider",
+            "model": "AI model",
+            "providerRequestId": "Provider request ID",
+            "errorCode": "Error code",
+            "errorMessage": "Error details",
+            "nextRetry": "Next automatic retry"
+        }
+    },
+    "gmail": {
+        "manage": {
+            "sidebarLabel": "Gmail connection",
+            "brand": "Gmail",
+            "open": "Manage Gmail connection",
+            "title": "Gmail integration",
+            "description": "Connect an account and synchronize potential purchase order attachments.",
+            "connection": "Connection",
+            "loading": "Checking Gmail connection…",
+            "unavailable": "Gmail status is unavailable. Check the backend Gmail configuration and try again.",
+            "noAccount": "No account connected",
+            "connectedHint": "Gmail is authorized for read-only access. Existing requests remain if you disconnect.",
+            "disconnectedHint": "Connect Gmail to discover incoming purchase order attachments.",
+            "reauthHint": "Your Gmail authorization needs to be renewed before synchronization.",
+            "connect": "Connect Gmail",
+            "reconnect": "Reconnect Gmail",
+            "oauthNote": "Google authorization opens in a new tab. After approval the backend shows a confirmation there; close that tab and return here. The connection status refreshes automatically.",
+            "checking": "Waiting for Google authorization…",
+            "refresh": "Check status",
+            "disconnect": "Disconnect Gmail",
+            "disconnectNotice": "Disconnect this account? Saved Requests and Purchase Orders will remain unchanged.",
+            "cancel": "Cancel",
+            "confirmDisconnect": "Confirm disconnect",
+            "disconnectFailed": "Unable to disconnect Gmail. Try again.",
+            "disconnectedSuccess": "Gmail disconnected; previously imported data has been preserved.",
+            "close": "Close"
+        },
+        "sidebarState": {
+            "loading": "Checking connection…",
+            "unavailable": "Connection unavailable",
+            "connected": "Connected",
+            "disconnected": "Not connected",
+            "reauth": "Reconnect required"
+        },
+        "state": {
+            "loading": "Checking Gmail",
+            "unavailable": "Gmail unavailable",
+            "connected": "Gmail connected",
+            "disconnected": "Gmail disconnected",
+            "reauth": "Reconnect Gmail"
+        },
+        "sync": {
+            "section": "Synchronize inbox",
+            "action": "Sync Gmail",
+            "syncing": "Synchronizing…",
+            "description": "Discover eligible Gmail messages. Downloads, PO identification, and extraction continue automatically in the backend.",
+            "error": "Unable to confirm synchronization. Check the latest sync status before trying again.",
+            "outcomes": {
+                "success": "{{count}} new message(s) queued for processing.",
+                "partial": "{{count}} new message(s) discovered; synchronization stopped before completing all pages.",
+                "running": "{{count}} new message(s) discovered so far; synchronization is still running.",
+                "failed": "Gmail synchronization failed; no completion is confirmed."
+            }
+        },
+        "lastSync": {
+            "title": "Latest synchronization",
+            "discovered": "Messages discovered",
+            "newMessages": "New messages",
+            "pages": "Pages fetched",
+            "discoveryOnly": "These are email-discovery counts, not confirmed Purchase Orders.",
+            "status": { "RUNNING": "Running", "SUCCEEDED": "Succeeded", "PARTIAL": "Partial", "FAILED": "Failed" }
+        }
+    },
+    "demo": {
+        "reset": {
+            "open": "Reset demo data",
+            "title": "Reset demo data",
+            "description": "Clear locally imported data to prepare for another demonstration.",
+            "scopeLabel": "Choose what to clear",
+            "scopes": {
+                "gmail": {
+                    "title": "Gmail data only",
+                    "description": "Delete Gmail-imported Requests, accepted Orders, documents and sync history. Manual uploads and their Orders remain."
+                },
+                "all": {
+                    "title": "All demo data",
+                    "description": "Delete all Requests, accepted Orders, documents, processing records and Gmail sync history, including manual uploads."
+                }
+            },
+            "irreversible": "This action cannot be undone. Gmail account authorization remains connected, and the original messages in Gmail will not be changed.",
+            "confirmLabel": "Type RESET to confirm",
+            "confirmPlaceholder": "RESET",
+            "localNote": "Available only when the backend is accessed locally. Reset is unavailable during an active upload, Gmail sync or processing job.",
+            "cancel": "Cancel",
+            "confirmAction": "Reset selected data",
+            "resetting": "Resetting…",
+            "done": "Done",
+            "errors": {
+                "busy": "An upload, Gmail sync, worker job or another reset is running. Wait for it to finish, then try again.",
+                "localOnly": "Demo reset can only be performed through a backend running on the local computer.",
+                "unavailable": "Demo reset is unavailable. Verify the MySQL connection and restart the backend if necessary.",
+                "generic": "The reset could not be confirmed. Check the current data before trying again."
+            },
+            "result": {
+                "completed": "Reset completed",
+                "partial": "Database reset completed with file-cleanup warnings",
+                "gmailScope": "Gmail-imported records were cleared. Manually uploaded records were kept.",
+                "allScope": "All local demonstration business records were cleared.",
+                "purchaseOrders": "Accepted orders",
+                "requests": "Requests",
+                "documents": "Documents",
+                "gmailMessages": "Gmail messages",
+                "syncRuns": "Gmail sync runs",
+                "processingJobs": "Processing jobs",
+                "attempts": "Processing attempts",
+                "filesDeleted": "Files deleted",
+                "cleanupFailures": "{{count}} local file(s) could not be deleted. Some source files may remain on disk.",
+                "gmailPreserved": "Gmail connection settings and original mailbox messages were left unchanged."
+            }
+        }
+    },
+    "lists": {
+        "clearSearch": "Clear search",
+        "pagination": "Pagination",
+        "rowsPerPage": "Rows per page",
+        "range": "{{first}}–{{last}} of {{total}} results",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {{number}}",
+        "loading": "Loading records…",
+        "lineItems": "Line items",
+        "loadingItems": "Loading line items…",
+        "itemsError": "Unable to load line items.",
+        "noItems": "No line items are available yet.",
+        "product": "Product / Description",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price",
+        "lineTotal": "Line total",
+        "expandItems": "Expand items for {{name}}",
+        "collapseItems": "Collapse items for {{name}}",
+        "itemCount_one": "{{count}} item",
+        "itemCount_other": "{{count}} items",
+        "filters": "Filters",
+        "resetFilters": "Reset filters",
+        "done": "Done",
+        "allOrders": "All purchase orders",
+        "columns": "Columns",
+        "poReference": "PO reference",
+        "buyer": "Buyer",
+        "all": "All",
+        "recordCount_one": "{{count}} result",
+        "recordCount_other": "{{count}} results"
+    }
+}

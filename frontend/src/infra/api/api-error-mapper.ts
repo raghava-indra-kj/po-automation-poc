@@ -2,7 +2,13 @@ import { AxiosHeaders, isAxiosError, isCancel, type RawAxiosHeaders } from 'axio
 import { ApiError, ApiErrorKind } from './api-error';
 
 /** Represents normalized, optional problem details from an API response. */
-export type ApiProblemDetails = { problemType?: string; title?: string; detail?: string; requestId?: string };
+export type ApiProblemDetails = {
+    problemType?: string;
+    code?: string;
+    title?: string;
+    detail?: string;
+    requestId?: string;
+};
 
 type ApiErrorMappingOptions = { service: string; extractProblem?: (data: unknown) => ApiProblemDetails | undefined };
 
@@ -25,6 +31,7 @@ function parseProblemDetails(data: unknown): ApiProblemDetails | undefined {
 
     return {
         problemType: getString(problem.type),
+        code: getString(problem.code),
         title: getString(problem.title),
         detail: getString(problem.detail),
         requestId: getString(problem.requestId),
@@ -85,6 +92,7 @@ export function mapApiError(error: unknown, { service, extractProblem }: ApiErro
             service,
             status,
             problemType: problem?.problemType,
+            code: problem?.code,
             title: problem?.title,
             detail: problem?.detail,
             requestId,

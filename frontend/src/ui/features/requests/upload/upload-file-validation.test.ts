@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_PO_UPLOAD_BYTES, validatePOUpload } from './upload-file-validation';
+
+const file = (name: string, size: number, type = '') => ({ name, size, type });
+
+describe('PO document frontend validation', () => {
+    it('accepts supported extensions even with missing browser MIME or generic Office ZIP MIME', () => {
+        expect(validatePOUpload(file('purchase.PDF', 1024, 'application/pdf'))).toBeNull();
+        expect(validatePOUpload(file('order.docx', 1024, ''))).toBeNull();
+        expect(validatePOUpload(file('order.xlsx', 1024, 'application/zip'))).toBeNull();
+        expect(validatePOUpload(file('order.xlsx', MAX_PO_UPLOAD_BYTES, 'application/octet-stream'))).toBeNull();
+    });
+    it('rejects missing, multiple, unsupported, empty, oversized and mismatched files', () => {
+        expect(validatePOUpload(null)).toBe('missing');
+        expect(validatePOUpload(file('order.doc', 2048))).toBe('unsupported');
+        expect(validatePOUpload(file('order.xls', 2048))).toBe('unsupported');
+        expect(validatePOUpload(file('invoice.png', 2048, 'image/png'))).toBe('unsupported');
+        expect(validatePOUpload(file('order.pdf', 0))).toBe('empty');
+        expect(validatePOUpload(file('order.pdf', MAX_PO_UPLOAD_BYTES + 1))).toBe('tooLarge');
+        expect(validatePOUpload(file('order.pdf', 2048, 'image/png'))).toBe('mismatch');
+    });
+});

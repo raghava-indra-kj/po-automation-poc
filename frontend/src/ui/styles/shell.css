@@ -1,0 +1,488 @@
+/* Compact header and fixed navigation rail, shared by workspace and review. */
+:root {
+    --po-shell-topbar-height: 48px;
+    --po-shell-rail-width: 80px;
+    --po-shell-secondary-height: 44px;
+    --po-shell-chrome-shadow: 0 2px 8px rgb(30 46 78 / 5%), 0 1px 2px rgb(30 46 78 / 2%);
+    --po-shell-chrome-filter: drop-shadow(0 2px 8px rgb(30 46 78 / 5%)) drop-shadow(0 1px 2px rgb(30 46 78 / 2%));
+    --po-shell-text: #fff;
+    /* Darker sky blue → violet, interpolated horizontally. */
+    --po-shell-topbar: linear-gradient(90deg, #0898bf 0%, #7d2ae8 100%);
+    --po-page-gutter: clamp(20px, 2vw, 32px);
+}
+.po-app-shell,
+.po-review-shell {
+    display: grid;
+    width: 100%;
+    height: 100dvh;
+    min-height: 320px;
+    grid-template-rows: var(--po-shell-topbar-height) minmax(0, 1fr);
+    background: var(--background);
+}
+.po-app-shell {
+    grid-template-columns: var(--po-shell-rail-width) minmax(0, 1fr);
+}
+/* One L-shaped surface casts one shadow, without a seam at the rail/appbar join. */
+.po-workspace-frame {
+    display: none;
+    position: relative;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    z-index: 20;
+    pointer-events: none;
+    filter: var(--po-shell-chrome-filter);
+}
+.po-app-shell:has(.po-list-page) .po-workspace-frame {
+    display: block;
+}
+.po-workspace-frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        100% var(--po-shell-secondary-height),
+        var(--po-shell-rail-width) var(--po-shell-secondary-height),
+        var(--po-shell-rail-width) 100%,
+        0 100%
+    );
+}
+.po-app-shell:has(.po-list-page) .po-navigation-rail {
+    border-right: 0;
+    box-shadow: none;
+}
+/* Border follows the same inner corner as the continuous chrome shadow. */
+.po-app-shell:has(.po-list-page) .po-navigation-rail::after {
+    content: '';
+    position: absolute;
+    inset: var(--po-shell-secondary-height) 0 0 auto;
+    border-right: 1px solid var(--border);
+    pointer-events: none;
+}
+.po-app-shell .po-list-appbar {
+    background: transparent;
+    border-bottom: 1px solid var(--border);
+    box-shadow: none;
+}
+.po-app-topbar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+    color: var(--po-shell-text);
+    background: var(--po-shell-topbar);
+}
+.po-topbar-brand-region {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-left: 16px;
+}
+.po-brand {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+}
+.po-brand-mark {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    color: white;
+    background: rgb(255 255 255 / 12%);
+    border: 1px solid rgb(255 255 255 / 22%);
+    border-radius: 7px;
+}
+.po-brand-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+}
+.po-header-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+    padding-right: 16px;
+}
+.po-header-gmail,
+.po-header-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgb(255 255 255 / 24%);
+    border-radius: 8px;
+    background: rgb(255 255 255 / 10%);
+    color: white;
+    cursor: pointer;
+    font-size: 11px;
+    transition:
+        background 140ms ease,
+        border-color 140ms ease;
+}
+.po-header-gmail:hover,
+.po-header-icon-button:hover {
+    background: rgb(255 255 255 / 20%);
+    border-color: rgb(255 255 255 / 40%);
+}
+.po-header-gmail-icon {
+    position: relative;
+    display: inline-flex;
+}
+.po-header-gmail-label {
+    font-weight: 600;
+}
+.po-header-gmail-state {
+    color: rgb(255 255 255 / 85%);
+    padding-left: 8px;
+    border-left: 1px solid rgb(255 255 255 / 24%);
+}
+.po-header-icon-button {
+    width: 32px;
+    padding: 0;
+}
+.po-gmail-status-dot {
+    position: absolute;
+    right: -3px;
+    bottom: -2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    box-shadow: 0 0 0 2px #6243d5;
+}
+.po-gmail-status-dot[data-state='connected'] {
+    background: #6ee7b7;
+}
+.po-gmail-status-dot[data-state='reauth'] {
+    background: #fcd34d;
+}
+.po-gmail-status-dot[data-state='unavailable'] {
+    background: #fda4af;
+}
+.po-header-profile {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-left: 4px;
+    padding-left: 12px;
+    border-left: 1px solid rgb(255 255 255 / 25%);
+}
+.po-header-avatar {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    color: #5f3c9e;
+    background: radial-gradient(circle at 75% 85%, #bbb1ef, transparent 70%), #f1eaff;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 30%);
+}
+.po-header-avatar .avatar__fallback {
+    background: transparent;
+    color: inherit;
+    font-size: 10px;
+    font-weight: 700;
+}
+.po-header-profile-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.3;
+}
+.po-header-profile-copy strong {
+    font-size: 11px;
+    font-weight: 600;
+}
+.po-header-profile-copy > span {
+    font-size: 10px;
+    color: rgb(255 255 255 / 75%);
+}
+.po-header-tooltip-email {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+}
+.po-navigation-rail {
+    position: relative;
+    z-index: 40;
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    box-shadow: var(--po-shell-chrome-shadow);
+    scrollbar-width: none;
+}
+.po-rail-link {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 6px;
+    min-height: 74px;
+    padding: 10px 6px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+    transition:
+        color 140ms ease,
+        background 140ms ease;
+}
+.po-rail-link--orders {
+    --po-rail-color: #7754b8;
+}
+.po-rail-link--requests {
+    --po-rail-color: #087f96;
+}
+.po-rail-link--issues {
+    --po-rail-color: #996313;
+    margin-top: auto;
+}
+.po-rail-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 36px;
+    color: var(--po-rail-color);
+    background: color-mix(in srgb, var(--po-rail-color) 9%, var(--surface));
+    border-radius: 8px;
+    transition:
+        background 140ms ease,
+        box-shadow 140ms ease;
+}
+.po-rail-link:hover {
+    color: var(--po-rail-color);
+    background: color-mix(in srgb, var(--po-rail-color) 4%, transparent);
+}
+.po-rail-link:hover .po-rail-icon {
+    background: color-mix(in srgb, var(--po-rail-color) 16%, var(--surface));
+}
+.po-rail-link.is-active {
+    color: var(--po-rail-color);
+    background: color-mix(in srgb, var(--po-rail-color) 7%, var(--surface));
+    font-weight: 650;
+}
+.po-rail-link.is-active::before {
+    content: '';
+    position: absolute;
+    inset: 14px auto 14px 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--po-rail-color);
+}
+.po-rail-link.is-active .po-rail-icon {
+    color: white;
+    background: var(--po-rail-color);
+    box-shadow: 0 2px 5px color-mix(in srgb, var(--po-rail-color) 22%, transparent);
+}
+.po-shell-tooltip {
+    z-index: 100;
+    padding: 8px 11px;
+    color: var(--foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgb(10 18 32 / 12%);
+    font-size: 12px;
+}
+.po-app-main,
+.po-review-main {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--background);
+}
+.po-app-main {
+    grid-column: 2;
+    grid-row: 2;
+}
+.po-review-main {
+    grid-row: 2;
+}
+.po-page-container {
+    width: min(100%, 1560px);
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 17px var(--po-page-gutter) 36px;
+}
+.po-page-container-full {
+    width: 100%;
+    max-width: none;
+}
+.po-page-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 16px;
+    margin-bottom: 14px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+.po-page-breadcrumb a {
+    color: inherit;
+    text-decoration: none;
+}
+.po-page-breadcrumb a:hover {
+    color: var(--accent);
+}
+.po-page-breadcrumb [aria-current] {
+    color: var(--foreground);
+    font-weight: 500;
+}
+.po-review-screen > .po-page-breadcrumb {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 12px clamp(16px, 2vw, 30px) 0;
+    background: var(--surface);
+}
+.po-page-header {
+    margin-bottom: 20px;
+}
+.po-page-header h1 {
+    margin: 0;
+    color: var(--foreground);
+    font-size: clamp(22px, 1.7vw, 26px);
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.25;
+}
+.po-page-header p {
+    max-width: 72ch;
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+.po-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    margin-bottom: 18px;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.po-back-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.po-skip-link {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 100;
+    padding: 10px 14px;
+    color: var(--foreground);
+    background: var(--surface);
+    border-radius: 6px;
+    transform: translateY(-180%);
+}
+.po-skip-link:focus {
+    transform: translateY(0);
+}
+
+.po-brand:focus-visible,
+.po-header-actions button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+.po-navigation-rail a:focus-visible {
+    outline: 2px solid var(--po-rail-color);
+    outline-offset: -3px;
+    border-radius: 8px;
+}
+.po-page-breadcrumb a:focus-visible,
+.po-back-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+}
+@media (max-width: 800px) {
+    .po-header-gmail-state {
+        display: none;
+    }
+    .po-page-container {
+        padding: 16px 18px 30px;
+    }
+}
+@media (max-width: 640px) {
+    :root {
+        --po-shell-rail-width: 64px;
+    }
+    .po-app-topbar {
+        gap: 8px;
+    }
+    .po-topbar-brand-region {
+        padding-left: 10px;
+    }
+    .po-brand {
+        gap: 7px;
+    }
+    .po-brand-name {
+        font-size: 12px;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+    .po-header-actions {
+        gap: 6px;
+        padding-right: 10px;
+    }
+    .po-header-gmail {
+        width: 32px;
+        padding: 0;
+    }
+    .po-header-gmail-label,
+    .po-header-profile-copy {
+        display: none;
+    }
+    .po-header-profile {
+        padding-left: 0;
+        margin-left: 2px;
+        border: 0;
+    }
+    .po-rail-link {
+        min-height: 70px;
+        font-size: 9px;
+    }
+    .po-rail-icon {
+        width: 44px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .po-rail-link,
+    .po-rail-icon,
+    .po-header-gmail,
+    .po-header-icon-button {
+        transition: none;
+    }
+}

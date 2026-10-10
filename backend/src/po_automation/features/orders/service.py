@@ -1,0 +1,464 @@
+"""Transaction-safe Request review and immutable accepted Purchase Order snapshots."""
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.orm import Session, sessionmaker
+
+from ...api.errors import ApiException
+from ...api.schema import ApiSchema
+from ...infra.database.models.documents import SourceDocument
+from ...infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
+from ...infra.database.models.processing import ProcessingJob
+from ..documents.storage import LocalDocumentStorage
+from ..po_processing.contracts import (
+    PO_HEADER_COLUMNS,
+    PO_ITEM_COLUMNS,
+    ExtractedPO,
+    extraction_warnings,
+)
+from ..processing.service import utc_database_now
+from .contracts import (
+    AcceptedOrder,
+    DocumentInfo,
+    ExtractionStatus,
+    OrderDetails,
+    OrderList,
+    OrderSummary,
+    RejectBody,
+    RejectedRequest,
+    RequestDetails,
+    RequestList,
+    RequestSummary,
+    ReviewPatch,
+)
+
+
+class PurchaseOrderService:
+    """Keep Request edits and accept/reject operations in short database transactions."""
+
+    def __init__(self, factory: sessionmaker[Session], storage: LocalDocumentStorage) -> None:
+        self.factory = factory
+        self.storage = storage
+
+    @staticmethod
+    def _dto[T: ApiSchema](schema: type[T], **data: object) -> T:
+        return schema.model_validate(data, by_name=True)
+
+    @staticmethod
+    def _timestamp(value: datetime | None) -> datetime | None:
+        return value.replace(tzinfo=UTC) if value is not None else None
+
+    @staticmethod
+    def _not_found(entity: str) -> ApiException:
+        return ApiException(404, "Not found", f"{entity} was not found.", "orders.not_found")
+
+    @staticmethod
+    def _editable(request: PORequest) -> None:
+        if request.status != "PENDING_REVIEW":
+            raise ApiException(
+                409, "Request not editable", "Only Requests pending review can be changed.", "requests.not_editable"
+            )
+
+    @staticmethod
+    def _po_data(
+        header: PORequest | PurchaseOrder, items: list[PORequestItem] | list[PurchaseOrderItem]
+    ) -> ExtractedPO:
+        """Build one canonical business contract from stored fields without modifying them."""
+        return ExtractedPO.model_validate(
+            {
+                "po_number": header.po_number,
+                "po_date": header.po_date,
+                "currency": header.currency,
+                "buyer": {
+                    "name": header.buyer_name,
+                    "address": header.buyer_address,
+                    "gstin": header.buyer_gstin,
+                },
+                "supplier": {
+                    "name": header.supplier_name,
+                    "address": header.supplier_address,
+                    "gstin": header.supplier_gstin,
+                },
+                "bill_to": {"name": header.bill_to_name, "address": header.bill_to_address},
+                "ship_to": {"name": header.ship_to_name, "address": header.ship_to_address},
+                "totals": {
+                    "subtotal": header.subtotal,
+                    "discount_amount": header.discount_amount,
+                    "tax_rate": header.tax_rate,
+                    "tax_amount": header.tax_amount,
+                    "grand_total": header.grand_total,
+                },
+                "items": [
+                    {column: getattr(item, column) for column in PO_ITEM_COLUMNS}
+                    for item in sorted(items, key=lambda row: row.line_number)
+                ],
+                "requested_delivery_date": header.requested_delivery_date,
+                "delivery_instructions": header.delivery_instructions,
+                "payment_terms": header.payment_terms,
+                "notes": header.notes,
+            },
+            by_name=True,
+        )
+
+    @staticmethod
+    def _draft_items(session: Session, request_id: int) -> list[PORequestItem]:
+        return list(
+            session.scalars(
+                select(PORequestItem).where(PORequestItem.request_id == request_id).order_by(PORequestItem.line_number)
+            )
+        )
+
+    @staticmethod
+    def _order_items(session: Session, order_id: int) -> list[PurchaseOrderItem]:
+        return list(
+            session.scalars(
+                select(PurchaseOrderItem)
+                .where(PurchaseOrderItem.purchase_order_id == order_id)
+                .order_by(PurchaseOrderItem.line_number)
+            )
+        )
+
+    def list_requests(
+        self, *, page: int, page_size: int, status: str | None, source: str | None, search: str | None
+    ) -> RequestList:
+        with self.factory() as session:
+            conditions = []
+            if status is not None:
+                conditions.append(PORequest.status == status)
+            if source is not None:
+                conditions.append(SourceDocument.source == source)
+            if search:
+                escaped = search.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
+                pattern = f"%{escaped}%"
+                conditions.append(
+                    or_(
+                        PORequest.po_number.ilike(pattern, escape="\\"),
+                        PORequest.buyer_name.ilike(pattern, escape="\\"),
+                        PORequest.supplier_name.ilike(pattern, escape="\\"),
+                        SourceDocument.original_filename.ilike(pattern, escape="\\"),
+                    )
+                )
+            base = (
+                select(PORequest.id)
+                .join(SourceDocument, PORequest.source_document_id == SourceDocument.id)
+                .where(*conditions)
+            )
+            total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
+            rows = session.execute(
+                select(
+                    PORequest,
+                    SourceDocument,
+                    select(func.count(PORequestItem.id))
+                    .where(PORequestItem.request_id == PORequest.id)
+                    .correlate(PORequest)
+                    .scalar_subquery(),
+                )
+                .join(SourceDocument, PORequest.source_document_id == SourceDocument.id)
+                .where(*conditions)
+                .order_by(SourceDocument.received_at.desc(), PORequest.id.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            ).all()
+            entries = [
+                self._dto(
+                    RequestSummary,
+                    id=request.id,
+                    po_number=request.po_number,
+                    po_date=request.po_date,
+                    buyer_name=request.buyer_name,
+                    supplier_name=request.supplier_name,
+                    grand_total=request.grand_total,
+                    currency=request.currency,
+                    status=request.status,
+                    source=document.source,
+                    document_id=document.id,
+                    original_filename=document.original_filename,
+                    received_at=self._timestamp(document.received_at),
+                    created_at=self._timestamp(request.created_at),
+                    item_count=count,
+                )
+                for request, document, count in rows
+            ]
+        return self._dto(
+            RequestList,
+            items=entries,
+            page=page,
+            page_size=page_size,
+            total=total,
+            total_pages=(total + page_size - 1) // page_size,
+        )
+
+    def get_request(self, request_id: int) -> RequestDetails:
+        with self.factory() as session:
+            request = session.get(PORequest, request_id)
+            if request is None:
+                raise self._not_found("Request")
+            document = session.get(SourceDocument, request.source_document_id)
+            if document is None:
+                raise RuntimeError("Referenced Request document is missing.")
+            items = self._draft_items(session, request_id)
+            po = self._po_data(request, items)
+            extract_job = session.scalar(
+                select(ProcessingJob).where(
+                    ProcessingJob.source_document_id == document.id,
+                    ProcessingJob.stage == "EXTRACT",
+                )
+            )
+            order_id = session.scalar(select(PurchaseOrder.id).where(PurchaseOrder.source_request_id == request.id))
+            return self._dto(
+                RequestDetails,
+                id=request.id,
+                status=request.status,
+                document=self._dto(
+                    DocumentInfo,
+                    id=document.id,
+                    source=document.source,
+                    original_filename=document.original_filename,
+                    mime_type=document.mime_type,
+                    received_at=self._timestamp(document.received_at),
+                ),
+                po=po,
+                sender_email=request.sender_email,
+                email_subject=request.email_subject,
+                extraction_warnings=request.extraction_warnings or [],
+                extraction=(
+                    self._dto(
+                        ExtractionStatus,
+                        job_id=extract_job.id,
+                        status=extract_job.status,
+                        attempt_count=extract_job.attempt_count,
+                        last_error_code=extract_job.last_error_code,
+                        last_error_message=extract_job.last_error_message,
+                    )
+                    if extract_job is not None
+                    else None
+                ),
+                rejection_reason=request.rejection_reason,
+                reviewed_at=self._timestamp(request.reviewed_at),
+                purchase_order_id=order_id,
+                created_at=self._timestamp(request.created_at),
+                updated_at=self._timestamp(request.updated_at),
+            )
+
+    def update_request(self, request_id: int, patch: ReviewPatch) -> RequestDetails:
+        updates = patch.model_dump(exclude_unset=True, by_alias=False)
+        if not updates:
+            raise ApiException(422, "Empty update", "Provide at least one field to update.", "requests.empty_update")
+        with self.factory.begin() as session:
+            request = session.scalar(select(PORequest).where(PORequest.id == request_id).with_for_update())
+            if request is None:
+                raise self._not_found("Request")
+            self._editable(request)
+
+            for name in (
+                "po_number",
+                "po_date",
+                "currency",
+                "requested_delivery_date",
+                "delivery_instructions",
+                "payment_terms",
+                "notes",
+            ):
+                if name in updates:
+                    setattr(request, name, updates[name])
+            for section, prefix in (
+                ("buyer", "buyer"),
+                ("supplier", "supplier"),
+                ("bill_to", "bill_to"),
+                ("ship_to", "ship_to"),
+            ):
+                if section in updates:
+                    for name, value in updates[section].items():
+                        setattr(request, f"{prefix}_{name}", value)
+            if "totals" in updates:
+                for name, value in updates["totals"].items():
+                    setattr(request, name, value)
+            if "items" in updates:
+                session.execute(delete(PORequestItem).where(PORequestItem.request_id == request_id))
+                session.flush()
+                session.add_all(PORequestItem(request_id=request_id, **item) for item in updates["items"])
+            session.flush()
+            po = self._po_data(request, self._draft_items(session, request_id))
+            request.extraction_warnings = extraction_warnings(po)
+        return self.get_request(request_id)
+
+    @staticmethod
+    def _acceptance_issues(request: PORequest, items: list[PORequestItem]) -> list[str]:
+        issues = []
+        if not request.po_number or not request.po_number.strip():
+            issues.append("poNumber")
+        if request.po_date is None:
+            issues.append("poDate")
+        if not request.buyer_name or not request.buyer_name.strip():
+            issues.append("buyer.name")
+        if not request.supplier_name or not request.supplier_name.strip():
+            issues.append("supplier.name")
+        if not items:
+            issues.append("items")
+        for index, item in enumerate(items):
+            if not item.description or not item.description.strip():
+                issues.append(f"items[{index}].description")
+            if item.quantity is None or item.quantity <= 0:
+                issues.append(f"items[{index}].quantity")
+        return issues
+
+    def accept_request(self, request_id: int) -> AcceptedOrder:
+        with self.factory.begin() as session:
+            request = session.scalar(select(PORequest).where(PORequest.id == request_id).with_for_update())
+            if request is None:
+                raise self._not_found("Request")
+            if request.status == "ACCEPTED":
+                # Safe HTTP retry after a lost response: return the already committed PO.
+                order = session.scalar(select(PurchaseOrder).where(PurchaseOrder.source_request_id == request.id))
+                if order is None:
+                    raise RuntimeError("Accepted Request has no confirmed Purchase Order.")
+                return self._dto(
+                    AcceptedOrder,
+                    request_id=request.id,
+                    purchase_order_id=order.id,
+                    status="ACCEPTED",
+                    accepted_at=self._timestamp(order.accepted_at),
+                )
+            self._editable(request)
+            items = self._draft_items(session, request.id)
+            issues = self._acceptance_issues(request, items)
+            if issues:
+                raise ApiException(
+                    422,
+                    "PO validation failed",
+                    "Complete the required PO fields and valid line items before acceptance.",
+                    "requests.invalid_po",
+                )
+            now = utc_database_now()
+            order = PurchaseOrder(
+                source_request_id=request.id,
+                accepted_at=now,
+                **{name: getattr(request, name) for name in PO_HEADER_COLUMNS},
+            )
+            session.add(order)
+            session.flush()
+            session.add_all(
+                PurchaseOrderItem(
+                    purchase_order_id=order.id,
+                    **{name: getattr(item, name) for name in PO_ITEM_COLUMNS},
+                )
+                for item in items
+            )
+            request.status = "ACCEPTED"
+            request.reviewed_at = now
+            result = self._dto(
+                AcceptedOrder,
+                request_id=request.id,
+                purchase_order_id=order.id,
+                status="ACCEPTED",
+                accepted_at=self._timestamp(now),
+            )
+        return result
+
+    def reject_request(self, request_id: int, body: RejectBody) -> RejectedRequest:
+        with self.factory.begin() as session:
+            request = session.scalar(select(PORequest).where(PORequest.id == request_id).with_for_update())
+            if request is None:
+                raise self._not_found("Request")
+            self._editable(request)
+            now = utc_database_now()
+            request.status = "REJECTED"
+            request.rejection_reason = body.reason
+            request.reviewed_at = now
+            result = self._dto(
+                RejectedRequest,
+                request_id=request.id,
+                status=request.status,
+                rejection_reason=request.rejection_reason,
+                reviewed_at=self._timestamp(now),
+            )
+        return result
+
+    def list_orders(self, *, page: int, page_size: int, search: str | None) -> OrderList:
+        with self.factory() as session:
+            conditions = []
+            if search:
+                escaped = search.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
+                pattern = f"%{escaped}%"
+                conditions.append(
+                    or_(
+                        PurchaseOrder.po_number.ilike(pattern, escape="\\"),
+                        PurchaseOrder.buyer_name.ilike(pattern, escape="\\"),
+                        PurchaseOrder.supplier_name.ilike(pattern, escape="\\"),
+                    )
+                )
+            total = session.scalar(select(func.count()).select_from(PurchaseOrder).where(*conditions)) or 0
+            rows = session.execute(
+                select(
+                    PurchaseOrder,
+                    select(func.count(PurchaseOrderItem.id))
+                    .where(PurchaseOrderItem.purchase_order_id == PurchaseOrder.id)
+                    .correlate(PurchaseOrder)
+                    .scalar_subquery(),
+                )
+                .where(*conditions)
+                .order_by(PurchaseOrder.accepted_at.desc(), PurchaseOrder.id.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            ).all()
+            summaries = [
+                self._dto(
+                    OrderSummary,
+                    id=order.id,
+                    source_request_id=order.source_request_id,
+                    po_number=order.po_number,
+                    po_date=order.po_date,
+                    buyer_name=order.buyer_name,
+                    supplier_name=order.supplier_name,
+                    grand_total=order.grand_total,
+                    currency=order.currency,
+                    accepted_at=self._timestamp(order.accepted_at),
+                    item_count=count,
+                )
+                for order, count in rows
+            ]
+        return self._dto(
+            OrderList,
+            items=summaries,
+            page=page,
+            page_size=page_size,
+            total=total,
+            total_pages=(total + page_size - 1) // page_size,
+        )
+
+    def get_order(self, order_id: int) -> OrderDetails:
+        with self.factory() as session:
+            order = session.get(PurchaseOrder, order_id)
+            if order is None:
+                raise self._not_found("Purchase Order")
+            po = self._po_data(order, self._order_items(session, order_id))
+            return self._dto(
+                OrderDetails,
+                id=order.id,
+                source_request_id=order.source_request_id,
+                po=po,
+                accepted_at=self._timestamp(order.accepted_at),
+                created_at=self._timestamp(order.created_at),
+                updated_at=self._timestamp(order.updated_at),
+            )
+
+    def document_file(self, request_id: int) -> tuple[Path, str, str]:
+        with self.factory() as session:
+            request = session.get(PORequest, request_id)
+            if request is None:
+                raise self._not_found("Request")
+            document = session.get(SourceDocument, request.source_document_id)
+            if document is None or document.storage_key is None:
+                raise self._not_found("Document")
+            key = document.storage_key
+            filename = document.original_filename or f"document-{document.id}"
+            mime_type = document.mime_type or "application/octet-stream"
+        try:
+            path = self.storage.path_for(key)
+        except ValueError as exc:
+            raise self._not_found("Document") from exc
+        if not path.is_file():
+            raise self._not_found("Document")
+        return path, filename, mime_type

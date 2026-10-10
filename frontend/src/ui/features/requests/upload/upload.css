@@ -1,0 +1,223 @@
+/* Upload surface is scoped to this feature; semantic theme values stay authoritative. */
+.po-upload-modal-dialog {
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+}
+.po-upload-modal-dialog .po-upload-modal-header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 19px 22px 17px;
+    margin: 0;
+    background: color-mix(in oklch, var(--accent) 4%, var(--surface));
+    border-bottom: 1px solid var(--separator);
+}
+.po-upload-modal-heading {
+    flex: 1;
+    min-width: 0;
+}
+.po-upload-modal-heading h2 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--foreground);
+}
+.po-upload-modal-heading p {
+    margin: 5px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+.po-upload-modal-dialog .po-upload-modal-body {
+    padding: 22px;
+    overflow-y: auto;
+}
+.po-upload-modal-dialog .po-upload-modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    padding: 14px 22px;
+    background: var(--surface);
+    border-top: 1px solid var(--separator);
+}
+.po-upload-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.po-upload-dropzone {
+    position: relative;
+    overflow: hidden;
+    color: var(--foreground);
+    background: color-mix(in oklch, var(--accent) 3%, var(--surface));
+    border: 1.5px dashed color-mix(in oklch, var(--accent) 26%, var(--border));
+    border-radius: 11px;
+    transition:
+        border-color 120ms,
+        background 120ms;
+}
+.po-upload-dropzone.is-dragging,
+.po-upload-dropzone:focus-within,
+.po-upload-dropzone:hover {
+    border-color: var(--accent);
+    background: color-mix(in oklch, var(--accent) 6%, var(--surface));
+}
+.po-upload-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+.po-upload-file-input:focus-visible + .po-upload-file-label {
+    outline: 2px solid var(--focus);
+    outline-offset: -3px;
+}
+.po-upload-file-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    padding: 31px 20px;
+    text-align: center;
+}
+.po-upload-file-label strong {
+    font-size: 13px;
+    font-weight: 700;
+}
+.po-upload-file-label > span:last-child {
+    color: var(--muted);
+    font-size: 12px;
+}
+.po-upload-file-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 2px;
+    color: var(--accent);
+    background: color-mix(in oklch, var(--accent) 11%, var(--surface));
+    border-radius: 12px;
+}
+.po-upload-file-hint {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+}
+.po-upload-selected-file,
+.po-upload-tracking-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 11px 13px;
+    color: var(--foreground);
+    background: var(--surface-secondary);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 12.5px;
+}
+.po-upload-selected-file > svg,
+.po-upload-tracking-file > svg {
+    color: var(--accent);
+    flex: 0 0 auto;
+}
+.po-upload-selected-name {
+    overflow: hidden;
+    min-width: 0;
+    flex: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+.po-upload-selected-file small {
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 11px;
+}
+.po-upload-inline-error {
+    margin: 0;
+    color: var(--danger);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.po-upload-tracking {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.po-upload-tracking-file {
+    overflow-wrap: anywhere;
+}
+.po-upload-outcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    padding: 24px 12px;
+    text-align: center;
+    color: var(--accent);
+}
+.po-upload-outcome h3 {
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--foreground);
+}
+.po-upload-outcome p {
+    margin: 0;
+    max-width: 42ch;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+.po-upload-outcome--success {
+    color: color-mix(in oklch, var(--success) 76%, var(--foreground));
+}
+.po-upload-outcome--neutral {
+    color: var(--muted);
+}
+.po-upload-outcome--error {
+    color: var(--danger);
+}
+.po-upload-outcome--error p {
+    color: var(--foreground);
+}
+.po-upload-error-code {
+    padding: 3px 7px;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface-secondary);
+    border-radius: 5px;
+}
+@media (max-width: 480px) {
+    .po-upload-modal-dialog .po-upload-modal-header {
+        padding: 16px;
+    }
+    .po-upload-modal-dialog .po-upload-modal-body {
+        padding: 17px 16px;
+    }
+    .po-upload-modal-dialog .po-upload-modal-footer {
+        padding: 13px 16px;
+    }
+    .po-upload-file-label {
+        padding: 26px 14px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .po-upload-dropzone {
+        transition: none;
+    }
+}

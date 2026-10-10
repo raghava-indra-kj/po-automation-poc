@@ -1,0 +1,101 @@
+"""SQLite test-only schema adaptation; MySQL schema/migrations remain authoritative."""
+
+import sqlite3
+from collections.abc import Generator
+from contextlib import contextmanager
+from datetime import datetime
+from pathlib import Path
+
+from sqlalchemy import DefaultClause, Integer, MetaData, create_engine, event, text
+from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+from sqlalchemy.sql.functions import current_timestamp
+
+import po_automation.infra.database.models  # noqa: F401
+from po_automation.infra.database.base import Base
+from po_automation.infra.database.models.documents import SourceDocument
+from po_automation.infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
+
+
+@compiles(current_timestamp, "sqlite")
+def compile_current_timestamp_sqlite(_element: current_timestamp, _compiler: object, **_kwargs: object) -> str:
+    return "CURRENT_TIMESTAMP"
+
+
+def processing_test_database(path: Path | None = None) -> tuple[Engine, sessionmaker[Session]]:
+    """Create a SQLite surrogate with original model columns, FKs and CHECKs.
+
+    The production columns use BIGINT AUTO_INCREMENT and MySQL CURRENT_TIMESTAMP(6),
+    which SQLite cannot represent exactly. Only these two DDL aspects are
+    adapted for offline behavioral tests; the ORM mappings are not modified.
+    """
+    if path is None:
+        engine = create_engine(
+            "sqlite+pysqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+    else:
+        engine = create_engine(f"sqlite+pysqlite:///{path}", connect_args={"check_same_thread": False})
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(connection: sqlite3.Connection, _: object) -> None:
+        connection.execute("PRAGMA foreign_keys=ON")
+        for name in ("utf8mb4_bin", "ascii_bin"):
+            connection.create_collation(name, lambda left, right: (left > right) - (left < right))
+        connection.isolation_level = None
+
+    @event.listens_for(engine, "begin")
+    def begin_transaction(connection: Connection) -> None:
+        connection.exec_driver_sql("BEGIN")
+
+    metadata = MetaData()
+    for original in Base.metadata.sorted_tables:
+        cloned = original.to_metadata(metadata)
+        for column in cloned.c:
+            if column.primary_key and column.name == "id":
+                column.type = Integer()
+            if isinstance(column.server_default, DefaultClause) and "CURRENT_TIMESTAMP(6)" in str(
+                column.server_default.arg
+            ):
+                column.server_default = DefaultClause(text("CURRENT_TIMESTAMP"))
+    metadata.create_all(engine)
+    return engine, sessionmaker(bind=engine, expire_on_commit=False, autoflush=False)
+
+
+@contextmanager
+def seeded_document(factory: sessionmaker[Session], *, source: str = "UPLOAD") -> Generator[int]:
+    """Create an actual source document row, satisfying the source FK."""
+    with factory.begin() as session:
+        document = SourceDocument(
+            source=source,
+            original_filename="test.pdf",
+            mime_type="application/pdf",
+            file_size_bytes=100,
+            storage_key="tests/dummy.pdf",
+            received_at=datetime(2026, 1, 1),
+        )
+        session.add(document)
+        session.flush()
+        document_id = document.id
+    yield document_id
+
+
+def create_gmail_message(factory: sessionmaker[Session]) -> int:
+    with factory.begin() as session:
+        account = GmailConnection(google_account_id="google-123", email="test@example.com", status="CONNECTED")
+        session.add(account)
+        session.flush()
+        run = GmailSyncRun(connection_id=account.id, gmail_query="has:attachment")
+        session.add(run)
+        session.flush()
+        message = GmailMessage(
+            connection_id=account.id,
+            first_seen_sync_run_id=run.id,
+            gmail_message_id="message-xyz",
+        )
+        session.add(message)
+        session.flush()
+        return message.id

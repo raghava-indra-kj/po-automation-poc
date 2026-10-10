@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
+import { commonNamespace } from '@/infra/i18n/namespaces';
+import { QueryRefreshNotice } from '@/ui/components/query-refresh-notice';
+import { ErrorState } from '@/ui/components/error-state';
+import { ListPage } from '@/ui/components/list/list-page';
+import { OrdersTable } from '../components/orders-table';
+import { OrdersToolbar } from '../components/orders-toolbar';
+import { ORDERS_SEARCH_DELAY_MS, parseOrderListFilters, withOrderListFilters } from '../orders-filters';
+import { useOrdersList } from '../orders-list-queries';
+
+/** Accepted orders are queried from the backend; this page does not recreate PO acceptance logic. */
+export default function PurchaseOrdersPage() {
+    const { t } = useTranslation(commonNamespace);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const filters = parseOrderListFilters(searchParams);
+    const [searchInput, setSearchInput] = useState(filters.search);
+    const results = useOrdersList(filters);
+
+    useEffect(() => {
+        setSearchInput(filters.search);
+    }, [filters.search]);
+
+    // Records may change while a bookmarked page is open; clamp to the last valid page.
+    useEffect(() => {
+        const result = results.data;
+        if (result && filters.page > Math.max(1, result.totalPages)) {
+            setSearchParams((params) => withOrderListFilters(params, { page: Math.max(1, result.totalPages) }), {
+                replace: true,
+            });
+        }
+    }, [results.data, filters.page, setSearchParams]);
+
+    useEffect(() => {
+        if (searchInput.trim() === filters.search) return;
+        const handle = window.setTimeout(() => {
+            setSearchParams((params) => withOrderListFilters(params, { search: searchInput }), { replace: true });
+        }, ORDERS_SEARCH_DELAY_MS);
+        return () => window.clearTimeout(handle);
+    }, [searchInput, filters.search, setSearchParams]);
+
+    function changePage(page: number) {
+        setSearchParams((params) => withOrderListFilters(params, { page }));
+    }
+
+    return (
+        <ListPage title={t('pages.purchaseOrders.title')} description={t('pages.purchaseOrders.description')}>
+            <section className="po-list-panel">
+                {results.isError && results.data && <QueryRefreshNotice onRetry={() => void results.refetch()} />}
+                <OrdersTable
+                    error={
+                        results.isError && !results.data ? (
+                            <ErrorState error={results.error} onRetry={() => void results.refetch()} />
+                        ) : undefined
+                    }
+                    toolbar={{ search: <OrdersToolbar search={searchInput} onSearchChange={setSearchInput} /> }}
+                    data={results.data}
+                    isLoading={results.isPending}
+                    hasSearch={Boolean(filters.search)}
+                    onPageChange={changePage}
+                    onPageSizeChange={(pageSize) =>
+                        setSearchParams((params) => withOrderListFilters(params, { pageSize }))
+                    }
+                />
+            </section>
+        </ListPage>
+    );
+}

@@ -15,6 +15,7 @@ type ApiErrorParams = {
     service: string;
     status?: number;
     problemType?: string;
+    code?: string;
     title?: string;
     detail?: string;
     requestId?: string;
@@ -33,7 +34,18 @@ export class ApiError extends AppError {
     readonly requestId?: string;
     readonly retryAfterMs?: number;
 
-    constructor({ kind, service, status, problemType, title, detail, requestId, retryAfterMs, cause }: ApiErrorParams) {
+    constructor({
+        kind,
+        service,
+        status,
+        problemType,
+        code,
+        title,
+        detail,
+        requestId,
+        retryAfterMs,
+        cause,
+    }: ApiErrorParams) {
         let message: string;
 
         if (status !== undefined) {
@@ -42,7 +54,7 @@ export class ApiError extends AppError {
             message = `API request failed (${service}): ${kind}.`;
         }
 
-        super({ message, cause });
+        super({ message, code, cause });
 
         this.name = 'ApiError';
         this.kind = kind;

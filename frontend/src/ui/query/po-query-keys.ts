@@ -1,0 +1,25 @@
+import type { RequestsQuery } from '@/infra/api/po-automation/contracts/requests';
+import type { OrdersQuery } from '@/infra/api/po-automation/contracts/orders';
+import type { ProcessingQuery } from '@/infra/api/po-automation/contracts/processing';
+
+/** Central query identities; feature hooks may be added when their screens are implemented. */
+export const poQueryKeys = {
+    requests: {
+        all: ['requests'] as const,
+        lists: ['requests', 'list'] as const,
+        list: (params: RequestsQuery = {}) => ['requests', 'list', params] as const,
+        detail: (id: number) => ['requests', 'detail', id] as const,
+    },
+    orders: {
+        all: ['purchase-orders'] as const,
+        list: (params: OrdersQuery = {}) => ['purchase-orders', 'list', params] as const,
+        detail: (id: number) => ['purchase-orders', 'detail', id] as const,
+    },
+    documents: { all: ['documents'] as const, status: (id: number) => ['documents', 'status', id] as const },
+    processing: {
+        all: ['processing'] as const,
+        issues: (params: ProcessingQuery = {}) => ['processing', 'issues', params] as const,
+        job: (id: number) => ['processing', 'job', id] as const,
+    },
+    gmail: { status: ['gmail', 'status'] as const },
+} as const;

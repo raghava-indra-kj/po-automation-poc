@@ -1,0 +1,38 @@
+import { z } from 'zod';
+import { dateSchema, decimalSchema, extractedPOSchema, pageParamsSchema, timestampSchema } from './common';
+
+export const ordersQuerySchema = pageParamsSchema.extend({ search: z.string().max(200).optional() });
+
+export const orderSummarySchema = z.strictObject({
+    id: z.number().int(),
+    sourceRequestId: z.number().int(),
+    poNumber: z.string(),
+    poDate: dateSchema,
+    buyerName: z.string(),
+    supplierName: z.string(),
+    grandTotal: decimalSchema.nullable(),
+    currency: z.string().nullable(),
+    acceptedAt: timestampSchema,
+    itemCount: z.number().int(),
+});
+
+export const orderListSchema = z.strictObject({
+    items: z.array(orderSummarySchema),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    total: z.number().int(),
+    totalPages: z.number().int(),
+});
+
+export const orderDetailsSchema = z.strictObject({
+    id: z.number().int(),
+    sourceRequestId: z.number().int(),
+    po: extractedPOSchema,
+    acceptedAt: timestampSchema,
+    createdAt: timestampSchema,
+    updatedAt: timestampSchema,
+});
+
+export type OrdersQuery = z.infer<typeof ordersQuerySchema>;
+export type OrderDetails = z.infer<typeof orderDetailsSchema>;
+export type OrderList = z.infer<typeof orderListSchema>;

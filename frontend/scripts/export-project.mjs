@@ -2,69 +2,137 @@
  * Run from anywhere: node scripts/export-project.mjs
  * Requires Node.js 18+; no npm dependencies or external ZIP tools.
  */
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { deflateRawSync } from "node:zlib";
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deflateRawSync } from 'node:zlib';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const outputDir = path.join(root, "exports");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const outputDir = path.join(root, 'exports');
 
 const skipDirs = new Set([
-    ".git", ".hg", ".svn", ".idea", ".venv", "venv", "virtualenv", ".virtualenv",
-    "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".ty_cache",
-    ".tox", ".nox", ".hypothesis", ".cache", ".uv", "site-packages",
-    "node_modules", ".pnpm-store", ".yarn", ".next", ".nuxt", ".output",
-    ".turbo", ".vite", ".parcel-cache", ".svelte-kit", ".angular",
-    "dist", "build", "out", "coverage", "htmlcov", "test-results", "playwright-report",
-    "storybook-static", "exports",
+    '.git',
+    '.hg',
+    '.svn',
+    '.idea',
+    '.venv',
+    'venv',
+    'virtualenv',
+    '.virtualenv',
+    '__pycache__',
+    '.pytest_cache',
+    '.mypy_cache',
+    '.ruff_cache',
+    '.ty_cache',
+    '.tox',
+    '.nox',
+    '.hypothesis',
+    '.cache',
+    '.uv',
+    'site-packages',
+    'node_modules',
+    '.pnpm-store',
+    '.yarn',
+    '.next',
+    '.nuxt',
+    '.output',
+    '.turbo',
+    '.vite',
+    '.parcel-cache',
+    '.svelte-kit',
+    '.angular',
+    'dist',
+    'build',
+    'out',
+    'coverage',
+    'htmlcov',
+    'test-results',
+    'playwright-report',
+    'storybook-static',
+    'exports',
 ]);
 
 const skipFiles = new Set([
-    ".ds_store", "thumbs.db", "desktop.ini", ".envrc", ".npmrc", ".pypirc", ".netrc",
-    "credentials.json", "secrets.json", "service-account.json", "service_account.json",
-    "id_rsa", "id_ed25519", "id_ecdsa", ".coverage",
+    '.ds_store',
+    'thumbs.db',
+    'desktop.ini',
+    '.envrc',
+    '.npmrc',
+    '.pypirc',
+    '.netrc',
+    'credentials.json',
+    'secrets.json',
+    'service-account.json',
+    'service_account.json',
+    'id_rsa',
+    'id_ed25519',
+    'id_ecdsa',
+    '.coverage',
 ]);
 
 const skipExtensions = new Set([
-    ".pyc", ".pyo", ".log", ".whl", ".egg", ".exe", ".dll", ".so", ".dylib",
-    ".class", ".o", ".obj", ".map", ".pem", ".key", ".p12", ".pfx", ".jks",
-    ".keystore", ".sqlite", ".sqlite3", ".db",
+    '.pyc',
+    '.pyo',
+    '.log',
+    '.whl',
+    '.egg',
+    '.exe',
+    '.dll',
+    '.so',
+    '.dylib',
+    '.class',
+    '.o',
+    '.obj',
+    '.map',
+    '.pem',
+    '.key',
+    '.p12',
+    '.pfx',
+    '.jks',
+    '.keystore',
+    '.sqlite',
+    '.sqlite3',
+    '.db',
 ]);
 
-const envExamples = new Set([".env.example", ".env.sample", ".env.template"]);
+const envExamples = new Set(['.env.example', '.env.sample', '.env.template']);
 const largeFileBytes = 20 * 1024 * 1024;
 
 function environmentSecret(name) {
     const lower = name.toLowerCase();
 
-    if (envExamples.has(lower) || (lower.startsWith(".env.") && /\.(example|sample|template)$/.test(lower))) {
+    if (envExamples.has(lower) || (lower.startsWith('.env.') && /\.(example|sample|template)$/.test(lower))) {
         return false;
     }
 
-    return lower === ".env" || lower.startsWith(".env.") || lower.endsWith(".env");
+    return lower === '.env' || lower.startsWith('.env.') || lower.endsWith('.env');
 }
 
 function excludedFile(name) {
     const lower = name.toLowerCase();
 
-    return skipFiles.has(lower) || environmentSecret(lower) || skipExtensions.has(path.extname(lower)) || lower.endsWith(".egg-info");
+    return (
+        skipFiles.has(lower) ||
+        environmentSecret(lower) ||
+        skipExtensions.has(path.extname(lower)) ||
+        lower.endsWith('.egg-info')
+    );
 }
 
 function projectName() {
     try {
-        const { name } = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+        const { name } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-        if (typeof name === "string" && name.trim()) {
-            const finalName = name.split("/").at(-1);
-            return finalName.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^[._-]+|[._-]+$/g, "") || "project";
+        if (typeof name === 'string' && name.trim()) {
+            const finalName = name.split('/').at(-1);
+            return finalName.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^[._-]+|[._-]+$/g, '') || 'project';
         }
     } catch {
         // The directory name is the fallback for projects without package.json.
     }
 
     const folderName = path.basename(root);
-    return folderName.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^[._-]+|[._-]+$/g, "") || "project";
+    return folderName.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^[._-]+|[._-]+$/g, '') || 'project';
 }
 
 function listFiles(directory, files, counts) {
@@ -77,7 +145,7 @@ function listFiles(directory, files, counts) {
         if (entry.isSymbolicLink()) {
             counts.skipped++;
         } else if (entry.isDirectory()) {
-            if (skipDirs.has(lower) || lower.endsWith(".egg-info")) {
+            if (skipDirs.has(lower) || lower.endsWith('.egg-info')) {
                 counts.skipped++;
             } else {
                 listFiles(fullPath, files, counts);
@@ -99,7 +167,7 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
     let crc = i;
 
     for (let bit = 0; bit < 8; bit++) {
-        crc = (crc & 1) ? (0xedb88320 ^ (crc >>> 1)) : (crc >>> 1);
+        crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
     }
 
     return crc >>> 0;
@@ -126,10 +194,10 @@ function dosTimestamp(date) {
 
 function writeZip(filePath, files, topDirectory, large) {
     if (files.length > 0xffff) {
-        throw new Error("More than 65,535 source files: ZIP64 is not supported.");
+        throw new Error('More than 65,535 source files: ZIP64 is not supported.');
     }
 
-    const handle = fs.openSync(filePath, "wx");
+    const handle = fs.openSync(filePath, 'wx');
     let offset = 0;
     const centralHeaders = [];
     let uncompressedBytes = 0;
@@ -141,7 +209,7 @@ function writeZip(filePath, files, topDirectory, large) {
             const count = fs.writeSync(handle, data, written, data.length - written);
 
             if (count <= 0) {
-                throw new Error("Unable to write the ZIP archive.");
+                throw new Error('Unable to write the ZIP archive.');
             }
 
             written += count;
@@ -154,13 +222,13 @@ function writeZip(filePath, files, topDirectory, large) {
         for (const file of files) {
             const raw = fs.readFileSync(file);
             const info = fs.statSync(file);
-            const name = Buffer.from(`${topDirectory}/${path.relative(root, file).split(path.sep).join("/")}`, "utf8");
+            const name = Buffer.from(`${topDirectory}/${path.relative(root, file).split(path.sep).join('/')}`, 'utf8');
             const compressed = deflateRawSync(raw, { level: 6 });
             const crc = crc32(raw);
             const stamp = dosTimestamp(info.mtime);
 
             if (raw.length > 0xffffffff || compressed.length > 0xffffffff || offset > 0xffffffff) {
-                throw new Error("Source exceeds ZIP32 limits; split the project or exclude large binary files.");
+                throw new Error('Source exceeds ZIP32 limits; split the project or exclude large binary files.');
             }
 
             if (name.length > 0xffff) {
@@ -217,7 +285,7 @@ function writeZip(filePath, files, topDirectory, large) {
         const centralSize = offset - centralStart;
 
         if (centralSize > 0xffffffff || centralStart > 0xffffffff) {
-            throw new Error("ZIP32 size exceeded.");
+            throw new Error('ZIP32 size exceeded.');
         }
 
         const end = Buffer.alloc(22);
@@ -239,7 +307,7 @@ const name = projectName();
 
 fs.mkdirSync(outputDir, { recursive: true });
 
-const timestamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+const timestamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
 
 let output = path.join(outputDir, `${name}-ai-source-${timestamp}.zip`);
 
@@ -274,7 +342,7 @@ console.log(`Excluded: ${counts.skipped} generated, sensitive, or linked entries
 console.log(`ZIP size: ${(fs.statSync(output).size / 1048576).toFixed(2)} MiB`);
 
 if (large.length) {
-    console.log(`Large files included (review before sharing):\n  ${large.join("\n  ")}`);
+    console.log(`Large files included (review before sharing):\n  ${large.join('\n  ')}`);
 }
 
-console.log("Review the ZIP for any other project-specific secrets before uploading to an AI service.");
+console.log('Review the ZIP for any other project-specific secrets before uploading to an AI service.');
