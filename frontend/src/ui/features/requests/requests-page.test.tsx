@@ -144,11 +144,23 @@ describe('Requests page backed by the paginated API', () => {
         expect(screen.getByRole('columnheader', { name: 'Line Items' })).toBeInTheDocument();
         expect(screen.getAllByText('Oct 20, 2026').length).toBeGreaterThan(0);
         const headers = screen.getAllByRole('columnheader');
+        expect(headers.map((header) => header.textContent)).toEqual([
+            'PO Number',
+            'Customer',
+            'Line Items',
+            'Amount',
+            'Delivery Date',
+            'Received Date',
+            'Status',
+            'Source',
+            'Action',
+        ]);
         expect(headers[headers.length - 2]).toHaveTextContent('Source');
         expect(screen.getByText(/85,384\.80/)).toBeInTheDocument();
         expect(screen.getByText('1–3 of 3 requests')).toBeInTheDocument();
         expect(screen.queryByLabelText('Rows per page')).not.toBeInTheDocument();
-        expect(screen.getAllByText('Chromatica Labs')).toHaveLength(3);
+        expect(screen.queryByRole('columnheader', { name: /Supplier/ })).not.toBeInTheDocument();
+        expect(screen.queryByText('Chromatica Labs')).not.toBeInTheDocument();
         expect(vi.mocked(listRequests)).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
     });
 

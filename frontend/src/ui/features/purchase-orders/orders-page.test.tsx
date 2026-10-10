@@ -169,14 +169,15 @@ afterEach(() => {
 });
 
 describe('Purchase Orders page backed by the accepted-orders API', () => {
-    it('renders real buyer/supplier/PO identity, dates, amounts, and view links', async () => {
+    it('renders real customer/PO identity, dates, amounts, and view links', async () => {
         renderPage();
         expect(await screen.findByRole('link', { name: 'Velvet Roots Beauty' })).toHaveAttribute(
             'href',
             '/purchase-orders/11',
         );
         expect(screen.getByRole('link', { name: 'ABC Manufacturing' })).toHaveAttribute('href', '/purchase-orders/12');
-        expect(screen.getAllByText('Chromatica Labs')).toHaveLength(2);
+        expect(screen.queryByRole('columnheader', { name: /Supplier/ })).not.toBeInTheDocument();
+        expect(screen.queryByText('Chromatica Labs')).not.toBeInTheDocument();
         expect(screen.getByText('PO-2026-11')).toBeInTheDocument();
         expect(screen.getAllByText(/85,384\.80/).length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText('—')).toBeInTheDocument();
@@ -190,12 +191,11 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
             'PO Number',
             'Customer',
-            'Supplier',
-            'Created Date',
-            'Delivery Date',
             'Line Items',
             'Amount',
-            'Actions',
+            'Delivery Date',
+            'Created Date',
+            'Action',
         ]);
         expect(screen.getAllByText('Oct 15, 2026')).toHaveLength(3);
         expect(screen.getAllByText('Oct 10, 2026')).toHaveLength(3);

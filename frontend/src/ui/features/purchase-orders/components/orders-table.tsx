@@ -6,7 +6,6 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { ExpandableListTable, type ListTableToolbar, type ListSort } from '@/ui/components/list/expandable-list-table';
 import { BuyerIdentity } from '@/ui/components/list/buyer-identity';
 import { ListRowAction } from '@/ui/components/list/list-row-action';
-import { ListText } from '@/ui/components/list/list-text';
 import { formatOrderAmount, formatOrderDate, formatAcceptedAt } from '../orders-format';
 
 export function OrdersTable({
@@ -57,24 +56,6 @@ export function OrdersTable({
                     sortKey: 'buyerName',
                 },
                 {
-                    id: 'supplier',
-                    label: t('orders.table.supplier'),
-                    className: 'po-list-supplier-column',
-                    sortKey: 'supplierName',
-                },
-                {
-                    id: 'date',
-                    label: t('orders.table.createdDate'),
-                    className: 'po-list-date-column',
-                    sortKey: 'createdAt',
-                },
-                {
-                    id: 'delivery',
-                    label: t('orders.table.requestedDelivery'),
-                    className: 'po-list-delivery-column',
-                    sortKey: 'requestedDeliveryDate',
-                },
-                {
                     id: 'items',
                     label: t('orders.table.items'),
                     className: 'po-list-items-column',
@@ -86,6 +67,18 @@ export function OrdersTable({
                     label: t('orders.table.orderTotal'),
                     className: 'po-list-numeric',
                     sortKey: 'grandTotal',
+                },
+                {
+                    id: 'delivery',
+                    label: t('orders.table.requestedDelivery'),
+                    className: 'po-list-delivery-column',
+                    sortKey: 'requestedDeliveryDate',
+                },
+                {
+                    id: 'date',
+                    label: t('orders.table.createdDate'),
+                    className: 'po-list-date-column',
+                    sortKey: 'createdAt',
                 },
                 { id: 'action', label: t('orders.table.actions'), className: 'po-list-action-column' },
             ]}
@@ -102,18 +95,17 @@ export function OrdersTable({
                             </Link>
                         </div>,
                         <BuyerIdentity key="buyer" name={buyer} subtitle="" to={`/purchase-orders/${order.id}`} />,
-                        <ListText key="supplier" text={order.supplierName} className="po-list-supplier" />,
-                        <div key="date" className="po-list-date">
-                            <span>{order.createdAt ? formatAcceptedAt(order.createdAt).date : '—'}</span>
-                        </div>,
-                        <div key="delivery" className="po-list-date">
-                            {order.requestedDeliveryDate ? formatOrderDate(order.requestedDeliveryDate) : '—'}
-                        </div>,
                         order.itemCount,
                         <div key="amount" className="po-list-money">
                             <strong className="po-list-amount">
                                 {formatOrderAmount(order.grandTotal, order.currency)}
                             </strong>
+                        </div>,
+                        <div key="delivery" className="po-list-date">
+                            {order.requestedDeliveryDate ? formatOrderDate(order.requestedDeliveryDate) : '—'}
+                        </div>,
+                        <div key="date" className="po-list-date">
+                            <span>{order.createdAt ? formatAcceptedAt(order.createdAt).date : '—'}</span>
                         </div>,
                         <ListRowAction
                             key="action"

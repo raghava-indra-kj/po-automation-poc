@@ -6,7 +6,6 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { ExpandableListTable, type ListTableToolbar, type ListSort } from '@/ui/components/list/expandable-list-table';
 import { BuyerIdentity } from '@/ui/components/list/buyer-identity';
 import { ListRowAction } from '@/ui/components/list/list-row-action';
-import { ListText } from '@/ui/components/list/list-text';
 import { formatOrderDate } from '@/ui/features/purchase-orders/orders-format';
 import { RequestSourceBadge } from './request-source-badge';
 import { StatusChip } from '@/ui/components/status-chip';
@@ -54,17 +53,12 @@ export function RequestsTable({
                     sortKey: 'poNumber',
                 },
                 { id: 'buyer', label: t('lists.buyer'), className: 'po-list-buyer-column', sortKey: 'buyerName' },
+                { id: 'items', label: t('orders.table.items'), className: 'po-list-items-column', isItemCount: true },
                 {
-                    id: 'supplier',
-                    label: t('lists.supplier'),
-                    className: 'po-list-supplier-column',
-                    sortKey: 'supplierName',
-                },
-                {
-                    id: 'received',
-                    label: t('requests.table.received'),
-                    className: 'po-list-date-column',
-                    sortKey: 'receivedAt',
+                    id: 'amount',
+                    label: t('requests.table.amount'),
+                    className: 'po-list-numeric',
+                    sortKey: 'grandTotal',
                 },
                 {
                     id: 'delivery',
@@ -72,12 +66,11 @@ export function RequestsTable({
                     className: 'po-list-delivery-column',
                     sortKey: 'requestedDeliveryDate',
                 },
-                { id: 'items', label: t('orders.table.items'), className: 'po-list-items-column', isItemCount: true },
                 {
-                    id: 'amount',
-                    label: t('requests.table.amount'),
-                    className: 'po-list-numeric',
-                    sortKey: 'grandTotal',
+                    id: 'received',
+                    label: t('requests.table.received'),
+                    className: 'po-list-date-column',
+                    sortKey: 'receivedAt',
                 },
                 {
                     id: 'status',
@@ -107,19 +100,18 @@ export function RequestsTable({
                             </Link>
                         </div>,
                         <BuyerIdentity key="buyer" name={identity.title} subtitle="" to={`/requests/${request.id}`} />,
-                        <ListText key="supplier" text={request.supplierName} className="po-list-supplier" />,
-                        <div key="received" className="po-list-date">
-                            <span>{date.date}</span>
-                            <small>{date.time}</small>
-                        </div>,
-                        <div key="delivery" className="po-list-date">
-                            {request.requestedDeliveryDate ? formatOrderDate(request.requestedDeliveryDate) : '—'}
-                        </div>,
                         request.itemCount,
                         <div key="amount" className="po-list-money">
                             <strong className="po-list-amount">
                                 {formatRequestAmount(request.grandTotal, request.currency)}
                             </strong>
+                        </div>,
+                        <div key="delivery" className="po-list-date">
+                            {request.requestedDeliveryDate ? formatOrderDate(request.requestedDeliveryDate) : '—'}
+                        </div>,
+                        <div key="received" className="po-list-date">
+                            <span>{date.date}</span>
+                            <small>{date.time}</small>
                         </div>,
                         <StatusChip key="status" status={request.status} />,
                         <RequestSourceBadge key="source" source={request.source} />,

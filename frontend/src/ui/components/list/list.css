@@ -147,7 +147,10 @@
     gap: 0;
 }
 .po-list-table .po-list-card-body {
-    padding: var(--po-list-card-inset);
+    margin-inline: var(--po-list-card-inset);
+    padding-block: var(--po-list-card-inset);
+    padding-inline: 0;
+    width: calc(100% - 2 * var(--po-list-card-inset));
 }
 .po-list-table-content {
     min-width: 1080px;
@@ -685,10 +688,10 @@
     max-width: 100%;
 }
 .po-list-table--orders .po-list-table-content {
-    min-width: 1440px;
+    min-width: 1180px;
 }
 .po-list-table--requests .po-list-table-content {
-    min-width: 1640px;
+    min-width: 1380px;
 }
 .po-list-table--requests .po-list-reference-column {
     width: 176px;
@@ -700,50 +703,23 @@
 .po-list-table :is(.table__column, .table__cell).po-list-action-column {
     position: sticky;
     right: 0;
-    z-index: 2;
+    z-index: 10;
     width: 112px;
     background: var(--surface);
+    background-clip: border-box;
+    border-radius: 0;
 }
-.po-list-table--orders :is(.table__column, .table__cell).po-list-numeric {
-    position: sticky;
-    right: 112px;
-    z-index: 2;
-    width: 130px;
-    background: var(--surface);
-}
-.po-list-table--requests :is(.table__column, .table__cell).po-list-source-column {
-    position: sticky;
-    right: 112px;
-    z-index: 2;
-    width: 100px;
-    background: var(--surface);
-}
-.po-list-table--requests :is(.table__column, .table__cell).po-list-status-column {
-    position: sticky;
-    right: 212px;
-    z-index: 2;
-    width: 116px;
-    background: var(--surface);
-}
-.po-list-table--requests :is(.table__column, .table__cell).po-list-numeric {
-    position: sticky;
-    right: 328px;
-    z-index: 2;
-    width: 130px;
-    background: var(--surface);
-}
-.po-list-table :is(.table__column, .table__cell).po-list-numeric::before {
+.po-list-table :is(.table__column, .table__cell).po-list-action-column::before {
     content: '';
     position: absolute;
     inset-block: 0;
-    left: -10px;
-    width: 10px;
+    left: -6px;
+    width: 6px;
     pointer-events: none;
-    background: linear-gradient(to left, rgb(16 24 40 / 10%), transparent);
+    background: linear-gradient(to left, rgb(16 24 40 / 3%), transparent);
 }
-.po-list-table
-    .table__column:is(.po-list-numeric, .po-list-status-column, .po-list-source-column, .po-list-action-column) {
-    z-index: 3;
+.po-list-table .table__column.po-list-action-column {
+    z-index: 11;
     background: var(--table-header-bg);
 }
 
