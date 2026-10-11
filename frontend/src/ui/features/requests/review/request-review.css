@@ -258,6 +258,8 @@
 }
 .po-review-pdf-viewport {
     padding: 16px;
+    /* Keep fit-width sizing stable when a page starts or stops overflowing vertically. */
+    scrollbar-gutter: stable;
 }
 .po-review-pdf-viewport .react-pdf__Document {
     display: flex;
@@ -744,21 +746,45 @@
     line-height: 1.65;
     font-size: 13px;
 }
-.po-review-status-note {
+.po-review-rejection-note {
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    padding: 12px 14px;
-    color: var(--muted);
-    background: var(--surface-secondary);
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    padding: 10px 16px;
+    color: var(--foreground);
+    background: var(--surface);
+    border-bottom: 1px solid var(--separator);
+}
+.po-review-rejection-note > svg {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: var(--danger);
+}
+.po-review-rejection-content {
+    min-width: 0;
+}
+.po-review-rejection-content h2 {
+    margin: 0 0 2px;
     font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+.po-review-rejection-content p {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin: 0;
+    font-size: 13px;
     line-height: 1.6;
 }
-.po-review-status-note svg {
-    flex: 0 0 auto;
-    color: var(--warning);
+.po-review-rejection-label {
+    flex-shrink: 0;
+    color: var(--muted);
+}
+.po-review-rejection-text {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 .po-review-items-wrapper {
     display: flex;

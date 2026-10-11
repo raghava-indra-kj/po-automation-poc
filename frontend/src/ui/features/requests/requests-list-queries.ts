@@ -5,7 +5,7 @@ import { poQueryKeys } from '@/ui/query/po-query-keys';
 import { REQUESTS_PAGE_SIZE, type RequestListFilters } from './requests-filters';
 
 // Refresh the lightweight list while documents are processed in the background.
-const REQUESTS_REFRESH_INTERVAL_MS = 20_000;
+const REQUESTS_REFRESH_INTERVAL_MS = 5_000;
 
 /** One backend request supplies the current page; status changes naturally invalidate its query key. */
 export function useRequestsList(filters: RequestListFilters) {
@@ -22,5 +22,7 @@ export function useRequestsList(filters: RequestListFilters) {
         queryKey: poQueryKeys.requests.list(query),
         queryFn: () => listRequests(query),
         refetchInterval: REQUESTS_REFRESH_INTERVAL_MS,
+        refetchIntervalInBackground: false,
+        refetchOnWindowFocus: true,
     });
 }

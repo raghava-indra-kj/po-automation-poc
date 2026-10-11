@@ -16,7 +16,6 @@ import {
     MapPin,
     ReceiptText,
     Save,
-    ShieldAlert,
     XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -243,6 +242,7 @@ export default function RequestReviewPage() {
     const [warningsExpanded, setWarningsExpanded] = useState(false);
     const [warningTarget, setWarningTarget] = useState<WarningTarget | null>(null);
     const warningsSummaryId = useId();
+    const rejectionReasonId = useId();
     const warningsSummaryRef = useRef<HTMLDivElement>(null);
     const [sectionDisclosure, setSectionDisclosure] = useState({
         collapsed: new Set<ReviewSectionId>(),
@@ -790,12 +790,16 @@ export default function RequestReviewPage() {
                             )}
                             <div className="po-review-editor-scroll" ref={editorScrollRef}>
                                 {request.rejectionReason && (
-                                    <div className="po-review-status-note">
-                                        <ShieldAlert size={17} aria-hidden="true" />
-                                        <span>
-                                            {t('review.rejectionReason')}: {request.rejectionReason}
-                                        </span>
-                                    </div>
+                                    <section className="po-review-rejection-note" aria-labelledby={rejectionReasonId}>
+                                        <XCircle size={16} aria-hidden="true" />
+                                        <div className="po-review-rejection-content">
+                                            <h2 id={rejectionReasonId}>{t('statuses.rejected')}</h2>
+                                            <p>
+                                                <span className="po-review-rejection-label">{t('review.rejectionReason')}:</span>
+                                                <span className="po-review-rejection-text">{request.rejectionReason}</span>
+                                            </p>
+                                        </div>
+                                    </section>
                                 )}
                                 <ReviewSection
                                     collapsed={sectionDisclosure.collapsed.has('po')}

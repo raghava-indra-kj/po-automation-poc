@@ -748,7 +748,7 @@ describe('Request decision workflow', () => {
         await waitFor(() => expect(rejectRequest).toHaveBeenCalledTimes(1));
         expect(rejectRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 'Not our purchase order');
         expect(saveRequest).not.toHaveBeenCalled();
-        expect(await screen.findByText('Rejection reason: Incorrect PO')).toBeInTheDocument();
+        expect(await screen.findByText('Incorrect PO')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
     });
 
@@ -761,7 +761,7 @@ describe('Request decision workflow', () => {
         expect(await screen.findByText('Unsaved changes will be discarded.')).toBeInTheDocument();
         await user.type(screen.getByRole('textbox', { name: 'Reason for rejection' }), 'Wrong supplier');
         await user.click(within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', { name: 'Reject' }));
-        await screen.findByText('Rejection reason: Incorrect PO');
+        await screen.findByText('Incorrect PO');
         const notes = within(screen.getByRole('region', { name: 'Delivery & Terms' })).getByText('Notes').parentElement!;
         expect(within(notes).getByText('Not provided')).toBeInTheDocument();
         expect(saveRequest).not.toHaveBeenCalled();
@@ -786,7 +786,10 @@ describe('Request decision workflow', () => {
     it('provides no decision actions for rejected Requests', async () => {
         vi.mocked(getRequest).mockResolvedValue(fixture({ status: 'REJECTED', rejectionReason: 'Wrong PO' }));
         renderReview();
-        expect(await screen.findByText('Rejection reason: Wrong PO')).toBeInTheDocument();
+        const reason = await screen.findByRole('region', { name: 'Rejected' });
+        expect(within(reason).getByRole('heading', { name: 'Rejected' })).toBeInTheDocument();
+        expect(within(reason).getByText('Reason:')).toBeInTheDocument();
+        expect(within(reason).getByText('Wrong PO')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
     });

@@ -172,7 +172,7 @@
         "customerNotProvided": "Customer not provided",
         "loading": "Loading request details…",
         "invalidRequest": "This request link is invalid.",
-        "rejectionReason": "Rejection reason",
+        "rejectionReason": "Reason",
         "editor": {
             "title": "Purchase Order",
             "description": "Compare with the original document and correct any details before saving.",
