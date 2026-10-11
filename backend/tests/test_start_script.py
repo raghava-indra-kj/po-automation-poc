@@ -50,7 +50,11 @@ def launcher(tmp_path: Path):
     environment = {
         key: value for key, value in os.environ.items() if not key.startswith(("APP_", "VITE_", "START_TEST_"))
     }
-    environment.update(PATH=f"{tool_dir};{environment['PATH']}", START_TEST_LOG=str(log))
+    environment.update(
+        PATH=f"{tool_dir};{environment['PATH']}",
+        START_TEST_LOG=str(log),
+        APP_GMAIL_REDIRECT_URI="https://po-automation.vivekaa.space/api/v1/gmail/callback",
+    )
 
     def run(*, fail: str = "", occupy_port: bool = False):
         environment["START_TEST_FAIL"] = fail
@@ -87,7 +91,7 @@ def test_launcher_runs_all_steps_in_order_from_any_directory(launcher) -> None:
     assert f"cwd={workspace / 'frontend'} " in log
     assert "api=/api/v1 " in log
     assert f"frontend={workspace / 'frontend/dist'} " in log
-    assert "callback=http://localhost:5003/api/v1/gmail/callback " in log
+    assert "callback=https://po-automation.vivekaa.space/api/v1/gmail/callback " in log
     assert (workspace / "backend/env/.env").read_text() == "APP_DATABASE_URL=mysql+pymysql://test/test\n"
 
 

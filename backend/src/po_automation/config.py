@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, HttpUrl, SecretStr, TypeAdapter, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 type AppEnvironment = Literal["development", "testing", "staging", "production"]
@@ -60,11 +60,13 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Gmail integration needs APP_GMAIL_CLIENT_ID, APP_GMAIL_CLIENT_SECRET and APP_GMAIL_TOKEN_ENCRYPTION_KEY."
             )
-        if all(supplied) and not (
-            self.gmail_redirect_uri.startswith("http://127.0.0.1:")
-            or self.gmail_redirect_uri.startswith("http://localhost:")
-        ):
-            raise ValueError("This no-login POC supports Gmail OAuth callbacks on localhost only.")
+        if all(supplied):
+            callback = TypeAdapter(HttpUrl).validate_python(self.gmail_redirect_uri)
+            if (
+                callback.scheme != "https"
+                and callback.host not in ("127.0.0.1", "localhost", "[::1]")
+            ) or callback.username or callback.password:
+                raise ValueError("Gmail OAuth callbacks require HTTPS, or HTTP on localhost for development.")
         return self
 
     @model_validator(mode="after")
