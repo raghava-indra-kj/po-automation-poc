@@ -43,6 +43,21 @@ def test_frontend_navigation_and_refresh(client, path: str) -> None:
     assert client.head(path, headers={"Accept": "text/html"}).content == b""
 
 
+@pytest.mark.parametrize("path", ["/requests", "/purchase-orders", "/processing-issues"])
+@pytest.mark.parametrize("trailing_slash", [False, True])
+def test_page_refresh_behind_proxy_does_not_redirect_to_internal_host(client, path, trailing_slash):
+    url = path + ("/" if trailing_slash else "")
+    headers = {"Host": "localhost:5003", "Accept": "text/html"}
+    for method in ("GET", "HEAD"):
+        response = client.request(method, url, headers=headers, follow_redirects=False)
+        assert response.status_code == 200
+        assert "location" not in response.headers
+        if method == "GET":
+            assert "PO frontend" in response.text
+        else:
+            assert response.content == b""
+
+
 @pytest.mark.parametrize(
     "path", ["/assets/app.js", "/locales/en/common.json", "/pdfjs/wasm/test.wasm", "/demo/orders.zip"]
 )

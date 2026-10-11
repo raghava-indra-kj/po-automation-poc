@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 
 
 def register_frontend(app: FastAPI, directory: Path) -> None:
@@ -14,5 +15,12 @@ def register_frontend(app: FastAPI, directory: Path) -> None:
     # paths must remain 404s, including requests from a browser accepting text/html.
     app.frontend("/", directory=directory, fallback=None)
     # Only client-side page namespaces get the SPA fallback on refresh/deep links.
+    async def frontend_index() -> FileResponse:
+        return FileResponse(directory / "index.html", media_type="text/html")
+
     for path in ("/requests", "/purchase-orders", "/processing-issues"):
+        # Serve mount roots directly to avoid an absolute trailing-slash redirect
+        # exposing the internal proxy host when a browser refreshes a page.
+        app.add_api_route(path, frontend_index, methods=["GET", "HEAD"], include_in_schema=False)
+        app.add_api_route(f"{path}/", frontend_index, methods=["GET", "HEAD"], include_in_schema=False)
         app.frontend(path, directory=directory, fallback="index.html")
