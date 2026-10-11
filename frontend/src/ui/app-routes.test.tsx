@@ -145,8 +145,8 @@ describe('application shell routes', () => {
     it('shows rail tooltips on keyboard focus and dismisses with Escape', async () => {
         const user = userEvent.setup();
         renderRoute('/requests');
-        // Skip link, brand, reset, then the first rail destination.
-        for (let index = 0; index < 4; index++) await user.tab();
+        // Skip link, brand, demo download, reset, then the first rail destination.
+        for (let index = 0; index < 5; index++) await user.tab();
         expect(screen.getByRole('link', { name: 'Purchase Orders' })).toHaveFocus();
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Purchase Orders');
         await user.keyboard('{Escape}');
@@ -175,7 +175,7 @@ describe('application shell routes', () => {
         renderRoute('/requests');
         await user.click(screen.getByRole('button', { name: 'Reset Demo Data' }));
         expect(screen.getByRole('dialog', { name: 'Reset Demo Data' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Reset', exact: true })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Reset' })).toBeEnabled();
     });
 
     it('keeps primary navigation visible for Request Review', () => {

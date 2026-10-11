@@ -103,10 +103,8 @@
             "review": "Review",
             "view": "View",
             "loading": "Loading requests…",
-            "emptyTitle": "No purchase order requests yet",
-            "emptyDescription": "Identified purchase orders will appear here after they are received.",
-            "noMatchesTitle": "No matching requests",
-            "noMatchesDescription": "Try changing the search or filters."
+            "emptyTitle": "No Requests Yet",
+            "noMatchesTitle": "No Matching Requests"
         },
         "pagination": {
             "summary": "Showing {{first}}–{{last}} of {{total}} requests",
@@ -256,7 +254,7 @@
             "count": "{{count}} item",
             "count_other": "{{count}} items",
             "add": "Add Item",
-            "noItems": "No line items were extracted.",
+            "noItems": "No Line Items",
             "unnamed": "Unnamed item",
             "line": "Line {{number}}",
             "editLine": "Details for line {{number}}",
@@ -404,10 +402,8 @@
             "action": "Actions",
             "view": "View",
             "loading": "Loading purchase orders…",
-            "emptyTitle": "No purchase orders yet",
-            "emptyDescription": "Upload a document with New Purchase Order. Once its request is reviewed and accepted, the order will appear here.",
-            "noMatchesTitle": "No purchase orders match your search",
-            "noMatchesDescription": "Try a different PO number, customer or supplier, or clear your search to see all orders."
+            "emptyTitle": "No Purchase Orders Yet",
+            "noMatchesTitle": "No Matching Purchase Orders"
         },
         "pagination": {
             "summary": "Showing {{first}}–{{last}} of {{total}} purchase orders",
@@ -461,7 +457,7 @@
                 "hsn": "HSN",
                 "count": "{{count}} item",
                 "count_other": "{{count}} items",
-                "empty": "No order items available"
+                "empty": "No Line Items"
             }
         }
     },
@@ -488,10 +484,8 @@
             "attemptCount": "{{count}} / {{max}}",
             "nextAttempt": "Next retry: {{time}}",
             "loading": "Loading processing issues…",
-            "emptyTitle": "No processing issues",
-            "emptyDescription": "There are no failed or retry-waiting jobs to resolve.",
-            "filteredEmptyTitle": "No issues with this status",
-            "filteredEmptyDescription": "Try selecting a different status.",
+            "emptyTitle": "No Processing Issues",
+            "filteredEmptyTitle": "No Matching Processing Issues",
             "sourceUnavailable": "Source record unavailable"
         },
         "actions": {
@@ -518,7 +512,7 @@
             "description": "Processing status and execution history.",
             "loading": "Loading job details…",
             "history": "Attempt history",
-            "noAttempts": "No processing attempts recorded yet.",
+            "noAttempts": "No Processing Attempts Yet",
             "attempt": "Attempt {{number}}",
             "started": "Started",
             "finished": "Finished",
@@ -645,7 +639,7 @@
         "lineItems": "Line items",
         "loadingItems": "Loading line items…",
         "itemsError": "Unable to load line items.",
-        "noItems": "No line items are available yet.",
+        "noItems": "No Line Items",
         "product": "Product Name",
         "quantity": "Quantity",
         "unitPrice": "Unit Price",

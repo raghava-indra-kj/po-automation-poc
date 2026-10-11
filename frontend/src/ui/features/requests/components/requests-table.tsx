@@ -40,7 +40,6 @@ export function RequestsTable({
             data={data}
             isLoading={isLoading}
             emptyTitle={t(hasFilters ? 'requests.table.noMatchesTitle' : 'requests.table.emptyTitle')}
-            emptyDescription={t(hasFilters ? 'requests.table.noMatchesDescription' : 'requests.table.emptyDescription')}
             onPageChange={onPageChange}
             sort={sort}
             defaultSort={{ column: 'receivedAt', direction: 'descending' }}

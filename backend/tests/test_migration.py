@@ -138,6 +138,7 @@ def test_live_mysql_upgrade_downgrade_and_constraints(monkeypatch: pytest.Monkey
         assert not reference_column["nullable"]
         with pytest.raises(DBAPIError) as error, engine.begin() as connection:
             connection.execute(text("UPDATE po_requests SET reference=:reference WHERE id=2"), {"reference": references[0]})
+        assert error.value.orig is not None
         assert error.value.orig.args[0] == 1062
         for name in before:
             for old, new in zip(before[name], after[name], strict=True):
@@ -168,6 +169,7 @@ def test_live_mysql_upgrade_downgrade_and_constraints(monkeypatch: pytest.Monkey
                     connection.execute(
                         text(f"UPDATE {table} SET currency=:currency WHERE id=1"), {"currency": unsupported}
                     )
+                assert error.value.orig is not None
                 assert error.value.orig.args[0] in (1048, 3819)
         with engine.begin() as connection:
             connection.execute(documents.insert().values(id=5, source="UPLOAD", received_at=stamp))

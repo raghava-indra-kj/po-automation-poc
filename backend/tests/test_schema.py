@@ -3,7 +3,8 @@
 from sqlalchemy import CheckConstraint, UniqueConstraint
 from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import configure_mappers
-from sqlalchemy.schema import CreateTable
+from sqlalchemy.schema import CreateTable, DefaultClause
+from sqlalchemy.sql.schema import ScalarElementColumnDefault
 
 from po_automation.infra.database.base import Base
 
@@ -94,6 +95,8 @@ def test_currency_has_inr_default_and_case_sensitive_database_constraint() -> No
     for name in ("po_requests", "purchase_orders"):
         table = Base.metadata.tables[name]
         assert not table.c.currency.nullable
+        assert isinstance(table.c.currency.default, ScalarElementColumnDefault)
+        assert isinstance(table.c.currency.server_default, DefaultClause)
         assert table.c.currency.default.arg == "INR"
         assert table.c.currency.server_default.arg == "INR"
         ddl = str(CreateTable(table).compile(dialect=mysql.dialect()))

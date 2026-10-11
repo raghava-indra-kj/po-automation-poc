@@ -267,7 +267,7 @@ describe('Requests page backed by the paginated API', () => {
     it('shows an appropriate empty message instead of placeholder customer data', async () => {
         records = [];
         renderPage();
-        expect(await screen.findByText('No purchase order requests yet')).toBeInTheDocument();
+        expect(await screen.findByText('No Requests Yet')).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Velvet Roots Beauty' })).not.toBeInTheDocument();
     });
 

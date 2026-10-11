@@ -18,7 +18,8 @@ export default defineConfig({
         viteStaticCopy({
             targets: ['cmaps', 'standard_fonts', 'wasm'].map((directory) => ({
                 src: normalizePath(path.join(pdfjsPath, directory)),
-                dest: 'pdfjs',
+                dest: `pdfjs/${directory}`,
+                rename: { stripBase: true },
             })),
         }),
     ],

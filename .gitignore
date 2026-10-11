@@ -2,6 +2,7 @@
 space/
 exports/
 /output/
+/tmp/
 
 # Environment and sensitive configuration
 **/.env

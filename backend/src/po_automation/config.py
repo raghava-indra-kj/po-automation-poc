@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     environment: AppEnvironment = "development"
     log_level: LogLevel = "INFO"
     cors_origins: list[str] = Field(default_factory=list)
+    frontend_dist: Path | None = None
     database_url: SecretStr | None = None
     processing_enabled: bool = True
     processing_poll_seconds: float = Field(default=1.0, ge=0.1, le=60.0)

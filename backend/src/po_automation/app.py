@@ -24,6 +24,7 @@ from .features.processing.service import ProcessingService
 from .features.processing.worker import ProcessingWorker
 from .infra.ai.client import OpenAICompatibleJsonClient
 from .infra.database.session import Database
+from .infra.frontend import register_frontend
 from .infra.logging import configure_logging
 
 
@@ -177,6 +178,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(api_router)
+    if resolved.frontend_dist is not None:
+        register_frontend(app, resolved.frontend_dist)
 
     # Registration is inner → outer. An error boundary inside CORS ensures that
     # 500 responses are sanitized and still receive CORS headers when allowed.

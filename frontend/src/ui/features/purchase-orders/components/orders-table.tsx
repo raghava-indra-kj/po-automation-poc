@@ -37,7 +37,6 @@ export function OrdersTable({
             data={data}
             isLoading={isLoading}
             emptyTitle={t(hasSearch ? 'orders.table.noMatchesTitle' : 'orders.table.emptyTitle')}
-            emptyDescription={t(hasSearch ? 'orders.table.noMatchesDescription' : 'orders.table.emptyDescription')}
             onPageChange={onPageChange}
             sort={sort}
             defaultSort={{ column: 'createdAt', direction: 'descending' }}

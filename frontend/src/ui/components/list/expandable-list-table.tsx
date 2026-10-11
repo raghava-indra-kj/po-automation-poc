@@ -20,7 +20,6 @@ export function ExpandableListTable({
     label,
     isLoading,
     emptyTitle,
-    emptyDescription,
     data,
     onPageChange,
     toolbar,
@@ -35,7 +34,6 @@ export function ExpandableListTable({
     label: string;
     isLoading: boolean;
     emptyTitle: string;
-    emptyDescription: string;
     data?: ListPageInfo;
     onPageChange: (page: number) => void;
     toolbar?: ListTableToolbar;
@@ -157,7 +155,7 @@ export function ExpandableListTable({
                                             {t(kind === 'orders' ? 'orders.table.loading' : 'requests.table.loading')}
                                         </div>
                                     ) : (
-                                        <EmptyState title={emptyTitle} description={emptyDescription} />
+                                        <EmptyState title={emptyTitle} />
                                     )
                                 }
                             >

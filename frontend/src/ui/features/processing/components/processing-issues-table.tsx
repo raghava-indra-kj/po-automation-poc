@@ -86,11 +86,6 @@ export function ProcessingIssuesTable({
                                                     ? t('processing.table.filteredEmptyTitle')
                                                     : t('processing.table.emptyTitle')
                                             }
-                                            description={
-                                                filtered
-                                                    ? t('processing.table.filteredEmptyDescription')
-                                                    : t('processing.table.emptyDescription')
-                                            }
                                         />
                                     )
                                 }

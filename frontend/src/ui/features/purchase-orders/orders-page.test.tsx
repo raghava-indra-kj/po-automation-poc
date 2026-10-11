@@ -390,14 +390,14 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
     it('shows an accurate empty state for no orders', async () => {
         records = [];
         renderPage();
-        expect(await screen.findByText('No purchase orders yet')).toBeInTheDocument();
+        expect(await screen.findByText('No Purchase Orders Yet')).toBeInTheDocument();
         expect(screen.getByText('No purchase orders')).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Velvet Roots Beauty' })).not.toBeInTheDocument();
     });
 
     it('shows a distinct empty state when search has no matches', async () => {
         renderPage('/purchase-orders?search=DoesNotExist');
-        expect(await screen.findByText('No purchase orders match your search')).toBeInTheDocument();
+        expect(await screen.findByText('No Matching Purchase Orders')).toBeInTheDocument();
     });
 
     it('shows a loading state while the API is pending', () => {

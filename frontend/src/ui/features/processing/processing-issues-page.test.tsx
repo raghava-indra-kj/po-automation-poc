@@ -238,10 +238,10 @@ describe('Processing Issues page', () => {
     it('uses correct empty and filtered-empty states', async () => {
         rows = [];
         const empty = renderPage();
-        expect(await screen.findByText('No processing issues')).toBeInTheDocument();
+        expect(await screen.findByText('No Processing Issues')).toBeInTheDocument();
         empty.unmount();
         renderPage('/processing-issues?status=RETRY_WAIT');
-        expect(await screen.findByText('No issues with this status')).toBeInTheDocument();
+        expect(await screen.findByText('No Matching Processing Issues')).toBeInTheDocument();
     });
 
     it('shows loading while the initial issues request is pending', () => {
