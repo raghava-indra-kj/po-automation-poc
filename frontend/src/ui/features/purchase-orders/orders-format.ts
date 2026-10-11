@@ -1,25 +1,9 @@
 import { formatCalendarDate, formatDate, formatTime } from '@/core/date-time/format';
 import { calendarDateSchema } from '@/core/date-time/schemas';
-import { formatCurrency } from '@/core/formatting/currency';
+import { formatINRAmount } from '@/core/formatting/currency';
 
-/** Currency-aware formatting, preserving the numeric value if the currency is missing or unsupported. */
-export function formatOrderAmount(amount: string | null, currency: string | null): string {
-    if (amount === null) return '—';
-    const numeric = Number(amount);
-    if (!Number.isFinite(numeric) || Math.abs(numeric) > Number.MAX_SAFE_INTEGER) {
-        return currency ? `${amount} ${currency}` : amount;
-    }
-
-    if (currency) {
-        try {
-            return formatCurrency(numeric, { currency, locale: currency === 'INR' ? 'en-IN' : 'en-US' });
-        } catch {
-            return `${amount} ${currency}`;
-        }
-    }
-
-    return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(numeric);
-}
+/** Application amounts always use INR. */
+export const formatOrderAmount = formatINRAmount;
 
 /** PO dates are calendar dates, not UTC instants. Do not shift them into a different day. */
 export function formatOrderDate(date: string): string {

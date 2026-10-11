@@ -1,9 +1,9 @@
 import { requestPOApi } from './client';
-import { resetCommandSchema, resetResponseSchema, type ResetScope } from './contracts/demo';
+import { resetCommandSchema, resetResponseSchema } from './contracts/demo';
 
-export function resetDemo(scope: ResetScope) {
+export function resetDemo() {
     return requestPOApi(
-        { method: 'POST', url: '/demo/reset', data: resetCommandSchema.parse({ scope, confirmation: 'RESET' }) },
+        { method: 'POST', url: '/demo/reset', data: resetCommandSchema.parse({ scope: 'all', confirmation: 'RESET' }) },
         resetResponseSchema,
     );
 }

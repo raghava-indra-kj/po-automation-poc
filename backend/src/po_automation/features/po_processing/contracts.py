@@ -7,6 +7,8 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 
+from ...core.currency import APP_CURRENCY
+
 
 class AIData(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, validate_by_alias=True, validate_by_name=False, extra="forbid")
@@ -68,7 +70,7 @@ class ExtractedPO(AIData):
 
     po_number: str | None = Field(max_length=100)
     po_date: date | None
-    currency: str | None = Field(max_length=3)
+    currency: Literal["INR"] = APP_CURRENCY
 
     buyer: Party
     supplier: Party
@@ -83,15 +85,10 @@ class ExtractedPO(AIData):
     payment_terms: str | None = Field(max_length=10000)
     notes: str | None = Field(max_length=10000)
 
-    @field_validator("po_number", "currency", "delivery_instructions", "payment_terms", "notes", mode="after")
+    @field_validator("po_number", "delivery_instructions", "payment_terms", "notes", mode="after")
     @classmethod
     def strip_text(cls, value: str | None) -> str | None:
         return value.strip() or None if value is not None else None
-
-    @field_validator("currency", mode="after")
-    @classmethod
-    def normalize_currency(cls, value: str | None) -> str | None:
-        return value.upper() if value is not None else None
 
     @model_validator(mode="after")
     def distinct_lines(self) -> Self:

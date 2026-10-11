@@ -90,6 +90,17 @@ def test_accepted_required_fields_enforced_by_database() -> None:
     assert not Base.metadata.tables["purchase_order_items"].c.quantity.nullable
 
 
+def test_currency_has_inr_default_and_case_sensitive_database_constraint() -> None:
+    for name in ("po_requests", "purchase_orders"):
+        table = Base.metadata.tables[name]
+        assert not table.c.currency.nullable
+        assert table.c.currency.default.arg == "INR"
+        assert table.c.currency.server_default.arg == "INR"
+        ddl = str(CreateTable(table).compile(dialect=mysql.dialect()))
+        assert "CHAR(3) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'INR'" in ddl
+        assert "CHECK (currency = 'INR')" in ddl
+
+
 def test_document_classification_has_only_two_outcomes() -> None:
     checks = " ".join(
         item.sqltext.text

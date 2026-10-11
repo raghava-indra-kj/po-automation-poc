@@ -2,17 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ApiError, ApiErrorKind } from '@/infra/api/api-error';
 import type { ResetResponse } from '@/infra/api/po-automation/contracts/demo';
 import { resetResponseSchema } from '@/infra/api/po-automation/contracts/demo';
-import { canConfirmDemoReset, demoResetErrorKey, hasDemoResetCleanupWarning } from './demo-reset-presentation';
+import { demoResetErrorKey, hasDemoResetCleanupWarning } from './demo-reset-presentation';
 
 describe('demo reset presentation', () => {
-    it('requires typed RESET for both scopes and blocks pending operations', () => {
-        expect(canConfirmDemoReset('gmail', '', false)).toBe(false);
-        expect(canConfirmDemoReset('all', 'reset', false)).toBe(false);
-        expect(canConfirmDemoReset('gmail', 'RESET', false)).toBe(true);
-        expect(canConfirmDemoReset('all', ' RESET ', false)).toBe(true);
-        expect(canConfirmDemoReset('all', 'RESET', true)).toBe(false);
-    });
-
     it('maps known backend failures to useful instructions without leaking raw diagnostics', () => {
         function httpError(status: number, code: string) {
             return new ApiError({ kind: ApiErrorKind.Http, service: 'po-automation', status, code });

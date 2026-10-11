@@ -23,7 +23,6 @@ export function OrderInformationCard({ order }: { order: OrderDetails }) {
                         label={t('review.fields.poDate')}
                         value={po.poDate ? formatOrderDate(po.poDate) : null}
                     />
-                    <DetailField label={t('review.fields.currency')} value={po.currency} />
                     <DetailField
                         label={t('review.fields.requestedDeliveryDate')}
                         value={po.requestedDeliveryDate ? formatOrderDate(po.requestedDeliveryDate) : null}
@@ -92,7 +91,7 @@ export function OrderAddressesCard({ order }: { order: OrderDetails }) {
 
 export function OrderItemsCard({ order }: { order: OrderDetails }) {
     const { t } = useTranslation(commonNamespace);
-    const { items, currency } = order.po;
+    const { items } = order.po;
     return (
         <SectionCard className="po-order-detail-items-section">
             <SectionCard.Header
@@ -106,7 +105,7 @@ export function OrderItemsCard({ order }: { order: OrderDetails }) {
                 }
             />
             <SectionCard.Body>
-                <OrderItemsTable items={items} currency={currency} />
+                <OrderItemsTable items={items} />
             </SectionCard.Body>
         </SectionCard>
     );
@@ -131,18 +130,18 @@ export function OrderDeliveryCard({ order }: { order: OrderDetails }) {
 
 export function OrderTotalsCard({ order }: { order: OrderDetails }) {
     const { t } = useTranslation(commonNamespace);
-    const { currency, totals } = order.po;
+    const { totals } = order.po;
     return (
         <SectionCard>
             <SectionCard.Header title={t('orders.detail.sections.totals')} icon={ReceiptText} tone="success" />
             <SectionCard.Body className="po-order-detail-totals-body">
                 <div className="po-order-detail-total-row">
                     <span>{t('review.fields.subtotal')}</span>
-                    <span>{formatOrderAmount(totals.subtotal, currency)}</span>
+                    <span>{formatOrderAmount(totals.subtotal)}</span>
                 </div>
                 <div className="po-order-detail-total-row">
                     <span>{t('review.fields.discountAmount')}</span>
-                    <span>{formatOrderAmount(totals.discountAmount, currency)}</span>
+                    <span>{formatOrderAmount(totals.discountAmount)}</span>
                 </div>
                 <div className="po-order-detail-total-row">
                     <span>{t('review.fields.taxRate')}</span>
@@ -150,11 +149,11 @@ export function OrderTotalsCard({ order }: { order: OrderDetails }) {
                 </div>
                 <div className="po-order-detail-total-row">
                     <span>{t('review.fields.taxAmount')}</span>
-                    <span>{formatOrderAmount(totals.taxAmount, currency)}</span>
+                    <span>{formatOrderAmount(totals.taxAmount)}</span>
                 </div>
                 <div className="po-order-detail-total-final">
                     <span>{t('review.fields.grandTotal')}</span>
-                    <strong>{formatOrderAmount(totals.grandTotal, currency)}</strong>
+                    <strong>{formatOrderAmount(totals.grandTotal)}</strong>
                 </div>
             </SectionCard.Body>
         </SectionCard>
@@ -174,8 +173,8 @@ export function OrderAcceptanceCard({ order }: { order: OrderDetails }) {
                     <DetailField
                         label={t('orders.detail.sourceRequest')}
                         value={
-                            <Link className="po-order-detail-inline-link" to={`/requests/${order.sourceRequestId}`}>
-                                {t('review.requestNumber', { number: order.sourceRequestId })}
+                            <Link className="po-order-detail-inline-link" to={`/requests/${order.sourceRequestReference}`}>
+                                {order.sourceRequestReference}
                             </Link>
                         }
                     />

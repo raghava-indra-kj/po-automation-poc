@@ -30,13 +30,13 @@ export function OrderDetailOverview({ order }: { order: OrderDetails }) {
                 <span>{t('orders.detail.acceptedOn', { date: accepted.date, time: accepted.time })}</span>
             </div>
             <div className="po-order-detail-overview-actions">
-                <Link className="po-order-detail-secondary-action" to={`/requests/${order.sourceRequestId}`}>
+                <Link className="po-order-detail-secondary-action" to={`/requests/${order.sourceRequestReference}`}>
                     <FileText size={16} aria-hidden="true" />
                     {t('orders.detail.viewSourceRequest')}
                 </Link>
                 <a
                     className="po-order-detail-secondary-action"
-                    href={originalRequestDocumentUrl(order.sourceRequestId)}
+                    href={originalRequestDocumentUrl(order.sourceRequestReference)}
                     target="_blank"
                     rel="noopener noreferrer"
                 >

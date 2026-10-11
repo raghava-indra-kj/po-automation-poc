@@ -338,3 +338,133 @@
         flex: 1 1 auto;
     }
 }
+.po-order-workspace {
+    container-name: order-workspace;
+}
+.po-order-workspace .po-review-workspace-card {
+    grid-template-columns: minmax(0, 1fr);
+}
+.po-order-workspace .po-review-workspace-card[data-preview='true'] {
+    grid-template-columns: minmax(480px, 1fr) 12px minmax(420px, var(--review-pdf-width, 40%));
+    grid-template-rows: minmax(0, 1fr);
+}
+.po-order-workspace .po-review-editor-panel {
+    container-name: order-form request-form;
+    grid-column: 1;
+    grid-row: 1;
+}
+.po-order-workspace .po-review-splitter {
+    grid-column: 2;
+    grid-row: 1;
+}
+.po-order-workspace .po-review-splitter[hidden] {
+    display: none;
+}
+.po-order-workspace .po-review-document-panel {
+    grid-column: 3;
+    grid-row: 1;
+}
+.po-order-workspace .po-review-fields-container {
+    container-name: order-fields request-fields;
+}
+.po-order-workspace .po-review-grouped-fields {
+    container-name: order-groups request-groups;
+}
+.po-order-workspace .po-review-document-toolbar {
+    justify-content: flex-end;
+}
+@container request-pdf (max-width: 360px) {
+    .po-order-workspace .po-review-document-toolbar {
+        flex-basis: auto;
+        height: auto;
+        min-height: 44px;
+    }
+    .po-order-workspace .po-review-pdf-controls {
+        flex-shrink: 1;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+}
+.po-order-file-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--separator);
+}
+.po-order-file-row > svg {
+    color: #dc2626;
+    flex-shrink: 0;
+}
+.po-order-file-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: start;
+    color: var(--foreground);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.po-order-file-name:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.po-order-file-name:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 3px;
+}
+.po-order-file-row > [role='status'],
+.po-order-file-row > [role='alert'] {
+    font-size: 12px;
+    color: var(--muted);
+}
+.po-order-file-row .po-review-pdf-open {
+    flex-shrink: 0;
+}
+@container order-workspace (max-width: 913px) {
+    .po-order-workspace .po-review-workspace-card[data-preview='true'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .po-order-workspace .po-review-workspace-card[data-preview='true'] .po-review-editor-panel,
+    .po-order-workspace .po-review-splitter {
+        display: none;
+    }
+    .po-order-workspace .po-review-document-panel {
+        grid-column: 1;
+    }
+}
+@container order-form (max-width: 460px) {
+    .po-order-file-row {
+        padding-inline: 12px;
+    }
+}
+.po-order-screen {
+    container: order-screen / inline-size;
+}
+@container order-screen (max-width: 560px) {
+    .po-order-screen .po-review-page-top {
+        flex-basis: 72px;
+        height: 72px;
+        min-height: 72px;
+        padding-bottom: 26px;
+    }
+    .po-order-screen .po-review-page-badges {
+        position: absolute;
+        inset-inline-start: 14px;
+        bottom: 6px;
+    }
+    .po-order-view-request-label {
+        display: none;
+    }
+}
+@media (max-width: 640px) {
+    .po-review-shell:has(.po-order-screen) {
+        --po-shell-secondary-height: 72px;
+    }
+}

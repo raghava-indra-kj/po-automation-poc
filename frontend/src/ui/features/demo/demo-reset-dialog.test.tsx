@@ -25,7 +25,7 @@ beforeAll(async () => {
 });
 
 const result: ResetResponse = {
-    scope: 'gmail',
+    scope: 'all',
     deleted: {
         purchaseOrders: 1,
         poRequests: 2,
@@ -59,64 +59,59 @@ beforeEach(() => {
 });
 
 describe('demo reset dialog', () => {
-    it('requires an explicit confirmation; Gmail data is the default scope', async () => {
+    it('offers a simple confirmation and only resets after an explicit button press', async () => {
         const user = userEvent.setup();
         renderDialog();
-        const confirm = await screen.findByRole('button', { name: 'Reset selected data' });
-        expect(screen.getByRole('radio', { name: /Gmail data only/i })).toBeChecked();
-        expect(confirm).toBeDisabled();
-        expect(resetDemo).not.toHaveBeenCalled();
-        await user.type(screen.getByRole('textbox', { name: 'Type RESET to confirm' }), 'RESET');
+        const confirm = await screen.findByRole('button', { name: 'Reset', exact: true });
+        expect(screen.getByText('Are you sure you want to reset demo data?')).toBeInTheDocument();
+        expect(screen.getByText('This will delete all demo data.')).toBeInTheDocument();
+        expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+        expect(screen.queryByRole('radio')).not.toBeInTheDocument();
         expect(confirm).toBeEnabled();
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        expect(resetDemo).not.toHaveBeenCalled();
         await user.click(confirm);
-        await waitFor(() => expect(resetDemo).toHaveBeenCalledWith('gmail'));
+        await waitFor(() => expect(resetDemo).toHaveBeenCalledOnce());
     });
 
-    it('clears confirmation after changing scope, and only resets the selected data', async () => {
+    it('cancels without resetting any data', async () => {
         const user = userEvent.setup();
-        const { onCompleted } = renderDialog();
-        await user.type(screen.getByRole('textbox', { name: 'Type RESET to confirm' }), 'RESET');
-        await user.click(screen.getByRole('radio', { name: /All demo data/i }));
-        expect(screen.getByRole('textbox', { name: 'Type RESET to confirm' })).toHaveValue('');
-        expect(screen.getByRole('button', { name: 'Reset selected data' })).toBeDisabled();
-        await user.type(screen.getByRole('textbox', { name: 'Type RESET to confirm' }), 'RESET');
-        vi.mocked(resetDemo).mockResolvedValue({ ...result, scope: 'all' });
-        await user.click(screen.getByRole('button', { name: 'Reset selected data' }));
-        await waitFor(() => expect(resetDemo).toHaveBeenCalledWith('all'));
-        await waitFor(() => expect(onCompleted).toHaveBeenCalledOnce());
-        expect(screen.getByText('All local demonstration business records were cleared.')).toBeInTheDocument();
+        const { onOpenChange, onCompleted } = renderDialog();
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(resetDemo).not.toHaveBeenCalled();
+        expect(onCompleted).not.toHaveBeenCalled();
     });
 
-    it('shows backend record counts, including zero and file count, after confirmed success', async () => {
+    it('shows a compact success result and refreshes affected data', async () => {
         const user = userEvent.setup();
         const { queryClient, onCompleted } = renderDialog();
         const invalidation = vi.spyOn(queryClient, 'invalidateQueries');
-        await user.type(screen.getByRole('textbox', { name: 'Type RESET to confirm' }), 'RESET');
-        await user.click(screen.getByRole('button', { name: 'Reset selected data' }));
-        expect(await screen.findByText('Reset completed')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Reset', exact: true }));
+        expect(await screen.findByText('Demo data reset.')).toBeInTheDocument();
         const resultPanel = screen.getByRole('status');
-        expect(within(resultPanel).getByText('Accepted orders').nextElementSibling).toHaveTextContent('1');
-        expect(within(resultPanel).getByText('Files deleted').nextElementSibling).toHaveTextContent('9');
+        expect(within(resultPanel).queryByText('Accepted orders')).not.toBeInTheDocument();
+        expect(within(resultPanel).queryByText('Files deleted')).not.toBeInTheDocument();
+        expect(resultPanel).not.toHaveTextContent(/Gmail/i);
+        expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
         await waitFor(() => expect(onCompleted).toHaveBeenCalledOnce());
         for (const key of [['requests'], ['purchase-orders'], ['processing'], ['documents'], ['gmail', 'status']]) {
             expect(invalidation).toHaveBeenCalledWith({ queryKey: key });
         }
-        expect(screen.queryByRole('button', { name: 'Reset selected data' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Reset', exact: true })).not.toBeInTheDocument();
     });
 
-    it('keeps scope and confirmation on active-processing conflict, so the user may retry', async () => {
+    it('allows retrying after an active-processing conflict', async () => {
         vi.mocked(resetDemo).mockRejectedValueOnce(
             new ApiError({ kind: ApiErrorKind.Http, status: 409, code: 'demo.busy', service: 'po-automation' }),
         );
         const user = userEvent.setup();
         const { onCompleted } = renderDialog();
-        const input = screen.getByRole('textbox', { name: 'Type RESET to confirm' });
-        await user.type(input, 'RESET');
-        await user.click(screen.getByRole('button', { name: 'Reset selected data' }));
+        await user.click(screen.getByRole('button', { name: 'Reset', exact: true }));
         expect(await screen.findByRole('alert')).toHaveTextContent('Wait for it to finish');
-        expect(input).toHaveValue('RESET');
+        expect(screen.getByRole('button', { name: 'Reset', exact: true })).toBeEnabled();
         expect(onCompleted).not.toHaveBeenCalled();
-        await user.click(screen.getByRole('button', { name: 'Reset selected data' }));
+        await user.click(screen.getByRole('button', { name: 'Reset', exact: true }));
         await waitFor(() => expect(resetDemo).toHaveBeenCalledTimes(2));
         await waitFor(() => expect(onCompleted).toHaveBeenCalledOnce());
     });
@@ -127,8 +122,7 @@ describe('demo reset dialog', () => {
         );
         const user = userEvent.setup();
         const { onCompleted } = renderDialog();
-        await user.type(screen.getByRole('textbox', { name: 'Type RESET to confirm' }), 'RESET');
-        await user.click(screen.getByRole('button', { name: 'Reset selected data' }));
+        await user.click(screen.getByRole('button', { name: 'Reset', exact: true }));
         expect(await screen.findByRole('alert')).toHaveTextContent('local computer');
         expect(onCompleted).not.toHaveBeenCalled();
     });
@@ -137,9 +131,8 @@ describe('demo reset dialog', () => {
         vi.mocked(resetDemo).mockResolvedValue({ ...result, fileCleanupFailures: 2 });
         const user = userEvent.setup();
         renderDialog();
-        await user.type(screen.getByRole('textbox', { name: 'Type RESET to confirm' }), 'RESET');
-        await user.click(screen.getByRole('button', { name: 'Reset selected data' }));
-        expect(await screen.findByText('Database reset completed with file-cleanup warnings')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Reset', exact: true }));
+        expect(await screen.findByText('Demo data reset with warnings.')).toBeInTheDocument();
         expect(screen.getByRole('alert')).toHaveTextContent('2 local file(s) could not be deleted');
     });
 
@@ -153,13 +146,14 @@ describe('demo reset dialog', () => {
         );
         const user = userEvent.setup();
         const { onOpenChange } = renderDialog();
-        await user.type(screen.getByRole('textbox', { name: 'Type RESET to confirm' }), 'RESET');
-        await user.click(screen.getByRole('button', { name: 'Reset selected data' }));
+        await user.click(screen.getByRole('button', { name: 'Reset', exact: true }));
         expect(resetDemo).toHaveBeenCalledOnce();
-        expect(screen.getByRole('radio', { name: /All demo data/i })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+        expect(screen.queryByRole('button', { name: /Close/i })).not.toBeInTheDocument();
+        await user.keyboard('{Escape}');
+        expect(resetDemo).toHaveBeenCalledOnce();
         expect(onOpenChange).not.toHaveBeenCalled();
         resolveReset(result);
-        expect(await screen.findByText('Reset completed')).toBeInTheDocument();
+        expect(await screen.findByText('Demo data reset.')).toBeInTheDocument();
     });
 });

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from document_fixtures import docx_bytes, pdf_bytes, xlsx_bytes
+from document_fixtures import pdf_bytes
 from fastapi import UploadFile
 from processing_fixtures import processing_test_database
 from pydantic import ValidationError
@@ -27,6 +27,20 @@ from po_automation.infra.ai.client import AIJsonResponse
 from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.orders import PORequest, PORequestItem
 from po_automation.infra.database.models.processing import ProcessingAttempt, ProcessingJob
+
+
+def test_extraction_currency_is_fixed_even_when_omitted() -> None:
+    data = sample_po()
+    del data["currency"]
+    po = ExtractedPO.model_validate(data)
+    assert po.currency == "INR"
+    assert po.totals.grand_total == Decimal("7625.00")
+
+
+@pytest.mark.parametrize("currency", ["USD", "inr", None])
+def test_extraction_contract_rejects_other_currencies(currency) -> None:
+    with pytest.raises(ValidationError):
+        ExtractedPO.model_validate({**sample_po(), "currency": currency})
 
 
 class FakeAI:
@@ -57,7 +71,7 @@ def sample_po() -> dict[str, Any]:
     import copy
 
     result: dict[str, Any] = copy.deepcopy(EXTRACTION_EXAMPLE)
-    result.update({"poNumber": "D-2026-110", "poDate": "2026-10-09", "currency": "inr"})
+    result.update({"poNumber": "D-2026-110", "poDate": "2026-10-09", "currency": "INR"})
     result["buyer"] = {"name": "Demo Salons", "address": "Warehouse 2", "gstin": None}
     result["supplier"] = {"name": "Color Labs", "address": None, "gstin": None}
     result["billTo"] = {"name": "Demo Salons", "address": "Bengaluru"}
@@ -150,8 +164,6 @@ def required_stage(factory, document_id: int, stage: str) -> ProcessingJob:
     "filename,contents",
     [
         pytest.param("po.pdf", pdf_bytes(), id="pdf"),
-        pytest.param("po.docx", docx_bytes(), id="docx"),
-        pytest.param("po.xlsx", xlsx_bytes(), id="xlsx"),
     ],
 )
 def test_positive_identification_extraction_and_warnings(pipeline, filename, contents) -> None:

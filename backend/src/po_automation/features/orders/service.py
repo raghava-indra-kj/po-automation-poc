@@ -54,6 +54,19 @@ class PurchaseOrderService:
     def _not_found(entity: str) -> ApiException:
         return ApiException(404, "Not found", f"{entity} was not found.", "orders.not_found")
 
+    def _request(self, session: Session, identifier: int | str, *, lock: bool = False) -> PORequest:
+        # Retain existing numeric API links, while all newly generated links use the public reference.
+        condition = (
+            PORequest.id == int(identifier)
+            if isinstance(identifier, int) or identifier.isdecimal()
+            else PORequest.reference == identifier
+        )
+        query = select(PORequest).where(condition)
+        request = session.scalar(query.with_for_update() if lock else query)
+        if request is None:
+            raise self._not_found("Request")
+        return request
+
     @staticmethod
     def _editable(request: PORequest) -> None:
         if request.status != "PENDING_REVIEW":
@@ -142,6 +155,7 @@ class PurchaseOrderService:
                 pattern = f"%{escaped}%"
                 conditions.append(
                     or_(
+                        PORequest.reference.ilike(pattern, escape="\\"),
                         PORequest.po_number.ilike(pattern, escape="\\"),
                         PORequest.buyer_name.ilike(pattern, escape="\\"),
                         PORequest.supplier_name.ilike(pattern, escape="\\"),
@@ -194,6 +208,7 @@ class PurchaseOrderService:
                 self._dto(
                     RequestSummary,
                     id=request.id,
+                    reference=request.reference,
                     po_number=request.po_number,
                     po_date=request.po_date,
                     requested_delivery_date=request.requested_delivery_date,
@@ -220,15 +235,13 @@ class PurchaseOrderService:
             total_pages=(total + page_size - 1) // page_size,
         )
 
-    def get_request(self, request_id: int) -> RequestDetails:
+    def get_request(self, request_id: int | str) -> RequestDetails:
         with self.factory() as session:
-            request = session.get(PORequest, request_id)
-            if request is None:
-                raise self._not_found("Request")
+            request = self._request(session, request_id)
             document = session.get(SourceDocument, request.source_document_id)
             if document is None:
                 raise RuntimeError("Referenced Request document is missing.")
-            items = self._draft_items(session, request_id)
+            items = self._draft_items(session, request.id)
             po = self._po_data(request, items)
             extract_job = session.scalar(
                 select(ProcessingJob).where(
@@ -240,6 +253,7 @@ class PurchaseOrderService:
             return self._dto(
                 RequestDetails,
                 id=request.id,
+                reference=request.reference,
                 status=request.status,
                 document=self._dto(
                     DocumentInfo,
@@ -272,20 +286,17 @@ class PurchaseOrderService:
                 updated_at=self._timestamp(request.updated_at),
             )
 
-    def update_request(self, request_id: int, patch: ReviewPatch) -> RequestDetails:
+    def update_request(self, request_id: int | str, patch: ReviewPatch) -> RequestDetails:
         updates = patch.model_dump(exclude_unset=True, by_alias=False)
         if not updates:
             raise ApiException(422, "Empty update", "Provide at least one field to update.", "requests.empty_update")
         with self.factory.begin() as session:
-            request = session.scalar(select(PORequest).where(PORequest.id == request_id).with_for_update())
-            if request is None:
-                raise self._not_found("Request")
+            request = self._request(session, request_id, lock=True)
             self._editable(request)
 
             for name in (
                 "po_number",
                 "po_date",
-                "currency",
                 "requested_delivery_date",
                 "delivery_instructions",
                 "payment_terms",
@@ -306,11 +317,11 @@ class PurchaseOrderService:
                 for name, value in updates["totals"].items():
                     setattr(request, name, value)
             if "items" in updates:
-                session.execute(delete(PORequestItem).where(PORequestItem.request_id == request_id))
+                session.execute(delete(PORequestItem).where(PORequestItem.request_id == request.id))
                 session.flush()
-                session.add_all(PORequestItem(request_id=request_id, **item) for item in updates["items"])
+                session.add_all(PORequestItem(request_id=request.id, **item) for item in updates["items"])
             session.flush()
-            po = self._po_data(request, self._draft_items(session, request_id))
+            po = self._po_data(request, self._draft_items(session, request.id))
             request.extraction_warnings = extraction_warnings(po)
         return self.get_request(request_id)
 
@@ -334,11 +345,9 @@ class PurchaseOrderService:
                 issues.append(f"items[{index}].quantity")
         return issues
 
-    def accept_request(self, request_id: int) -> AcceptedOrder:
+    def accept_request(self, request_id: int | str) -> AcceptedOrder:
         with self.factory.begin() as session:
-            request = session.scalar(select(PORequest).where(PORequest.id == request_id).with_for_update())
-            if request is None:
-                raise self._not_found("Request")
+            request = self._request(session, request_id, lock=True)
             if request.status == "ACCEPTED":
                 # Safe HTTP retry after a lost response: return the already committed PO.
                 order = session.scalar(select(PurchaseOrder).where(PurchaseOrder.source_request_id == request.id))
@@ -387,11 +396,9 @@ class PurchaseOrderService:
             )
         return result
 
-    def reject_request(self, request_id: int, body: RejectBody) -> RejectedRequest:
+    def reject_request(self, request_id: int | str, body: RejectBody) -> RejectedRequest:
         with self.factory.begin() as session:
-            request = session.scalar(select(PORequest).where(PORequest.id == request_id).with_for_update())
-            if request is None:
-                raise self._not_found("Request")
+            request = self._request(session, request_id, lock=True)
             self._editable(request)
             now = utc_database_now()
             request.status = "REJECTED"
@@ -497,17 +504,16 @@ class PurchaseOrderService:
                 OrderDetails,
                 id=order.id,
                 source_request_id=order.source_request_id,
+                source_request_reference=order.source_request.reference,
                 po=po,
                 accepted_at=self._timestamp(order.accepted_at),
                 created_at=self._timestamp(order.created_at),
                 updated_at=self._timestamp(order.updated_at),
             )
 
-    def document_file(self, request_id: int) -> tuple[Path, str, str]:
+    def document_file(self, request_id: int | str) -> tuple[Path, str, str]:
         with self.factory() as session:
-            request = session.get(PORequest, request_id)
-            if request is None:
-                raise self._not_found("Request")
+            request = self._request(session, request_id)
             document = session.get(SourceDocument, request.source_document_id)
             if document is None or document.storage_key is None:
                 raise self._not_found("Document")

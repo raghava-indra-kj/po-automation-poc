@@ -269,3 +269,44 @@ ALTER TABLE source_documents ADD COLUMN sender_email VARCHAR(320);
 ALTER TABLE source_documents ADD COLUMN email_subject VARCHAR(500);
 
 UPDATE alembic_version SET version_num='0002_gmail_document_metadata' WHERE alembic_version.version_num = '0001_initial_schema';
+
+-- Running upgrade 0002_gmail_document_metadata -> 0003_fixed_inr_currency
+
+UPDATE po_requests SET currency = 'INR', updated_at = updated_at WHERE currency IS NULL OR BINARY currency <> 'INR';
+
+ALTER TABLE po_requests MODIFY currency CHAR(3) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'INR';
+
+ALTER TABLE po_requests ADD CONSTRAINT ck_po_requests_pr_currency CHECK (currency = 'INR');
+
+UPDATE purchase_orders SET currency = 'INR', updated_at = updated_at WHERE currency IS NULL OR BINARY currency <> 'INR';
+
+ALTER TABLE purchase_orders MODIFY currency CHAR(3) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'INR';
+
+ALTER TABLE purchase_orders ADD CONSTRAINT ck_purchase_orders_po_currency CHECK (currency = 'INR');
+
+UPDATE alembic_version SET version_num='0003_fixed_inr_currency' WHERE alembic_version.version_num = '0002_gmail_document_metadata';
+
+-- Running upgrade 0003_fixed_inr_currency -> 0004_random_request_references
+
+ALTER TABLE po_requests ADD COLUMN reference VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin;
+
+ALTER TABLE po_requests ADD CONSTRAINT uq_pr_reference UNIQUE (reference);
+
+UPDATE po_requests SET reference = CONCAT('REQ-',
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1),
+    SUBSTRING('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', MOD(ORD(RANDOM_BYTES(1)), 32) + 1, 1)
+), updated_at = updated_at WHERE reference IS NULL;
+
+ALTER TABLE po_requests MODIFY reference VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL;
+
+UPDATE alembic_version SET version_num='0004_random_request_references' WHERE alembic_version.version_num = '0003_fixed_inr_currency';

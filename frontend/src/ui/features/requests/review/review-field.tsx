@@ -1,8 +1,44 @@
-import { FieldError, Input, Label, TextArea, TextField } from '@heroui/react';
-import { AlertCircle, AlertTriangle } from 'lucide-react';
+import { DateField, FieldError, Input, Label, TextArea, TextField } from '@heroui/react';
+import { parseDate } from '@internationalized/date';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import { commonNamespace } from '@/infra/i18n/namespaces';
+import { formatCalendarDate } from '@/core/date-time/format';
+import { calendarDateSchema } from '@/core/date-time/schemas';
+import { formatINRAmount } from '@/core/formatting/currency';
 import { cn } from '@/ui/core/cn';
 import { nullableInput } from './review-draft';
+
+const placeholderKeys = {
+    poNumber: 'poNumber',
+    'buyer.name': 'customerName',
+    'buyer.gstin': 'customerGstin',
+    'buyer.address': 'customerAddress',
+    'supplier.name': 'supplierName',
+    'supplier.gstin': 'supplierGstin',
+    'supplier.address': 'supplierAddress',
+    'billTo.name': 'billingName',
+    'billTo.address': 'billingAddress',
+    'shipTo.name': 'shippingName',
+    'shipTo.address': 'shippingAddress',
+    'totals.subtotal': 'subtotal',
+    'totals.discountAmount': 'discountAmount',
+    'totals.taxRate': 'taxRate',
+    'totals.taxAmount': 'taxAmount',
+    'totals.grandTotal': 'grandTotal',
+    deliveryInstructions: 'deliveryInstructions',
+    paymentTerms: 'paymentTerms',
+    notes: 'notes',
+    description: 'description',
+    productCode: 'productCode',
+    hsnCode: 'hsnCode',
+    quantity: 'quantity',
+    uom: 'uom',
+    packSize: 'packSize',
+    unitPrice: 'unitPrice',
+    taxRate: 'taxRate',
+    lineAmount: 'lineAmount',
+} as const;
 
 type ReviewFieldProps = {
     label: string;
@@ -10,57 +46,120 @@ type ReviewFieldProps = {
     value: string | null;
     onChange: (next: string | null) => void;
     isReadOnly: boolean;
-    kind?: 'text' | 'date' | 'decimal' | 'multiline';
+    displayValue?: boolean;
+    kind?: 'text' | 'date' | 'decimal' | 'money' | 'multiline';
+    maximumFractionDigits?: 2 | 4;
     placeholder?: string;
     maxLength?: number;
-    warning?: string;
     error?: string;
     required?: boolean;
     className?: string;
 };
 
-/** HeroUI v3's composable TextField, with field-specific extraction/validation feedback. */
+/** Validation descriptions remain accessible without changing the field layout. */
 export function ReviewField({
     label,
     path,
     value,
     onChange,
     isReadOnly,
+    displayValue = false,
     kind = 'text',
+    maximumFractionDigits,
     placeholder,
     maxLength,
-    warning,
     error,
     required,
     className,
 }: ReviewFieldProps) {
+    const { t } = useTranslation(commonNamespace);
     const inputId = useId();
-    const warningId = `${inputId}-warning`;
+    const errorId = `${inputId}-error`;
     const isMultiline = kind === 'multiline';
+    const placeholderPath = path.replace(/^items\[\d+\]\./, '');
+    const placeholderKey = placeholderKeys[placeholderPath as keyof typeof placeholderKeys];
+    const fieldPlaceholder = placeholder ?? (placeholderKey ? t(`review.placeholders.${placeholderKey}`) : undefined);
+
+    if (displayValue) {
+        return (
+            <div
+                className={cn('po-review-field po-review-field-readonly', className)}
+                data-review-path={path}
+                tabIndex={-1}
+            >
+                <span id={inputId} className="po-review-field-label">
+                    {label}
+                </span>
+                <div className="po-review-field-value" aria-labelledby={inputId}>
+                    {value
+                        ? kind === 'date'
+                            ? formatCalendarDate(calendarDateSchema.parse(value))
+                            : kind === 'money'
+                              ? formatINRAmount(value, maximumFractionDigits)
+                              : value
+                        : t('review.validation.notProvided')}
+                </div>
+            </div>
+        );
+    }
+
+    const fieldLabel = (
+        <Label htmlFor={kind === 'date' ? undefined : inputId} className="po-review-field-label">
+            {label}
+        </Label>
+    );
+    const feedback = error ? (
+        <FieldError id={errorId} className="po-review-field-error-description">
+            {error}
+        </FieldError>
+    ) : null;
+
+    if (kind === 'date') {
+        const validDate = calendarDateSchema.safeParse(value);
+        return (
+            <DateField
+                name={path}
+                className={cn('po-review-field', className)}
+                data-review-path={path}
+                value={validDate.success ? parseDate(validDate.data) : null}
+                onChange={(date) => onChange(date?.toString() ?? null)}
+                granularity="day"
+                shouldForceLeadingZeros
+                minValue={parseDate('0001-01-01')}
+                maxValue={parseDate('9999-12-31')}
+                isRequired={required}
+                isReadOnly={isReadOnly}
+                isInvalid={Boolean(error)}
+                validationBehavior="aria"
+                aria-describedby={error ? errorId : undefined}
+            >
+                {fieldLabel}
+                <DateField.Group variant="secondary" className="po-review-field-control">
+                    <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
+                </DateField.Group>
+                {feedback}
+            </DateField>
+        );
+    }
 
     return (
         <TextField
             name={path}
             className={cn('po-review-field', className)}
+            data-review-path={path}
             isReadOnly={isReadOnly}
+            isRequired={required}
             isInvalid={Boolean(error)}
+            validationBehavior="aria"
         >
-            <Label htmlFor={inputId} className="po-review-field-label">
-                {label}
-                {required && (
-                    <span className="po-review-required" aria-label="required">
-                        {' '}
-                        *
-                    </span>
-                )}
-            </Label>
+            {fieldLabel}
             {isMultiline ? (
                 <TextArea
                     id={inputId}
-                    aria-describedby={warning ? warningId : undefined}
+                    aria-describedby={error ? errorId : undefined}
                     variant="secondary"
                     className="po-review-field-control po-review-field-textarea"
-                    placeholder={placeholder}
+                    placeholder={fieldPlaceholder}
                     value={value ?? ''}
                     rows={3}
                     maxLength={maxLength}
@@ -70,30 +169,19 @@ export function ReviewField({
             ) : (
                 <Input
                     id={inputId}
-                    aria-describedby={warning ? warningId : undefined}
+                    aria-describedby={error ? errorId : undefined}
                     variant="secondary"
                     className="po-review-field-control"
-                    type={kind === 'date' ? 'date' : 'text'}
-                    inputMode={kind === 'decimal' ? 'decimal' : undefined}
-                    placeholder={placeholder}
+                    type="text"
+                    inputMode={kind === 'decimal' || kind === 'money' ? 'decimal' : undefined}
+                    placeholder={fieldPlaceholder}
                     value={value ?? ''}
                     maxLength={maxLength}
                     readOnly={isReadOnly}
                     onChange={(event) => onChange(nullableInput(event.target.value))}
                 />
             )}
-            {error && (
-                <FieldError className="po-review-field-error">
-                    <AlertCircle size={13} aria-hidden="true" />
-                    {error}
-                </FieldError>
-            )}
-            {warning && !error && (
-                <p id={warningId} className="po-review-field-warning">
-                    <AlertTriangle size={13} aria-hidden="true" />
-                    {warning}
-                </p>
-            )}
+            {feedback}
         </TextField>
     );
 }

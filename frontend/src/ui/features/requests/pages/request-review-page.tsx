@@ -1,43 +1,52 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Modal, Spinner } from '@heroui/react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Button, Chip, Modal, Spinner, Toast } from '@heroui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     ArrowLeft,
     Building2,
     CalendarClock,
     CheckCircle2,
+    AlertTriangle,
+    CircleAlert,
+    ChevronDown,
+    ChevronRight,
     ClipboardList,
     FileText,
+    Link2,
     MapPin,
     ReceiptText,
     Save,
     ShieldAlert,
-    Truck,
     XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useBeforeUnload, useBlocker, useNavigate, useParams } from 'react-router';
 import type { ExtractedPO } from '@/infra/api/po-automation/contracts/common';
+import { requestReferenceSchema } from '@/infra/api/po-automation/contracts/common';
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import type { RequestDetails, ReviewPatch } from '@/infra/api/po-automation/contracts/requests';
 import { acceptRequest, getRequest, rejectRequest, saveRequest } from '@/infra/api/po-automation/requests';
 import { commonNamespace } from '@/infra/i18n/namespaces';
-import { EntityAvatar } from '@/ui/components/entity-avatar';
+import { CustomerAvatar } from '@/ui/components/customer-avatar';
 import { ErrorState } from '@/ui/components/error-state';
 import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
-import { SectionCard } from '@/ui/components/section-card';
+import { ReviewSection } from '../review/review-section';
+import { ResizableReviewWorkspace } from '../review/resizable-review-workspace';
 import { StatusChip } from '@/ui/components/status-chip';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
-import { PageBreadcrumb } from '@/ui/layout/page-breadcrumb';
-import { RequestDocumentViewer } from '../review/request-document-viewer';
-import { AcceptRequestDialog, RejectRequestDialog } from '../review/request-decision-dialogs';
+import { RejectRequestDialog } from '../review/request-decision-dialogs';
 import { acceptanceIssues, rejectionReasonIssue } from '../review/review-decision';
-import { RequestItemsEditor } from '../review/request-items-editor';
+import { itemFieldConfig, RequestItemsEditor } from '../review/request-items-editor';
+import { activeReviewWarnings, type WarningTarget } from '../review/review-warnings';
 import { clonePO, isReviewDirty, poValueAtPath, validateReviewPatch } from '../review/review-draft';
 import { ReviewField } from '../review/review-field';
 import '../review/request-review.css';
 
-type FieldKind = 'text' | 'date' | 'decimal' | 'multiline';
+const RequestDocumentViewer = lazy(() =>
+    import('../review/request-document-viewer').then((module) => ({ default: module.RequestDocumentViewer })),
+);
+
+type FieldKind = 'text' | 'date' | 'decimal' | 'money' | 'multiline';
 type FieldLabelKey = `review.fields.${keyof typeof commonMessages.review.fields}`;
 type FieldDescription = {
     path: string;
@@ -50,33 +59,37 @@ type FieldDescription = {
 const poFields: FieldDescription[] = [
     { path: 'poNumber', labelKey: 'review.fields.poNumber', required: true, maxLength: 100 },
     { path: 'poDate', labelKey: 'review.fields.poDate', kind: 'date', required: true },
-    { path: 'currency', labelKey: 'review.fields.currency', maxLength: 3 },
 ];
 const buyerFields: FieldDescription[] = [
-    { path: 'buyer.name', labelKey: 'review.fields.name', required: true, maxLength: 255 },
+    { path: 'buyer.name', labelKey: 'review.fields.customerName', required: true, maxLength: 255 },
     { path: 'buyer.gstin', labelKey: 'review.fields.gstin', maxLength: 20 },
-    { path: 'buyer.address', labelKey: 'review.fields.address', kind: 'multiline', maxLength: 10000, wide: true },
+    { path: 'buyer.address', labelKey: 'review.fields.customerAddress', kind: 'multiline', maxLength: 500, wide: true },
 ];
 const supplierFields: FieldDescription[] = buyerFields.map((field) => ({
     ...field,
     path: field.path.replace('buyer', 'supplier'),
+    labelKey:
+        field.path === 'buyer.name'
+            ? 'review.fields.supplierName'
+            : field.path === 'buyer.address'
+              ? 'review.fields.supplierAddress'
+              : field.labelKey,
 }));
 const addressFields: FieldDescription[] = [
     { path: 'billTo.name', labelKey: 'review.fields.billToName', maxLength: 255 },
     { path: 'shipTo.name', labelKey: 'review.fields.shipToName', maxLength: 255 },
-    { path: 'billTo.address', labelKey: 'review.fields.billToAddress', kind: 'multiline', maxLength: 10000 },
-    { path: 'shipTo.address', labelKey: 'review.fields.shipToAddress', kind: 'multiline', maxLength: 10000 },
+    { path: 'billTo.address', labelKey: 'review.fields.billToAddress', kind: 'multiline', maxLength: 500 },
+    { path: 'shipTo.address', labelKey: 'review.fields.shipToAddress', kind: 'multiline', maxLength: 500 },
 ];
 const totalFields: FieldDescription[] = [
-    { path: 'totals.subtotal', labelKey: 'review.fields.subtotal', kind: 'decimal' },
-    { path: 'totals.discountAmount', labelKey: 'review.fields.discountAmount', kind: 'decimal' },
+    { path: 'totals.subtotal', labelKey: 'review.fields.subtotal', kind: 'money' },
+    { path: 'totals.discountAmount', labelKey: 'review.fields.discountAmount', kind: 'money' },
     { path: 'totals.taxRate', labelKey: 'review.fields.taxRate', kind: 'decimal' },
-    { path: 'totals.taxAmount', labelKey: 'review.fields.taxAmount', kind: 'decimal' },
-    { path: 'totals.grandTotal', labelKey: 'review.fields.grandTotal', kind: 'decimal' },
+    { path: 'totals.taxAmount', labelKey: 'review.fields.taxAmount', kind: 'money' },
+    { path: 'totals.grandTotal', labelKey: 'review.fields.grandTotal', kind: 'money' },
 ];
 const termsFields: FieldDescription[] = [
-    { path: 'requestedDeliveryDate', labelKey: 'review.fields.requestedDeliveryDate', kind: 'date' },
-    { path: 'paymentTerms', labelKey: 'review.fields.paymentTerms', kind: 'multiline', maxLength: 10000 },
+    { path: 'requestedDeliveryDate', labelKey: 'review.fields.requestedDeliveryDate', kind: 'date', wide: true },
     {
         path: 'deliveryInstructions',
         labelKey: 'review.fields.deliveryInstructions',
@@ -84,8 +97,19 @@ const termsFields: FieldDescription[] = [
         maxLength: 10000,
         wide: true,
     },
+    { path: 'paymentTerms', labelKey: 'review.fields.paymentTerms', kind: 'multiline', maxLength: 10000, wide: true },
     { path: 'notes', labelKey: 'review.fields.notes', kind: 'multiline', maxLength: 10000, wide: true },
 ];
+
+const reviewSectionPaths = {
+    po: ['poNumber', 'poDate'],
+    parties: ['buyer', 'supplier'],
+    addresses: ['billTo', 'shipTo'],
+    items: ['items', 'totals'],
+    terms: ['requestedDeliveryDate', 'deliveryInstructions', 'paymentTerms', 'notes'],
+} as const;
+type ReviewSectionId = keyof typeof reviewSectionPaths;
+const reviewSectionIds = Object.keys(reviewSectionPaths) as ReviewSectionId[];
 
 /** Updates a trusted fixed-schema field path without mutating the current query result. */
 function updateField(po: ExtractedPO, path: string, value: string | null): ExtractedPO {
@@ -101,31 +125,52 @@ type FieldsProps = {
     definitions: FieldDescription[];
     draft: ExtractedPO;
     isReadOnly: boolean;
+    displayValue: boolean;
     onChange: (path: string, value: string | null) => void;
-    warningFor: (path: string) => string | undefined;
     errors: Record<string, string>;
+    groupLabel?: string;
+    totals?: boolean;
 };
 
-function ReviewFields({ definitions, draft, isReadOnly, onChange, warningFor, errors }: FieldsProps) {
+function ReviewFields({
+    definitions,
+    draft,
+    isReadOnly,
+    displayValue,
+    onChange,
+    errors,
+    groupLabel,
+    totals,
+}: FieldsProps) {
     const { t } = useTranslation(commonNamespace);
     return (
-        <div className="po-review-field-grid">
-            {definitions.map((field) => (
-                <ReviewField
-                    key={field.path}
-                    path={field.path}
-                    label={t(field.labelKey)}
-                    kind={field.kind}
-                    value={poValueAtPath(draft, field.path) as string | null}
-                    onChange={(value) => onChange(field.path, value)}
-                    isReadOnly={isReadOnly}
-                    required={field.required}
-                    maxLength={field.maxLength}
-                    className={field.wide ? 'po-review-field-wide' : undefined}
-                    warning={warningFor(field.path)}
-                    error={errors[field.path]}
-                />
-            ))}
+        <div className="po-review-fields-container" role={groupLabel ? 'group' : undefined} aria-label={groupLabel}>
+            {groupLabel && <h4>{groupLabel}</h4>}
+            <div
+                className={`po-review-field-grid${groupLabel ? ' po-review-group-field-grid' : ''}${totals ? ' po-review-totals-grid' : ''}`}
+            >
+                {definitions.map((field) => (
+                    <ReviewField
+                        key={field.path}
+                        path={field.path}
+                        label={t(field.labelKey)}
+                        kind={field.kind}
+                        value={poValueAtPath(draft, field.path) as string | null}
+                        onChange={(value) => onChange(field.path, value)}
+                        isReadOnly={isReadOnly}
+                        displayValue={displayValue}
+                        required={field.required}
+                        maxLength={field.maxLength}
+                        className={[
+                            field.wide && 'po-review-field-wide',
+                            totals && field.path === 'totals.grandTotal' && 'po-review-grand-total',
+                        ]
+                            .filter(Boolean)
+                            .join(' ')}
+                        error={errors[field.path]}
+                    />
+                ))}
+            </div>
         </div>
     );
 }
@@ -180,8 +225,10 @@ function DiscardChangesDialog({ blocker, isSaving }: { blocker: ReturnType<typeo
 export default function RequestReviewPage() {
     const { t } = useTranslation(commonNamespace);
     const { requestId: rawRequestId } = useParams();
-    const requestId = Number(rawRequestId);
-    const validId = Number.isSafeInteger(requestId) && requestId > 0;
+    const requestId = rawRequestId ?? '';
+    const validId =
+        requestReferenceSchema.safeParse(requestId).success ||
+        (/^[1-9][0-9]*$/.test(requestId) && Number.isSafeInteger(Number(requestId)));
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const requestQuery = useQuery({
@@ -193,8 +240,24 @@ export default function RequestReviewPage() {
     const [savedPO, setSavedPO] = useState<ExtractedPO | null>(null);
     const [draft, setDraft] = useState<ExtractedPO | null>(null);
     const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
-    const [saveMessage, setSaveMessage] = useState<string | null>(null);
-    const [acceptOpen, setAcceptOpen] = useState(false);
+    const [warningsExpanded, setWarningsExpanded] = useState(false);
+    const [warningTarget, setWarningTarget] = useState<WarningTarget | null>(null);
+    const warningsSummaryId = useId();
+    const warningsSummaryRef = useRef<HTMLDivElement>(null);
+    const [sectionDisclosure, setSectionDisclosure] = useState({
+        collapsed: new Set<ReviewSectionId>(),
+        validationCycle: validationErrors,
+    });
+    // A fresh validation attempt opens invalid sections before their fields receive focus.
+    if (sectionDisclosure.validationCycle !== validationErrors) {
+        setSectionDisclosure({
+            collapsed: new Set([...sectionDisclosure.collapsed].filter((id) => !sectionErrors(reviewSectionPaths[id]))),
+            validationCycle: validationErrors,
+        });
+    }
+    const allSectionsExpanded = sectionDisclosure.collapsed.size === 0;
+    const [saveToasts] = useState(() => new Toast.Queue({ maxVisibleToasts: 1 }));
+    useEffect(() => () => saveToasts.clear(), [saveToasts]);
     const [rejectOpen, setRejectOpen] = useState(false);
     const [rejectionReason, setRejectionReason] = useState('');
     const [rejectionValidation, setRejectionValidation] = useState<string | null>(null);
@@ -202,6 +265,20 @@ export default function RequestReviewPage() {
     const loadedRequestId = useRef<number | null>(null);
     const decisionInFlightRef = useRef(false);
     const allowDecisionNavigationRef = useRef(false);
+    const editorScrollRef = useRef<HTMLDivElement>(null);
+    function focusField(path: string) {
+        const fields = editorScrollRef.current?.querySelectorAll<HTMLElement>('[data-review-path]');
+        const field = fields && Array.from(fields).find((element) => element.dataset.reviewPath === path);
+        const control =
+            field?.querySelector<HTMLElement>('[role="spinbutton"], input:not([type="hidden"]), textarea, button') ?? field;
+        control?.focus({ preventScroll: true });
+        control?.scrollIntoView?.({ block: 'nearest' });
+    }
+    useEffect(() => {
+        if (!warningTarget) return;
+        const frame = requestAnimationFrame(() => focusField(warningTarget.path));
+        return () => cancelAnimationFrame(frame);
+    }, [warningTarget]);
 
     useEffect(() => {
         const data = requestQuery.data;
@@ -210,8 +287,17 @@ export default function RequestReviewPage() {
         setSavedPO(clonePO(data.po));
         setDraft(clonePO(data.po));
         setValidationErrors({});
-        setSaveMessage(null);
+        setWarningsExpanded(false);
+        setWarningTarget(null);
     }, [requestQuery.data]);
+
+    useEffect(() => {
+        const data = requestQuery.data;
+        if (data && requestId !== data.reference) {
+            queryClient.setQueryData(poQueryKeys.requests.detail(data.reference), data);
+            navigate(`/requests/${data.reference}`, { replace: true });
+        }
+    }, [requestQuery.data, requestId, queryClient, navigate]);
 
     const saving = useMutation({
         mutationFn: (patch: ReviewPatch) => saveRequest(requestId, patch),
@@ -220,11 +306,10 @@ export default function RequestReviewPage() {
             setSavedPO(snapshot);
             setDraft(clonePO(snapshot));
             setValidationErrors({});
-            setSaveMessage(t('review.save.success'));
-            queryClient.setQueryData(poQueryKeys.requests.detail(updated.id), updated);
+            saveToasts.add({ title: t('review.save.success'), variant: 'success' }, { timeout: 4000 });
+            queryClient.setQueryData(poQueryKeys.requests.detail(requestId), updated);
             void queryClient.invalidateQueries({ queryKey: poQueryKeys.requests.lists });
         },
-        onError: () => setSaveMessage(null),
     });
 
     const accepting = useMutation({
@@ -279,7 +364,6 @@ export default function RequestReviewPage() {
             // Rejection does NOT save the unsaved form. Discard local edits only after the server confirms rejection.
             if (savedPO) setDraft(clonePO(savedPO));
             setValidationErrors({});
-            setSaveMessage(null);
             setRejectOpen(false);
             setRejectionReason('');
             setRejectionValidation(null);
@@ -290,7 +374,7 @@ export default function RequestReviewPage() {
     const isDirty = isReviewDirty(savedPO, draft);
     const editable = requestQuery.data?.status === 'PENDING_REVIEW';
     const deciding = accepting.isPending || rejecting.isPending;
-    const isReadOnly = !editable || saving.isPending || deciding || acceptOpen || rejectOpen;
+    const isReadOnly = !editable || saving.isPending || deciding || rejectOpen;
     const blocker = useBlocker(
         ({ currentLocation, nextLocation }) =>
             !allowDecisionNavigationRef.current && isDirty && currentLocation.pathname !== nextLocation.pathname,
@@ -307,27 +391,44 @@ export default function RequestReviewPage() {
         ),
     );
 
-    /** Check the exact required fields before opening the confirmation; backend validation remains authoritative. */
-    function openAcceptance() {
-        if (!editable || !savedPO || !draft || saving.isPending || deciding) return;
+    /** Validate, save corrections and accept directly; backend validation remains authoritative. */
+    function accept() {
+        if (
+            !editable ||
+            !savedPO ||
+            !draft ||
+            saving.isPending ||
+            deciding ||
+            rejectOpen ||
+            decisionInFlightRef.current
+        ) {
+            return;
+        }
         const patchResult = validateReviewPatch(savedPO, draft);
         const errors: Record<string, string> = patchResult.success ? {} : { ...patchResult.errors };
         for (const issue of acceptanceIssues(draft)) {
-            errors[issue.path] = t(`review.decision.validation.${issue.kind}`);
+            const requiredKey =
+                issue.path === 'poNumber'
+                    ? 'poNumber'
+                    : issue.path === 'poDate'
+                      ? 'poDate'
+                      : issue.path === 'buyer.name'
+                        ? 'customerName'
+                        : issue.path === 'supplier.name'
+                          ? 'supplierName'
+                          : 'description';
+            errors[issue.path] =
+                issue.kind === 'required'
+                    ? t(`review.validation.required.${requiredKey}`)
+                    : t(`review.decision.validation.${issue.kind}`);
         }
         if (Object.keys(errors).length) {
-            setValidationErrors(errors);
-            setSaveMessage(null);
+            showValidationErrors(errors);
             return;
         }
         setValidationErrors({});
         accepting.reset();
-        setAcceptPhase(null);
-        setAcceptOpen(true);
-    }
-
-    function confirmAcceptance() {
-        if (!editable || !acceptOpen || deciding || decisionInFlightRef.current) return;
+        setAcceptPhase(isDirty ? 'saving' : 'accepting');
         decisionInFlightRef.current = true;
         accepting.mutate(undefined, {
             onSettled: () => {
@@ -337,7 +438,7 @@ export default function RequestReviewPage() {
     }
 
     function openRejection() {
-        if (!editable || saving.isPending || deciding) return;
+        if (!editable || saving.isPending || deciding || decisionInFlightRef.current) return;
         setRejectionReason('');
         setRejectionValidation(null);
         rejecting.reset();
@@ -364,8 +465,8 @@ export default function RequestReviewPage() {
 
     function change(path: string, value: string | null) {
         if (!editable || isReadOnly) return;
+        if (accepting.isError) accepting.reset();
         setDraft((previous) => (previous ? updateField(previous, path, value) : previous));
-        setSaveMessage(null);
         setValidationErrors((previous) => {
             const next = { ...previous };
             delete next[path];
@@ -374,75 +475,182 @@ export default function RequestReviewPage() {
     }
     function changeItems(items: ExtractedPO['items']) {
         if (!editable || isReadOnly) return;
+        if (accepting.isError) accepting.reset();
         setDraft((previous) => (previous ? { ...previous, items } : previous));
-        setSaveMessage(null);
-        setValidationErrors({});
+        setValidationErrors((previous) => {
+            const next: Record<string, string> = {};
+            for (const [path, message] of Object.entries(previous)) {
+                const match = /^items\[(\d+)\](\..+)$/.exec(path);
+                if (match && draft) {
+                    const original = draft.items[Number(match[1])];
+                    const index = items.findIndex((item) => item.lineNumber === original?.lineNumber);
+                    if (index < 0) continue;
+                    const nextPath = `items[${index}]${match[2]}`;
+                    if (poValueAtPath(draft, path) !== poValueAtPath({ ...draft, items }, nextPath)) continue;
+                    next[nextPath] = message;
+                } else if (path !== 'items' || items.length === draft?.items.length) {
+                    next[path] = message;
+                }
+            }
+            return next;
+        });
     }
     function save() {
         if (!savedPO || !draft || !editable || !isDirty || isReadOnly) return;
+        if (accepting.isError) accepting.reset();
         const result = validateReviewPatch(savedPO, draft);
         if (!result.success) {
-            setValidationErrors(result.errors);
-            setSaveMessage(null);
+            showValidationErrors(result.errors);
             return;
         }
         setValidationErrors({});
         saving.mutate(result.patch);
     }
     function warningFor(path: string): string | undefined {
-        const warning = requestQuery.data?.extractionWarnings.find((item) => item.field === path);
-        if (!warning || !savedPO || !draft) return undefined;
-        if (path.startsWith('items') && JSON.stringify(savedPO.items) !== JSON.stringify(draft.items)) return undefined;
-        // Warnings relate to the saved extraction and must not imply an unsaved correction is still wrong.
-        return JSON.stringify(poValueAtPath(savedPO, path)) === JSON.stringify(poValueAtPath(draft, path))
-            ? warning.message
-            : undefined;
+        const messages = visibleWarnings
+            .filter((warning) => warning.field === path)
+            .map((warning) => {
+                if (warning.code === 'total_mismatch') return t('review.validation.totalsWarning');
+                if (warning.code === 'invalid_quantity') return t('review.decision.validation.positive');
+                if (warning.code === 'missing_items') return t('review.decision.validation.atLeastOne');
+                if (warning.message === 'Required information is missing.') return t('review.decision.validation.required');
+                return warning.message;
+            });
+        return messages.length ? [...new Set(messages)].join(' ') : undefined;
     }
 
     const request = requestQuery.data;
-    const visibleWarnings = request?.extractionWarnings.filter((warning) => Boolean(warningFor(warning.field))) ?? [];
+    function sectionErrors(paths: readonly string[]): number {
+        return Object.keys(validationErrors).filter((path) =>
+            paths.some((prefix) => path === prefix || path.startsWith(`${prefix}.`) || path.startsWith(`${prefix}[`)),
+        ).length;
+    }
+
+    function toggleSection(id: ReviewSectionId) {
+        setSectionDisclosure((current) => {
+            const collapsed = new Set(current.collapsed);
+            if (collapsed.has(id)) collapsed.delete(id);
+            else collapsed.add(id);
+            return { ...current, collapsed };
+        });
+    }
+
+    const visibleWarnings =
+        savedPO && draft ? activeReviewWarnings(savedPO, draft, request?.extractionWarnings ?? []) : [];
+    function warningLabel(path: string): string {
+        const match = /^items\[(\d+)\]\.(.+)$/.exec(path);
+        if (match) {
+            const config = itemFieldConfig.find((field) => field.key === match[2]);
+            return t('review.warnings.lineField', {
+                number: draft?.items[Number(match[1])]?.lineNumber,
+                field: config ? t(config.titleKey) : t('review.items.product'),
+            });
+        }
+        if (path === 'items') return t('review.sections.itemsTotals');
+        const field = [
+            ...poFields,
+            ...buyerFields,
+            ...supplierFields,
+            ...addressFields,
+            ...totalFields,
+            ...termsFields,
+        ].find((field) => field.path === path);
+        return field ? t(field.labelKey) : t('review.editor.title');
+    }
+    function goToWarning(path: string) {
+        const section = reviewSectionIds.find((id) =>
+            reviewSectionPaths[id].some(
+                (prefix) => path === prefix || path.startsWith(`${prefix}.`) || path.startsWith(`${prefix}[`),
+            ),
+        );
+        if (section) {
+            setSectionDisclosure((current) => {
+                const collapsed = new Set(current.collapsed);
+                collapsed.delete(section);
+                return { ...current, collapsed };
+            });
+        }
+        setWarningTarget((current) => ({ path, revision: (current?.revision ?? 0) + 1 }));
+    }
+    function showValidationErrors(errors: Record<string, string>) {
+        setValidationErrors(errors);
+        setWarningsExpanded(true);
+        const firstPath = Object.keys(errors)[0];
+        if (firstPath) goToWarning(firstPath);
+    }
+    function validationMessage(path: string, error: string): string {
+        const itemKey = /^items\[\d+\]\.(.+)$/.exec(path)?.[1];
+        const itemConfig = itemFieldConfig.find((field) => field.key === itemKey);
+        const label = itemConfig ? t(itemConfig.titleKey) : warningLabel(path);
+        if (error.startsWith('too_long:')) {
+            return path.endsWith('.address')
+                ? t('review.validation.addressLength')
+                : t('review.validation.length', { count: Number(error.split(':')[1]) });
+        }
+        if (error.startsWith('decimal_places:')) {
+            return t('review.validation.precision', { count: Number(error.split(':')[1]) });
+        }
+        if (error === 'invalid_number') return t('review.validation.number', { field: label.toLowerCase() });
+        if (error === 'number_too_large') return t('review.validation.numberTooLarge');
+        if (error === 'invalid_date') return t('review.validation.date', { field: label });
+        return error;
+    }
+    const fieldErrors = Object.fromEntries(
+        Object.entries(validationErrors).map(([path, error]) => [path, validationMessage(path, error)]),
+    );
+    const hasValidationErrors = Object.keys(fieldErrors).length > 0;
+    const summaryEntries = [
+        ...Object.entries(fieldErrors).map(([path, message]) => ({ path, message, error: true })),
+        ...[...new Set(visibleWarnings.map((warning) => warning.field))]
+            .filter((path) => !fieldErrors[path])
+            .map((path) => ({ path, message: warningFor(path), error: false })),
+    ];
 
     return (
         <div className="po-review-screen">
-            <PageBreadcrumb />
-            <div className="po-review-page-top">
-                <div className="po-review-page-title">
-                    <Link to="/requests" className="po-review-return">
-                        <ArrowLeft size={16} aria-hidden="true" />
-                        {t('navigation.backToRequests')}
+            <header className="po-review-page-top">
+                <div className="po-review-page-customer">
+                    <Link
+                        to="/requests"
+                        className="po-review-return"
+                        aria-label={t('navigation.backToRequests')}
+                        title={t('navigation.backToRequests')}
+                    >
+                        <ArrowLeft size={20} aria-hidden="true" />
                     </Link>
-                    <h1>{t('pages.requestReview.title')}</h1>
-                    {request && (
-                        <p>
-                            {request.po.poNumber ||
-                                request.document.originalFilename ||
-                                t('review.requestNumber', { number: request.id })}
-                        </p>
-                    )}
+                    {request && <CustomerAvatar name={request.po.buyer.name?.trim() || ''} />}
+                    <div className="po-review-page-title">
+                        <h1>
+                            {request
+                                ? request.po.buyer.name?.trim() || t('review.customerNotProvided')
+                                : t('pages.requestReview.title')}
+                        </h1>
+                        {request && (
+                            <div className="po-review-page-badges">
+                                {request.po.poNumber?.trim() && (
+                                    <Chip color="default" variant="soft" size="sm">
+                                        {request.po.poNumber.trim()}
+                                    </Chip>
+                                )}
+                                <StatusChip status={request.status} />
+                            </div>
+                        )}
+                    </div>
                 </div>
                 {request && (
                     <div className="po-review-page-meta">
-                        <EntityAvatar name={request.po.buyer.name} size="sm" />
-                        <div className="po-review-page-identity">
-                            <strong>
-                                {request.po.buyer.name ||
-                                    request.document.originalFilename ||
-                                    t('review.requestNumber', { number: request.id })}
-                            </strong>
-                            <small>{t('review.requestNumber', { number: request.id })}</small>
-                        </div>
-                        <StatusChip status={request.status} />
                         {request.status === 'ACCEPTED' && request.purchaseOrderId && (
                             <Link
                                 className="po-review-confirmed-link"
                                 to={`/purchase-orders/${request.purchaseOrderId}`}
                             >
                                 {t('review.decision.accept.viewOrder')}
+                                <Link2 size={15} aria-hidden="true" />
                             </Link>
                         )}
                     </div>
                 )}
-            </div>
+            </header>
             {!validId ? (
                 <div className="po-review-center-message" role="alert">
                     {t('review.invalidRequest')}
@@ -459,8 +667,20 @@ export default function RequestReviewPage() {
             ) : (
                 request &&
                 draft && (
-                    <div className="po-review-workspace">
-                        <RequestDocumentViewer request={request} />
+                    <ResizableReviewWorkspace
+                        document={
+                            <Suspense
+                                fallback={
+                                    <div className="po-review-document-panel po-review-pdf-message" role="status">
+                                        <Spinner size="sm" />
+                                        {t('review.document.loading')}
+                                    </div>
+                                }
+                            >
+                                <RequestDocumentViewer request={request} />
+                            </Suspense>
+                        }
+                    >
                         <section className="po-review-editor-panel" aria-label={t('review.editor.title')}>
                             <div className="po-review-pane-heading po-review-editor-heading">
                                 <div className="po-review-pane-heading-info">
@@ -469,17 +689,106 @@ export default function RequestReviewPage() {
                                     </span>
                                     <div className="po-review-pane-heading-copy">
                                         <h2>{t('review.editor.title')}</h2>
-                                        <p>{t(editable ? 'review.editor.description' : 'review.editor.readOnly')}</p>
                                     </div>
                                 </div>
-                                {visibleWarnings.length > 0 && (
-                                    <span className="po-review-warning-total">
-                                        <ShieldAlert size={14} aria-hidden="true" />
-                                        {t('review.warnings.count', { count: visibleWarnings.length })}
-                                    </span>
-                                )}
+                                <div className="po-review-editor-heading-actions">
+                                    {!editable && (
+                                        <span className="po-review-readonly-badge">{t('review.editor.readOnly')}</span>
+                                    )}
+                                    {summaryEntries.length > 0 && (
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            className="po-review-warning-total"
+                                            aria-expanded={warningsExpanded}
+                                            aria-controls={warningsSummaryId}
+                                            onPress={() => {
+                                                setWarningsExpanded(!warningsExpanded);
+                                                if (!warningsExpanded) {
+                                                    requestAnimationFrame(() => warningsSummaryRef.current?.scrollIntoView?.({ block: 'nearest' }));
+                                                }
+                                            }}
+                                        >
+                                            {hasValidationErrors ? (
+                                                <CircleAlert size={15} className="po-review-error-icon" aria-hidden="true" />
+                                            ) : (
+                                                <AlertTriangle size={15} className="po-review-warning-icon" aria-hidden="true" />
+                                            )}
+                                            {t(hasValidationErrors ? 'review.warnings.attention' : 'review.warnings.count', {
+                                                count: summaryEntries.length,
+                                            })}
+                                            <ChevronDown
+                                                size={13}
+                                                className={warningsExpanded ? undefined : 'is-collapsed'}
+                                                aria-hidden="true"
+                                            />
+                                        </Button>
+                                    )}
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onPress={() =>
+                                            setSectionDisclosure({
+                                                collapsed: new Set(allSectionsExpanded ? reviewSectionIds : []),
+                                                validationCycle: validationErrors,
+                                            })
+                                        }
+                                    >
+                                        {t(
+                                            allSectionsExpanded
+                                                ? 'review.sections.collapseAll'
+                                                : 'review.sections.expandAll',
+                                        )}
+                                    </Button>
+                                </div>
                             </div>
-                            <div className="po-review-editor-scroll">
+                            {summaryEntries.length > 0 && (
+                                <div
+                                    id={warningsSummaryId}
+                                    ref={warningsSummaryRef}
+                                    className="po-review-warning-summary"
+                                    role="region"
+                                    aria-label={t('review.warnings.summary')}
+                                    hidden={!warningsExpanded}
+                                >
+                                    <p className="po-review-summary-title" role="status">
+                                        {t('review.warnings.attention', { count: summaryEntries.length })}
+                                    </p>
+                                    <ul>
+                                        {summaryEntries.map((entry) => (
+                                            <li key={entry.path}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => goToWarning(entry.path)}
+                                                    disabled={saving.isPending || deciding}
+                                                >
+                                                    {entry.error ? (
+                                                        <CircleAlert
+                                                            size={16}
+                                                            className="po-review-error-icon"
+                                                            role="img"
+                                                            aria-label={t('review.warnings.error')}
+                                                        />
+                                                    ) : (
+                                                        <AlertTriangle
+                                                            size={16}
+                                                            className="po-review-warning-icon"
+                                                            role="img"
+                                                            aria-label={t('review.warnings.warning')}
+                                                        />
+                                                    )}
+                                                    <span>
+                                                        <strong>{warningLabel(entry.path)}</strong>
+                                                        <span>{entry.message}</span>
+                                                    </span>
+                                                    <ChevronRight size={15} aria-hidden="true" />
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+                            <div className="po-review-editor-scroll" ref={editorScrollRef}>
                                 {request.rejectionReason && (
                                     <div className="po-review-status-note">
                                         <ShieldAlert size={17} aria-hidden="true" />
@@ -488,208 +797,202 @@ export default function RequestReviewPage() {
                                         </span>
                                     </div>
                                 )}
-                                <SectionCard>
-                                    <SectionCard.Header title={t('review.sections.po')} icon={FileText} tone="accent" />
-                                    <SectionCard.Body>
-                                        <ReviewFields
-                                            definitions={poFields}
-                                            draft={draft}
-                                            isReadOnly={isReadOnly}
-                                            onChange={change}
-                                            warningFor={warningFor}
-                                            errors={validationErrors}
-                                        />
-                                    </SectionCard.Body>
-                                </SectionCard>
-                                <SectionCard>
-                                    <SectionCard.Header
-                                        title={t('review.sections.buyer')}
-                                        icon={Building2}
-                                        tone="accent"
+                                <ReviewSection
+                                    collapsed={sectionDisclosure.collapsed.has('po')}
+                                    onToggle={() => toggleSection('po')}
+                                    title={t('review.sections.po')}
+                                    icon={FileText}
+                                >
+                                    <ReviewFields
+                                        definitions={poFields}
+                                        draft={draft}
+                                        isReadOnly={isReadOnly}
+                                        displayValue={!editable}
+                                        onChange={change}
+                                        errors={fieldErrors}
                                     />
-                                    <SectionCard.Body>
-                                        <ReviewFields
-                                            definitions={buyerFields}
-                                            draft={draft}
-                                            isReadOnly={isReadOnly}
-                                            onChange={change}
-                                            warningFor={warningFor}
-                                            errors={validationErrors}
-                                        />
-                                    </SectionCard.Body>
-                                </SectionCard>
-                                <SectionCard>
-                                    <SectionCard.Header
-                                        title={t('review.sections.supplier')}
-                                        icon={Truck}
-                                        tone="neutral"
+                                </ReviewSection>
+                                <ReviewSection
+                                    collapsed={sectionDisclosure.collapsed.has('parties')}
+                                    onToggle={() => toggleSection('parties')}
+                                    title={t('review.sections.parties')}
+                                    icon={Building2}
+                                >
+                                    <div className="po-review-grouped-fields">
+                                        <div className="po-review-field-groups">
+                                            <ReviewFields
+                                                groupLabel={t('review.sections.buyer')}
+                                                definitions={buyerFields}
+                                                draft={draft}
+                                                isReadOnly={isReadOnly}
+                                                displayValue={!editable}
+                                                onChange={change}
+                                                errors={fieldErrors}
+                                            />
+                                            <ReviewFields
+                                                groupLabel={t('review.sections.supplier')}
+                                                definitions={supplierFields}
+                                                draft={draft}
+                                                isReadOnly={isReadOnly}
+                                                displayValue={!editable}
+                                                onChange={change}
+                                                errors={fieldErrors}
+                                            />
+                                        </div>
+                                    </div>
+                                </ReviewSection>
+                                <ReviewSection
+                                    collapsed={sectionDisclosure.collapsed.has('addresses')}
+                                    onToggle={() => toggleSection('addresses')}
+                                    title={t('review.sections.billingShipping')}
+                                    icon={MapPin}
+                                >
+                                    <div className="po-review-grouped-fields">
+                                        <div className="po-review-field-groups">
+                                            <ReviewFields
+                                                groupLabel={t('review.sections.billing')}
+                                                definitions={addressFields.filter((field) =>
+                                                    field.path.startsWith('billTo.'),
+                                                )}
+                                                draft={draft}
+                                                isReadOnly={isReadOnly}
+                                                displayValue={!editable}
+                                                onChange={change}
+                                                errors={fieldErrors}
+                                            />
+                                            <ReviewFields
+                                                groupLabel={t('review.sections.shipping')}
+                                                definitions={addressFields.filter((field) =>
+                                                    field.path.startsWith('shipTo.'),
+                                                )}
+                                                draft={draft}
+                                                isReadOnly={isReadOnly}
+                                                displayValue={!editable}
+                                                onChange={change}
+                                                errors={fieldErrors}
+                                            />
+                                        </div>
+                                    </div>
+                                </ReviewSection>
+                                <ReviewSection
+                                    collapsed={sectionDisclosure.collapsed.has('items')}
+                                    onToggle={() => toggleSection('items')}
+                                    title={t('review.sections.itemsTotals')}
+                                    icon={ReceiptText}
+                                >
+                                    <RequestItemsEditor
+                                        items={draft.items}
+                                        isReadOnly={isReadOnly}
+                                        displayValue={!editable}
+                                        onChange={changeItems}
+                                        errors={fieldErrors}
+                                        warningTarget={warningTarget}
                                     />
-                                    <SectionCard.Body>
+                                    <div className="po-review-totals" data-review-path="totals" tabIndex={-1}>
                                         <ReviewFields
-                                            definitions={supplierFields}
-                                            draft={draft}
-                                            isReadOnly={isReadOnly}
-                                            onChange={change}
-                                            warningFor={warningFor}
-                                            errors={validationErrors}
-                                        />
-                                    </SectionCard.Body>
-                                </SectionCard>
-                                <SectionCard>
-                                    <SectionCard.Header
-                                        title={t('review.sections.addresses')}
-                                        icon={MapPin}
-                                        tone="neutral"
-                                    />
-                                    <SectionCard.Body>
-                                        <ReviewFields
-                                            definitions={addressFields}
-                                            draft={draft}
-                                            isReadOnly={isReadOnly}
-                                            onChange={change}
-                                            warningFor={warningFor}
-                                            errors={validationErrors}
-                                        />
-                                    </SectionCard.Body>
-                                </SectionCard>
-                                <SectionCard>
-                                    <SectionCard.Header
-                                        title={t('review.sections.items')}
-                                        icon={ReceiptText}
-                                        tone="accent"
-                                    />
-                                    <SectionCard.Body>
-                                        <RequestItemsEditor
-                                            items={draft.items}
-                                            currency={draft.currency}
-                                            isReadOnly={isReadOnly}
-                                            onChange={changeItems}
-                                            warningFor={warningFor}
-                                            errors={validationErrors}
-                                        />
-                                    </SectionCard.Body>
-                                </SectionCard>
-                                <SectionCard>
-                                    <SectionCard.Header
-                                        title={t('review.sections.amounts')}
-                                        icon={ReceiptText}
-                                        tone="success"
-                                    />
-                                    <SectionCard.Body>
-                                        <ReviewFields
+                                            totals
                                             definitions={totalFields}
                                             draft={draft}
                                             isReadOnly={isReadOnly}
+                                            displayValue={!editable}
                                             onChange={change}
-                                            warningFor={warningFor}
-                                            errors={validationErrors}
+                                            errors={fieldErrors}
                                         />
-                                    </SectionCard.Body>
-                                </SectionCard>
-                                <SectionCard>
-                                    <SectionCard.Header
-                                        title={t('review.sections.terms')}
-                                        icon={CalendarClock}
-                                        tone="neutral"
+                                    </div>
+                                </ReviewSection>
+                                <ReviewSection
+                                    collapsed={sectionDisclosure.collapsed.has('terms')}
+                                    onToggle={() => toggleSection('terms')}
+                                    title={t('review.sections.deliveryTerms')}
+                                    icon={CalendarClock}
+                                >
+                                    <ReviewFields
+                                        definitions={termsFields}
+                                        draft={draft}
+                                        isReadOnly={isReadOnly}
+                                        displayValue={!editable}
+                                        onChange={change}
+                                        errors={fieldErrors}
                                     />
-                                    <SectionCard.Body>
-                                        <ReviewFields
-                                            definitions={termsFields}
-                                            draft={draft}
-                                            isReadOnly={isReadOnly}
-                                            onChange={change}
-                                            warningFor={warningFor}
-                                            errors={validationErrors}
-                                        />
-                                    </SectionCard.Body>
-                                </SectionCard>
+                                </ReviewSection>
                             </div>
-                            <div className="po-review-editor-footer">
-                                <div className="po-review-save-feedback" role="status" aria-live="polite">
-                                    {!editable ? (
-                                        t('review.decision.readOnly')
-                                    ) : saving.isError ? (
-                                        getSafeErrorMessage(saving.error) || t('review.save.failed')
-                                    ) : saveMessage ? (
-                                        <span className="po-review-save-success">
-                                            <CheckCircle2 size={15} aria-hidden="true" />
-                                            {saveMessage}
-                                        </span>
-                                    ) : isDirty ? (
-                                        t('review.save.unsaved')
-                                    ) : (
-                                        t('review.save.current')
+                            {editable && (
+                                <div className="po-review-editor-footer">
+                                    {(accepting.isError || saving.isError) && (
+                                        <div className="po-review-save-feedback" role="alert">
+                                            <p className="po-review-decision-error">
+                                                <CircleAlert size={16} aria-hidden="true" />
+                                                {accepting.isError
+                                                    ? getSafeErrorMessage(accepting.error) ||
+                                                      t(
+                                                          acceptPhase === 'saving'
+                                                              ? 'review.decision.accept.saveFailed'
+                                                              : 'review.decision.accept.failed',
+                                                      )
+                                                    : getSafeErrorMessage(saving.error) || t('review.save.failed')}
+                                            </p>
+                                        </div>
                                     )}
-                                    {Object.keys(validationErrors).length > 0 && (
-                                        <span className="po-review-save-error" role="alert">
-                                            {t('review.save.validationFailed')}
-                                        </span>
+                                    {editable && (
+                                        <div className="po-review-decision-actions">
+                                            <Button
+                                                size="sm"
+                                                variant="danger-soft"
+                                                isDisabled={saving.isPending || deciding}
+                                                onPress={openRejection}
+                                            >
+                                                <XCircle size={16} aria-hidden="true" />
+                                                {t('review.decision.reject.action')}
+                                            </Button>
+                                            <div className="po-review-save-accept-actions">
+                                                {isDirty && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="secondary"
+                                                        isDisabled={!isDirty || saving.isPending || deciding}
+                                                        onPress={save}
+                                                    >
+                                                        {saving.isPending && !accepting.isPending ? (
+                                                            <Spinner size="sm" />
+                                                        ) : (
+                                                            <Save size={16} aria-hidden="true" />
+                                                        )}
+                                                        {saving.isPending && !accepting.isPending
+                                                            ? t('review.save.saving')
+                                                            : t('review.save.action')}
+                                                    </Button>
+                                                )}
+                                                <Button
+                                                    size="sm"
+                                                    variant="primary"
+                                                    isDisabled={saving.isPending || deciding}
+                                                    isPending={accepting.isPending}
+                                                    onPress={accept}
+                                                >
+                                                    {accepting.isPending ? (
+                                                        <Spinner size="sm" />
+                                                    ) : (
+                                                        <CheckCircle2 size={16} aria-hidden="true" />
+                                                    )}
+                                                    {t(
+                                                        accepting.isPending
+                                                            ? acceptPhase === 'saving'
+                                                                ? 'review.decision.accept.saving'
+                                                                : 'review.decision.accept.accepting'
+                                                            : 'review.decision.accept.action',
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
-                                {editable && (
-                                    <div className="po-review-decision-actions">
-                                        <Button
-                                            variant="danger"
-                                            isDisabled={saving.isPending || deciding}
-                                            onPress={openRejection}
-                                        >
-                                            <XCircle size={16} aria-hidden="true" />
-                                            {t('review.decision.reject.action')}
-                                        </Button>
-                                        <Button
-                                            variant="secondary"
-                                            isDisabled={!isDirty || saving.isPending || deciding}
-                                            onPress={save}
-                                        >
-                                            {saving.isPending && !accepting.isPending ? (
-                                                <Spinner size="sm" />
-                                            ) : (
-                                                <Save size={16} aria-hidden="true" />
-                                            )}
-                                            {saving.isPending && !accepting.isPending
-                                                ? t('review.save.saving')
-                                                : t('review.save.action')}
-                                        </Button>
-                                        <Button
-                                            variant="primary"
-                                            isDisabled={saving.isPending || deciding}
-                                            onPress={openAcceptance}
-                                        >
-                                            <CheckCircle2 size={16} aria-hidden="true" />
-                                            {t('review.decision.accept.action')}
-                                        </Button>
-                                    </div>
-                                )}
-                            </div>
+                            )}
                         </section>
-                    </div>
+                    </ResizableReviewWorkspace>
                 )
             )}
+            <Toast.Provider queue={saveToasts} placement="bottom end" />
             <DiscardChangesDialog blocker={blocker} isSaving={saving.isPending || deciding} />
-            <AcceptRequestDialog
-                isOpen={acceptOpen}
-                isPending={accepting.isPending}
-                hasUnsavedChanges={isDirty}
-                phase={acceptPhase}
-                error={
-                    accepting.isError
-                        ? getSafeErrorMessage(accepting.error) ||
-                          t(
-                              acceptPhase === 'saving'
-                                  ? 'review.decision.accept.saveFailed'
-                                  : 'review.decision.accept.failed',
-                          )
-                        : null
-                }
-                onClose={() => {
-                    if (!accepting.isPending) {
-                        setAcceptOpen(false);
-                        setAcceptPhase(null);
-                        accepting.reset();
-                    }
-                }}
-                onConfirm={confirmAcceptance}
-            />
             <RejectRequestDialog
                 isOpen={rejectOpen}
                 isPending={rejecting.isPending}

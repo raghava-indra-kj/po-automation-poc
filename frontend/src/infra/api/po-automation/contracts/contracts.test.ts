@@ -46,6 +46,16 @@ function validPo() {
 }
 
 describe('PO Automation server contracts', () => {
+    it('requires INR responses and does not allow currency in review changes', () => {
+        expect(extractedPOSchema.parse(validPo()).currency).toBe('INR');
+        for (const currency of ['USD', 'inr', null]) {
+            expect(extractedPOSchema.safeParse({ ...validPo(), currency }).success).toBe(false);
+        }
+        for (const currency of ['INR', 'USD', null]) {
+            expect(reviewPatchSchema.safeParse({ currency }).success).toBe(false);
+        }
+        expect(reviewPatchSchema.safeParse({ notes: 'Reviewed' }).success).toBe(true);
+    });
     it('validates order list delivery and optional terms while supporting older list responses', () => {
         const summary = {
             id: 1,
@@ -100,12 +110,13 @@ describe('PO Automation server contracts', () => {
             items: [
                 {
                     id: 2,
+                    reference: 'REQ-7K9M2X8P4Q6D',
                     poNumber: null,
                     poDate: null,
                     buyerName: null,
                     supplierName: null,
                     grandTotal: null,
-                    currency: null,
+                    currency: 'INR',
                     status: 'PROCESSING',
                     source: 'GMAIL',
                     documentId: 5,
@@ -137,6 +148,7 @@ describe('PO Automation server contracts', () => {
             lastErrorCode: null,
             lastErrorMessage: null,
             requestId: 2,
+            requestReference: 'REQ-7K9M2X8P4Q6D',
             receivedAt: timestamp,
             extractionJobId: 10,
             extractionStatus: 'PENDING',
@@ -154,6 +166,7 @@ describe('PO Automation server contracts', () => {
     it('requires complete Request details and the backend extraction warning shape', () => {
         const details = requestDetailsSchema.parse({
             id: 2,
+            reference: 'REQ-7K9M2X8P4Q6D',
             status: 'PENDING_REVIEW',
             document: {
                 id: 5,

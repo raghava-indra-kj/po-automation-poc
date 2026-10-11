@@ -55,10 +55,9 @@ def upload(client: TestClient, filename: str, data: bytes, mime_type: str = "app
     ("filename", "contents", "mime"),
     [
         ("po.PDF", pdf_bytes(), "application/pdf"),
-        ("po.docx", docx_bytes(), "application/octet-stream"),
-        ("po.xlsx", xlsx_bytes(), "application/octet-stream"),
+        ("po.pdf", pdf_bytes(), "application/octet-stream"),
     ],
-    ids=["pdf", "docx", "xlsx"],
+    ids=["pdf", "pdf-generic-mime"],
 )
 def test_upload_stores_source_and_queues_identification_atomically(
     backend,
@@ -117,9 +116,9 @@ def test_same_manual_upload_twice_is_stored_as_two_independent_documents(backend
     [
         ("unsupported.txt", b"not a PO", 415, "documents.unsupported_type"),
         ("fake.pdf", b"not actually a PDF", 422, "documents.invalid_file"),
-        ("fake.docx", b"NOT A ZIP", 422, "documents.invalid_file"),
-        ("fake.xlsx", docx_bytes(), 422, "documents.invalid_file"),
-        ("fake.docx", xlsx_bytes(), 422, "documents.invalid_file"),
+        ("fake.docx", b"NOT A ZIP", 415, "documents.unsupported_type"),
+        ("real.docx", docx_bytes(), 415, "documents.unsupported_type"),
+        ("real.xlsx", xlsx_bytes(), 415, "documents.unsupported_type"),
         ("empty.pdf", b"", 422, "documents.empty_file"),
         ("corrupt.pdf", b"%PDF-1.6\ngarbage", 422, "documents.invalid_file"),
     ],
@@ -214,8 +213,8 @@ def test_docx_with_incorrect_inner_package_is_rejected(backend, tmp_path: Path) 
         archive.writestr("[Content_Types].xml", "whatever")
         archive.writestr("other.xml", "not a Word document")
     response = upload(backend[0], "bad.docx", test_zip.read_bytes())
-    assert response.status_code == 422
-    assert response.json()["code"] == "documents.invalid_file"
+    assert response.status_code == 415
+    assert response.json()["code"] == "documents.unsupported_type"
 
 
 def test_reader_error_can_be_persisted_as_independent_identification_failure(backend) -> None:

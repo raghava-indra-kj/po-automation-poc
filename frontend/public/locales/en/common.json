@@ -89,13 +89,14 @@
             "status": "Status",
             "allStatuses": "All statuses",
             "source": "Source",
-            "allSources": "All sources"
+            "allSources": "All sources",
+            "statusLabel": "Filter requests by status"
         },
         "table": {
             "label": "Purchase order requests",
             "identity": "Customer / Request",
             "source": "Source",
-            "received": "Received Date",
+            "received": "Created Date",
             "amount": "Amount",
             "status": "Status",
             "action": "Action",
@@ -119,13 +120,25 @@
         },
         "upload": {
             "trigger": "New Purchase Order",
-            "title": "Upload purchase order",
-            "description": "Add a PDF, Word, or Excel document. We will check whether it is a purchase order and extract its details automatically.",
-            "chooseFile": "Choose a document",
-            "dropHint": "or drag and drop one file here",
-            "allowedTypes": "PDF, DOCX, or XLSX · Up to {{maxSize}}",
+            "title": "Upload Purchase Order",
+            "chooseFile": "Choose a PDF",
+            "dropHint": "Drop your PDF here",
+            "or": "or",
+            "changeFile": "Change",
+            "removeFile": "Remove file",
+            "progress": "Extraction progress",
+            "steps": {
+                "identify": "Check document",
+                "extract": "Extract details",
+                "complete": "Complete",
+                "current": "In progress",
+                "pending": "Waiting",
+                "failed": "Failed",
+                "retry": "Retry scheduled"
+            },
+            "allowedTypes": "PDF only · Up to {{maxSize}}",
             "selectedFile": "Selected document",
-            "submit": "Upload document",
+            "submit": "Upload",
             "cancel": "Cancel",
             "close": "Close",
             "another": "Upload another",
@@ -134,9 +147,8 @@
             "identifying": "Identifying purchase order…",
             "extracting": "Extracting purchase order details…",
             "waitingRetry": "Processing will retry automatically…",
-            "backgroundHint": "Processing happens automatically. You can close this window; identified requests will appear in the list.",
-            "readyTitle": "Purchase order ready for review",
-            "readyDescription": "The document was identified as a PO and its extracted details are ready to review.",
+            "backgroundHint": "Processing continues if you close this window.",
+            "readyTitle": "Ready for review",
             "notPoTitle": "Not a purchase order",
             "notPoDescription": "This document was not identified as a purchase order. It will not appear in Requests.",
             "failedTitle": "Document processing failed",
@@ -150,24 +162,35 @@
                 "multiple": "Upload one document at a time.",
                 "empty": "The selected file is empty. Choose a valid document.",
                 "tooLarge": "This file exceeds the upload limit. Choose a smaller document.",
-                "unsupported": "Only PDF, DOCX, and XLSX documents are supported.",
-                "mismatch": "The file type does not match the filename. Choose a valid PDF, DOCX, or XLSX document.",
+                "unsupported": "Only PDF files are supported.",
+                "mismatch": "The file type does not match the filename. Choose a valid PDF file.",
                 "uploadFailed": "The document could not be uploaded. Check your connection and try again."
             },
-            "uploading": "Uploading document…"
+            "uploading": "Uploading…"
         }
     },
     "review": {
         "requestNumber": "Request #{{number}}",
+        "customerNotProvided": "Customer not provided",
         "loading": "Loading request details…",
-        "invalidRequest": "This Request ID is invalid.",
+        "invalidRequest": "This request link is invalid.",
         "rejectionReason": "Rejection reason",
         "editor": {
-            "title": "Extracted Purchase Order",
+            "title": "Purchase Order",
             "description": "Compare with the original document and correct any details before saving.",
-            "readOnly": "This Request is no longer editable."
+            "readOnly": "Read-only"
         },
         "document": {
+            "loading": "Loading PDF…",
+            "loadError": "The PDF could not be displayed. Try again or open it in a new tab.",
+            "retry": "Try Again",
+            "previousPage": "Previous Page",
+            "nextPage": "Next Page",
+            "pageCount": "Page {{page}} of {{total}}",
+            "zoomIn": "Zoom In",
+            "zoomOut": "Zoom Out",
+            "fitWidth": "Fit Width",
+            "unsupported": "Only PDF previews are supported.",
             "title": "Original Document",
             "untitled": "Unnamed document",
             "open": "Open PDF",
@@ -178,13 +201,20 @@
             "downloadDescription": "This {{format}} document is provided as a download by the backend. Open the original file in a compatible application to compare its contents."
         },
         "sections": {
-            "po": "PO Information",
+            "po": "Order Details",
             "buyer": "Customer",
             "supplier": "Supplier",
-            "addresses": "Billing & Shipping",
-            "items": "Order Items",
-            "amounts": "Totals",
-            "terms": "Delivery & Terms"
+            "parties": "Customer & Supplier",
+            "billingShipping": "Billing & Shipping",
+            "itemsTotals": "Items & Totals",
+            "deliveryTerms": "Delivery & Terms",
+            "billing": "Billing",
+            "shipping": "Shipping",
+            "delivery": "Delivery",
+            "expandAll": "Expand All",
+            "collapseAll": "Collapse All",
+            "errorCount": "{{count}} error",
+            "errorCount_other": "{{count}} errors"
         },
         "fields": {
             "poNumber": "PO Number",
@@ -193,44 +223,62 @@
             "name": "Name",
             "gstin": "GSTIN",
             "address": "Address",
-            "billToName": "Bill To Name",
-            "shipToName": "Ship To Name",
-            "billToAddress": "Bill To Address",
-            "shipToAddress": "Ship To Address",
+            "billToName": "Billing Name",
+            "shipToName": "Shipping Name",
+            "billToAddress": "Billing Address",
+            "shipToAddress": "Shipping Address",
             "subtotal": "Subtotal",
-            "discountAmount": "Discount",
+            "discountAmount": "Discount Amount",
             "taxRate": "Tax Rate (%)",
             "taxAmount": "Tax Amount",
             "grandTotal": "Grand Total",
             "requestedDeliveryDate": "Delivery Date",
             "deliveryInstructions": "Delivery Instructions",
             "paymentTerms": "Payment Terms",
-            "notes": "Notes"
+            "notes": "Notes",
+            "customerName": "Customer Name",
+            "customerAddress": "Customer Address",
+            "supplierName": "Supplier Name",
+            "supplierAddress": "Supplier Address"
         },
-        "warnings": { "count": "{{count}} warning", "count_other": "{{count}} warnings" },
+        "warnings": {
+            "count": "{{count}} warning",
+            "count_other": "{{count}} warnings",
+            "summary": "Review warnings",
+            "warning": "Warning",
+            "error": "Error",
+            "attention": "{{count}} field needs attention",
+            "attention_other": "{{count}} fields need attention",
+            "lineField": "Line {{number}} · {{field}}"
+        },
         "items": {
             "tableLabel": "Purchase order line items",
             "count": "{{count}} item",
             "count_other": "{{count}} items",
             "add": "Add Item",
-            "noItems": "No line items have been extracted.",
+            "noItems": "No line items were extracted.",
             "unnamed": "Unnamed item",
             "line": "Line {{number}}",
             "editLine": "Details for line {{number}}",
             "inspectLine": "Edit or inspect line {{number}}",
             "removeLine": "Remove line {{number}}",
             "actions": "Actions",
-            "product": "Product / Code",
+            "product": "Product",
             "productCode": "Product Code",
-            "description": "Description",
+            "description": "Product Description",
             "hsnCode": "HSN Code",
             "quantity": "Quantity",
-            "uom": "Unit",
+            "uom": "Unit of Measure",
             "packSize": "Pack Size",
             "unitPrice": "Unit Price",
             "taxRate": "Tax Rate (%)",
-            "lineAmount": "Line Amount",
-            "viewLine": "View line {{number}}"
+            "lineAmount": "Amount",
+            "viewLine": "View line {{number}}",
+            "expandLine": "Show details for line {{number}}",
+            "hideLine": "Hide details for line {{number}}",
+            "productGroup": "Product",
+            "quantityGroup": "Quantity & Packing",
+            "pricingGroup": "Pricing"
         },
         "save": {
             "action": "Save Changes",
@@ -250,11 +298,9 @@
         "decision": {
             "cancel": "Cancel",
             "accept": {
-                "action": "Accept PO",
-                "title": "Accept purchase order?",
-                "description": "Accepting creates a confirmed, read-only Purchase Order. Review the source document and all required fields before continuing.",
-                "saveFirst": "Unsaved corrections will be saved before acceptance. If saving fails, the Request will not be accepted.",
-                "confirm": "Confirm acceptance",
+                "action": "Accept",
+                "title": "Accept Purchase Order",
+                "confirm": "Accept",
                 "failed": "Unable to accept the Request. Please try again.",
                 "saveFailed": "Changes could not be saved. The Request was not accepted.",
                 "viewOrder": "View Purchase Order",
@@ -263,23 +309,75 @@
             },
             "reject": {
                 "action": "Reject",
-                "title": "Reject this Request?",
-                "description": "The Request will remain in history but will not become a Purchase Order. Explain why you are rejecting it.",
-                "discardEdits": "You have unsaved edits. Rejecting will discard those edits rather than saving them.",
+                "title": "Reject Purchase Order",
+                "discardEdits": "Unsaved changes will be discarded.",
                 "reason": "Reason for rejection",
-                "confirm": "Confirm rejection",
+                "placeholder": "Enter a reason",
+                "confirm": "Reject",
                 "failed": "Unable to reject the Request. Your reason has not been submitted.",
                 "rejecting": "Rejecting…"
             },
             "validation": {
                 "required": "This field is required before acceptance.",
                 "positive": "Enter a quantity greater than zero.",
-                "atLeastOne": "Add at least one valid line item.",
+                "atLeastOne": "Add at least one line item before accepting.",
                 "tooLong": "Keep the rejection reason within 1,000 characters.",
                 "checkLine": "Correct this line item before acceptance.",
                 "reasonRequired": "Enter a reason before rejecting the Request."
             },
             "readOnly": "This Request is read-only."
+        },
+        "layout": {
+            "resize": "Resize panels",
+            "resizeHint": "Drag to resize panels. Use arrow keys to adjust; double-click or press Home to reset.",
+            "ratio": "PDF width {{pdf}} percent"
+        },
+        "placeholders": {
+            "poNumber": "Enter PO number",
+            "customerName": "Enter customer name",
+            "customerGstin": "Enter customer GSTIN",
+            "customerAddress": "Enter customer address",
+            "supplierName": "Enter supplier name",
+            "supplierGstin": "Enter supplier GSTIN",
+            "supplierAddress": "Enter supplier address",
+            "billingName": "Enter billing recipient",
+            "billingAddress": "Enter billing address",
+            "shippingName": "Enter shipping recipient",
+            "shippingAddress": "Enter shipping address",
+            "subtotal": "e.g. 1000.00",
+            "discountAmount": "e.g. 50.00",
+            "taxRate": "e.g. 18",
+            "taxAmount": "e.g. 180.00",
+            "grandTotal": "e.g. 1130.00",
+            "deliveryInstructions": "Enter delivery instructions",
+            "paymentTerms": "e.g. Payment within 30 days",
+            "notes": "Enter additional order notes",
+            "description": "Enter product description",
+            "productCode": "Enter product code",
+            "hsnCode": "Enter HSN code",
+            "quantity": "e.g. 5",
+            "uom": "e.g. pcs, kg, litre",
+            "packSize": "e.g. 500 ml",
+            "unitPrice": "e.g. 250.00",
+            "lineAmount": "e.g. 1250.00"
+        },
+        "validation": {
+            "notProvided": "Not provided",
+            "notExtracted": "{{field}} was not extracted. Check the PDF.",
+            "addressLength": "Keep the address within 500 characters.",
+            "length": "Use {{count}} characters or fewer.",
+            "precision": "Use up to {{count}} decimal places.",
+            "number": "Enter a valid {{field}}.",
+            "numberTooLarge": "This number is too large.",
+            "date": "Select a valid {{field}}.",
+            "required": {
+                "poNumber": "Enter the PO number.",
+                "poDate": "Select a valid PO date.",
+                "customerName": "Enter the customer name.",
+                "supplierName": "Enter the supplier name.",
+                "description": "Enter the product description."
+            },
+            "totalsWarning": "Totals do not match. Check tax and discounts."
         }
     },
     "orders": {
@@ -330,6 +428,10 @@
             "confirmedOrder": "Confirmed purchase order",
             "acceptedOn": "Accepted {{date}}, {{time}}",
             "viewSourceRequest": "View Source Request",
+            "viewRequest": "View Request",
+            "closePreview": "Close PDF preview",
+            "loadingDocument": "Loading document…",
+            "documentError": "Unable to load document details.",
             "openOriginal": "Open Original File",
             "summaryAside": "Purchase order totals and acceptance information",
             "sections": {
@@ -344,6 +446,7 @@
             "billTo": "Bill To",
             "shipTo": "Ship To",
             "acceptedAt": "Accepted At",
+            "createdAt": "Created At",
             "sourceRequest": "Source Request",
             "items": {
                 "tableLabel": "Confirmed purchase order items",
@@ -372,15 +475,15 @@
         },
         "table": {
             "label": "Processing issues",
-            "source": "Source record",
+            "source": "Source Record",
             "stage": "Stage",
             "status": "Status",
             "attempts": "Attempts",
-            "updated": "Updated",
-            "error": "Latest error",
-            "action": "Actions",
+            "updated": "Updated Date",
+            "error": "Latest Error",
+            "action": "Action",
             "document": "Document #{{id}}",
-            "gmailMessage": "Gmail message #{{id}}",
+            "gmailMessage": "Mail #{{id}}",
             "jobId": "Job #{{id}}",
             "attemptCount": "{{count}} / {{max}}",
             "nextAttempt": "Next retry: {{time}}",
@@ -392,7 +495,7 @@
             "sourceUnavailable": "Source record unavailable"
         },
         "actions": {
-            "details": "Details",
+            "details": "View",
             "retry": "Retry",
             "retrying": "Scheduling…",
             "refresh": "Refresh",
@@ -405,7 +508,10 @@
             "label": "Processing issue pages",
             "previous": "Previous page",
             "next": "Next page",
-            "page": "Page {{number}}"
+            "page": "Page {{number}}",
+            "range_one": "{{first}}–{{last}} of {{total}} issue",
+            "range_other": "{{first}}–{{last}} of {{total}} issues",
+            "empty": "No issues"
         },
         "detail": {
             "title": "Job #{{id}}",
@@ -503,27 +609,14 @@
         }
     },
     "demo": {
+        "download": "Download Demo PDFs",
         "reset": {
-            "open": "Reset demo data",
-            "title": "Reset demo data",
-            "description": "Clear locally imported data to prepare for another demonstration.",
-            "scopeLabel": "Choose what to clear",
-            "scopes": {
-                "gmail": {
-                    "title": "Gmail data only",
-                    "description": "Delete Gmail-imported Requests, accepted Orders, documents and sync history. Manual uploads and their Orders remain."
-                },
-                "all": {
-                    "title": "All demo data",
-                    "description": "Delete all Requests, accepted Orders, documents, processing records and Gmail sync history, including manual uploads."
-                }
-            },
-            "irreversible": "This action cannot be undone. Gmail account authorization remains connected, and the original messages in Gmail will not be changed.",
-            "confirmLabel": "Type RESET to confirm",
-            "confirmPlaceholder": "RESET",
-            "localNote": "Available only when the backend is accessed locally. Reset is unavailable during an active upload, Gmail sync or processing job.",
+            "open": "Reset Demo Data",
+            "title": "Reset Demo Data",
+            "confirmation": "Are you sure you want to reset demo data?",
+            "description": "This will delete all demo data.",
             "cancel": "Cancel",
-            "confirmAction": "Reset selected data",
+            "confirmAction": "Reset",
             "resetting": "Resetting…",
             "done": "Done",
             "errors": {
@@ -533,20 +626,9 @@
                 "generic": "The reset could not be confirmed. Check the current data before trying again."
             },
             "result": {
-                "completed": "Reset completed",
-                "partial": "Database reset completed with file-cleanup warnings",
-                "gmailScope": "Gmail-imported records were cleared. Manually uploaded records were kept.",
-                "allScope": "All local demonstration business records were cleared.",
-                "purchaseOrders": "Accepted orders",
-                "requests": "Requests",
-                "documents": "Documents",
-                "gmailMessages": "Gmail messages",
-                "syncRuns": "Gmail sync runs",
-                "processingJobs": "Processing jobs",
-                "attempts": "Processing attempts",
-                "filesDeleted": "Files deleted",
-                "cleanupFailures": "{{count}} local file(s) could not be deleted. Some source files may remain on disk.",
-                "gmailPreserved": "Gmail connection settings and original mailbox messages were left unchanged."
+                "completed": "Demo data reset.",
+                "partial": "Demo data reset with warnings.",
+                "cleanupFailures": "{{count}} local file(s) could not be deleted."
             }
         }
     },

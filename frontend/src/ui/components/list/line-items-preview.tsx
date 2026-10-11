@@ -60,10 +60,11 @@ export function LineItemsPreview({ id, kind }: { id: number; kind: 'orders' | 'r
                                     </span>
                                 </td>
                                 <td>
-                                    {formatOrderQuantity(item.quantity)} <span className="po-list-muted">{item.uom}</span>
+                                    {formatOrderQuantity(item.quantity)}{' '}
+                                    <span className="po-list-muted">{item.uom}</span>
                                 </td>
-                                <td>{formatOrderUnitPrice(item.unitPrice, po.currency)}</td>
-                                <td>{formatOrderAmount(item.lineAmount, po.currency)}</td>
+                                <td>{formatOrderUnitPrice(item.unitPrice)}</td>
+                                <td>{formatOrderAmount(item.lineAmount)}</td>
                             </tr>
                         ))}
                     </tbody>

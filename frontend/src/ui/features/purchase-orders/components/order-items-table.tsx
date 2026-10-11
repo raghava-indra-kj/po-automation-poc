@@ -6,10 +6,10 @@ import { EmptyState } from '@/ui/components/empty-state';
 import { formatOrderQuantity, formatOrderTaxRate, formatOrderUnitPrice } from '../order-detail-format';
 import { formatOrderAmount } from '../orders-format';
 
-type OrderItemsTableProps = { items: POItem[]; currency: string | null };
+type OrderItemsTableProps = { items: POItem[] };
 
 /** Read-only HeroUI v3 table. Product details include code, pack size and HSN without an oversized grid. */
-export function OrderItemsTable({ items, currency }: OrderItemsTableProps) {
+export function OrderItemsTable({ items }: OrderItemsTableProps) {
     const { t } = useTranslation(commonNamespace);
     return (
         <Table className="po-order-detail-items-table">
@@ -58,7 +58,7 @@ export function OrderItemsTable({ items, currency }: OrderItemsTableProps) {
                                 </Table.Cell>
                                 <Table.Cell>
                                     <span className="po-order-detail-number">
-                                        {formatOrderUnitPrice(item.unitPrice, currency)}
+                                        {formatOrderUnitPrice(item.unitPrice)}
                                     </span>
                                 </Table.Cell>
                                 <Table.Cell>
@@ -66,7 +66,7 @@ export function OrderItemsTable({ items, currency }: OrderItemsTableProps) {
                                 </Table.Cell>
                                 <Table.Cell>
                                     <strong className="po-order-detail-number">
-                                        {formatOrderAmount(item.lineAmount, currency)}
+                                        {formatOrderAmount(item.lineAmount)}
                                     </strong>
                                 </Table.Cell>
                             </Table.Row>

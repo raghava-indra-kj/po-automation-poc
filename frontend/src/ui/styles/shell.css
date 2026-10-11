@@ -2,7 +2,7 @@
 :root {
     --po-shell-topbar-height: 48px;
     --po-shell-rail-width: 80px;
-    --po-shell-secondary-height: 44px;
+    --po-shell-secondary-height: 48px;
     --po-shell-chrome-shadow: 0 2px 8px rgb(30 46 78 / 5%), 0 1px 2px rgb(30 46 78 / 2%);
     --po-shell-chrome-filter: drop-shadow(0 2px 8px rgb(30 46 78 / 5%)) drop-shadow(0 1px 2px rgb(30 46 78 / 2%));
     --po-shell-text: #fff;
@@ -20,8 +20,12 @@
     grid-template-rows: var(--po-shell-topbar-height) minmax(0, 1fr);
     background: var(--background);
 }
-.po-app-shell {
+.po-app-shell,
+.po-review-shell {
     grid-template-columns: var(--po-shell-rail-width) minmax(0, 1fr);
+}
+.po-review-shell {
+    min-width: 0;
 }
 /* One L-shaped surface casts one shadow, without a seam at the rail/appbar join. */
 .po-workspace-frame {
@@ -33,7 +37,8 @@
     pointer-events: none;
     filter: var(--po-shell-chrome-filter);
 }
-.po-app-shell:has(.po-list-page) .po-workspace-frame {
+.po-app-shell:has(.po-list-page) .po-workspace-frame,
+.po-review-shell .po-workspace-frame {
     display: block;
 }
 .po-workspace-frame::before {
@@ -50,19 +55,22 @@
         0 100%
     );
 }
-.po-app-shell:has(.po-list-page) .po-navigation-rail {
+.po-app-shell:has(.po-list-page) .po-navigation-rail,
+.po-review-shell .po-navigation-rail {
     border-right: 0;
     box-shadow: none;
 }
 /* Border follows the same inner corner as the continuous chrome shadow. */
-.po-app-shell:has(.po-list-page) .po-navigation-rail::after {
+.po-app-shell:has(.po-list-page) .po-navigation-rail::after,
+.po-review-shell .po-navigation-rail::after {
     content: '';
     position: absolute;
     inset: var(--po-shell-secondary-height) 0 0 auto;
     border-right: 1px solid var(--border);
     pointer-events: none;
 }
-.po-app-shell .po-list-appbar {
+.po-app-shell .po-list-appbar,
+.po-review-shell .po-review-page-top {
     background: transparent;
     border-bottom: 1px solid var(--border);
     box-shadow: none;
@@ -328,6 +336,7 @@
     grid-row: 2;
 }
 .po-review-main {
+    grid-column: 2;
     grid-row: 2;
 }
 .po-page-container {
@@ -417,6 +426,7 @@
 }
 
 .po-brand:focus-visible,
+.po-header-actions a:focus-visible,
 .po-header-actions button:focus-visible {
     outline: 2px solid white;
     outline-offset: 3px;

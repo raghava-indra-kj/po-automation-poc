@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';
@@ -7,10 +7,22 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrderDetails } from '@/infra/api/po-automation/contracts/orders';
 import { getOrder } from '@/infra/api/po-automation/orders';
+import { getRequest } from '@/infra/api/po-automation/requests';
+import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
 import translations from '../../../../public/locales/en/common.json';
 import PurchaseOrderDetailPage from './pages/purchase-order-detail-page';
 
 vi.mock('@/infra/api/po-automation/orders', () => ({ getOrder: vi.fn() }));
+vi.mock('@/infra/api/po-automation/requests', () => ({ getRequest: vi.fn() }));
+vi.mock('react-pdf', () => ({
+    pdfjs: { GlobalWorkerOptions: {} },
+    Document: ({ file, children }: { file: string; children: React.ReactNode }) => (
+        <div data-testid="pdf-document" data-url={file}>
+            {children}
+        </div>
+    ),
+    Page: () => <div>PDF page</div>,
+}));
 
 const testI18n = i18next.createInstance();
 beforeAll(async () => {
@@ -27,6 +39,7 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
     return {
         id: 35,
         sourceRequestId: 11,
+        sourceRequestReference: 'REQ-7K9M2X8P4Q6D',
         po: {
             poNumber: 'VRB-PO-1047',
             poDate: '2026-10-07',
@@ -97,7 +110,16 @@ function renderDetail(route = '/purchase-orders/35') {
     );
 }
 
-beforeEach(() => vi.mocked(getOrder).mockResolvedValue(fixture()));
+beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(getOrder).mockResolvedValue(fixture());
+    vi.mocked(getRequest).mockResolvedValue({
+        id: 11,
+        reference: 'REQ-7K9M2X8P4Q6D',
+        document: { originalFilename: 'Original purchase order.pdf', mimeType: 'application/pdf' },
+        po: { ...fixture().po, buyer: { ...fixture().po.buyer, name: 'Different draft buyer' } },
+    } as RequestDetails);
+});
 afterEach(() => vi.clearAllMocks());
 
 describe('accepted Purchase Order detail', () => {
@@ -113,15 +135,28 @@ describe('accepted Purchase Order detail', () => {
         expect(screen.getByText('Warehouse Two')).toBeInTheDocument();
         expect(screen.getByText('Hair Color Cream')).toBeInTheDocument();
         expect(screen.getByText('Hair Developer')).toBeInTheDocument();
-        expect(screen.getByText('HSN: 330590')).toBeInTheDocument();
-        expect(screen.getByText('Pack: 100 ml')).toBeInTheDocument();
-        expect(screen.getAllByText('18%').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText('25 pieces')).toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: 'Details for line 1' })).not.toBeInTheDocument();
         expect(screen.getByText('Net 30 days')).toBeInTheDocument();
         expect(screen.getByText('Deliver to loading bay')).toBeInTheDocument();
         expect(screen.getByText('Call before arrival')).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Totals' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Items & Totals' })).toBeInTheDocument();
         expect(screen.getAllByText(/8,901\.15/).length).toBeGreaterThan(0);
-        expect(screen.getByText('2 items')).toBeInTheDocument();
+        expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+            'Order Details',
+            'Customer & Supplier',
+            'Billing & Shipping',
+            'Items & Totals',
+            'Delivery & Terms',
+        ]);
+        const terms = within(screen.getByRole('region', { name: 'Delivery & Terms' }));
+        expect(terms.getByText('Delivery Date')).toBeInTheDocument();
+        expect(terms.getByText('Deliver to loading bay')).toBeInTheDocument();
+        expect(terms.getByText('Net 30 days')).toBeInTheDocument();
+        expect(terms.getByText('Call before arrival')).toBeInTheDocument();
+        expect(
+            within(screen.getByRole('region', { name: 'Billing & Shipping' })).queryByText('Delivery Date'),
+        ).not.toBeInTheDocument();
         expect(screen.getByText('Accepted')).toBeInTheDocument();
     });
 
@@ -129,14 +164,16 @@ describe('accepted Purchase Order detail', () => {
         const user = userEvent.setup();
         renderDetail();
         await screen.findByText('Chromatica Labs');
-        const original = screen.getByRole('link', { name: 'Open Original File' });
-        expect(original.getAttribute('href')).toMatch(/\/api\/v1\/requests\/11\/document$/);
+        const original = screen.getByRole('link', { name: 'Open PDF in a new tab' });
+        expect(original.getAttribute('href')).toMatch(/\/api\/v1\/requests\/REQ-7K9M2X8P4Q6D\/document$/);
         expect(original).toHaveAttribute('target', '_blank');
         expect(original).toHaveAttribute('rel', 'noopener noreferrer');
         expect(screen.queryByRole('button', { name: 'Download PO' })).not.toBeInTheDocument();
         expect(screen.queryByText('Order Timeline')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
-        await user.click(screen.getByRole('link', { name: 'View Source Request' }));
+        expect(screen.getByRole('link', { name: 'View Request' })).toHaveAttribute('href', '/requests/REQ-7K9M2X8P4Q6D');
+        expect(screen.queryByText('Request #11')).not.toBeInTheDocument();
+        await user.click(screen.getByRole('link', { name: 'View Request' }));
         expect(screen.getByText('Source Request reached')).toBeInTheDocument();
     });
 
@@ -146,7 +183,7 @@ describe('accepted Purchase Order detail', () => {
             fixture({
                 po: {
                     ...base.po,
-                    currency: null,
+                    currency: 'INR',
                     buyer: { ...base.po.buyer, gstin: null, address: null },
                     totals: { subtotal: null, discountAmount: null, taxRate: null, taxAmount: null, grandTotal: null },
                     requestedDeliveryDate: null,
@@ -156,12 +193,88 @@ describe('accepted Purchase Order detail', () => {
             }),
         );
         renderDetail();
-        const totals = await screen.findByRole('heading', { name: 'Totals' });
-        const card = totals.closest('.po-section-card');
+        const totals = await screen.findByRole('heading', { name: 'Items & Totals' });
+        const card = totals.closest('.po-review-section');
         expect(card).not.toBeNull();
-        expect(within(card as HTMLElement).getAllByText('—').length).toBeGreaterThanOrEqual(5);
+        expect(within(card as HTMLElement).getAllByText('Not provided').length).toBeGreaterThanOrEqual(5);
         expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
-        expect(screen.getByText('1 item')).toBeInTheDocument();
+        expect(screen.queryByText('Currency')).not.toBeInTheDocument();
+    });
+
+    it('loads PDF only after the separate filename is clicked and preserves disclosures and scroll on close', async () => {
+        const user = userEvent.setup();
+        const { container } = renderDetail();
+        const file = await screen.findByRole('button', { name: 'Original purchase order.pdf' });
+        expect(getRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D');
+        expect(screen.queryByText('Different draft buyer')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('pdf-document')).not.toBeInTheDocument();
+        const toolbar = container.querySelector('.po-review-editor-heading')!;
+        expect(within(toolbar as HTMLElement).queryByRole('button', { name: /\.pdf$/ })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Customer & Supplier' }));
+        const scroll = container.querySelector('.po-review-editor-scroll')!;
+        scroll.scrollTop = 123;
+        await user.click(file);
+        expect(await screen.findByTestId('pdf-document')).toHaveAttribute(
+            'data-url',
+            expect.stringMatching(/\/requests\/REQ-7K9M2X8P4Q6D\/document$/),
+        );
+        expect(container.querySelector('.po-review-workspace-card')).toHaveAttribute('data-document-side', 'end');
+        expect(
+            within(screen.getByRole('region', { name: 'Original Document' })).queryByRole('heading'),
+        ).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Close PDF preview' }));
+        expect(screen.queryByTestId('pdf-document')).not.toBeInTheDocument();
+        expect(container.querySelector('.po-review-editor-scroll')).toBe(scroll);
+        expect(scroll.scrollTop).toBe(123);
+        expect(screen.getByRole('button', { name: 'Customer & Supplier' })).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('expands line details in place and toggles all five sections with one control', async () => {
+        const user = userEvent.setup();
+        renderDetail();
+        await screen.findByText('Chromatica Labs');
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(within(details).getByText('330590')).toBeInTheDocument();
+        expect(within(details).getByText('100 ml')).toBeInTheDocument();
+        expect(within(details).getByText('₹245.1234')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+        expect(screen.getByRole('button', { name: 'Order Details' })).toHaveAttribute('aria-expanded', 'false');
+        await user.click(screen.getByRole('button', { name: 'Expand All' }));
+        expect(screen.getByRole('button', { name: 'Order Details' })).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+    });
+
+    it('opens the PDF at maximum width while allowing adjustments without changing Request review preferences', async () => {
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+        localStorage.setItem('po.review.pdfRatio', '0.6');
+        const user = userEvent.setup();
+        const first = renderDetail();
+        await user.click(await screen.findByRole('button', { name: 'Original purchase order.pdf' }));
+        const grip = await screen.findByRole('separator');
+        expect(grip).toHaveAttribute('aria-valuenow', grip.getAttribute('aria-valuemax'));
+        expect(first.container.querySelector('.po-review-workspace-card')).toHaveStyle('--review-pdf-width: 708px');
+        fireEvent.keyDown(grip, { key: 'ArrowRight' });
+        const saved = localStorage.getItem('po.order.pdfRatio');
+        expect(Number(saved)).toBeGreaterThan(0.4);
+        expect(localStorage.getItem('po.review.pdfRatio')).toBe('0.6');
+        first.unmount();
+        renderDetail();
+        expect(screen.queryByTestId('pdf-document')).not.toBeInTheDocument();
+        await user.click(await screen.findByRole('button', { name: 'Original purchase order.pdf' }));
+        const reopened = screen.getByRole('separator');
+        expect(reopened).toHaveAttribute('aria-valuenow', reopened.getAttribute('aria-valuemax'));
+        vi.restoreAllMocks();
+    });
+
+    it('keeps confirmed fields available when source metadata fails and supports retry', async () => {
+        vi.mocked(getRequest).mockRejectedValueOnce(new Error('offline'));
+        const user = userEvent.setup();
+        renderDetail();
+        expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load document details.');
+        expect(screen.getByText('Chromatica Labs')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Try Again' }));
+        expect(await screen.findByRole('button', { name: 'Original purchase order.pdf' })).toBeInTheDocument();
     });
 
     it.each(['/purchase-orders/not-a-number', '/purchase-orders/0', '/purchase-orders/-2'])(

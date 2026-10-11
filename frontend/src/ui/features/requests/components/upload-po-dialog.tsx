@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { Button, Modal, Spinner } from '@heroui/react';
-import { AlertTriangle, CheckCircle2, FileText, UploadCloud, XCircle } from 'lucide-react';
+import { Button, Modal, Spinner, Tooltip } from '@heroui/react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, X, XCircle } from 'lucide-react';
+import { FaFilePdf } from 'react-icons/fa6';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { formatBinaryFileSize } from '@/core/formatting/file-size';
+import { formatDecimalFileSize } from '@/core/formatting/file-size';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
@@ -14,14 +15,14 @@ import { useDocumentUploadStatus, useUploadDocument } from '../upload/use-docume
 import { NewPurchaseOrderButton } from './new-purchase-order-button';
 import '../upload/upload.css';
 
-const issueKey: Record<UploadValidationIssue, string> = {
+const issueKey = {
     missing: 'requests.upload.errors.missing',
     multiple: 'requests.upload.errors.multiple',
     empty: 'requests.upload.errors.empty',
     tooLarge: 'requests.upload.errors.tooLarge',
     unsupported: 'requests.upload.errors.unsupported',
     mismatch: 'requests.upload.errors.mismatch',
-};
+} as const satisfies Record<UploadValidationIssue, string>;
 
 /** File selection is native; dialog and action buttons use HeroUI v3 primitives. */
 export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
@@ -116,10 +117,9 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
         setIsOpen(nextOpen);
     }
 
-    function openRequest(requestId: number) {
-        if (requestId <= 0) return;
+    function openRequest(requestReference: string) {
         setIsOpen(false);
-        navigate(`/requests/${requestId}`);
+        navigate(`/requests/${requestReference}`);
     }
 
     const isTracking = documentId !== null;
@@ -141,61 +141,97 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
                 <Modal.Container size="md" placement="center" scroll="inside" className="po-upload-modal-container">
                     <Modal.Dialog aria-label={t('requests.upload.title')} className="po-upload-modal-dialog">
                         <Modal.Header className="po-upload-modal-header">
-                            <div className="po-upload-modal-heading">
-                                <Modal.Heading>{t('requests.upload.title')}</Modal.Heading>
-                                <p>{t('requests.upload.description')}</p>
-                            </div>
+                            <Modal.Heading className="po-upload-modal-heading">
+                                {t('requests.upload.title')}
+                            </Modal.Heading>
                             {!upload.isPending && <Modal.CloseTrigger />}
                         </Modal.Header>
                         <Modal.Body className="po-upload-modal-body">
                             {!isTracking ? (
                                 <div className="po-upload-selection">
-                                    <div
-                                        className={`po-upload-dropzone${dragOver ? ' is-dragging' : ''}`}
-                                        onDragEnter={(event) => {
-                                            event.preventDefault();
-                                            setDragOver(true);
-                                        }}
-                                        onDragOver={(event) => event.preventDefault()}
-                                        onDragLeave={(event) => {
-                                            event.preventDefault();
-                                            setDragOver(false);
-                                        }}
-                                        onDrop={handleDrop}
-                                    >
-                                        <input
-                                            ref={fileInputRef}
-                                            id={inputId}
-                                            type="file"
-                                            className="po-upload-file-input"
-                                            accept=".pdf,.docx,.xlsx"
-                                            aria-label={t('requests.upload.chooseFile')}
-                                            onChange={handleFileChange}
-                                            disabled={upload.isPending}
-                                        />
-                                        <label htmlFor={inputId} className="po-upload-file-label">
-                                            <span className="po-upload-file-icon">
-                                                <UploadCloud size={23} aria-hidden="true" />
-                                            </span>
-                                            <strong>{t('requests.upload.chooseFile')}</strong>
-                                            <span>{t('requests.upload.dropHint')}</span>
-                                        </label>
-                                    </div>
-                                    <p className="po-upload-file-hint">
-                                        {t('requests.upload.allowedTypes', {
-                                            maxSize: formatBinaryFileSize(MAX_PO_UPLOAD_BYTES),
-                                        })}
-                                    </p>
-                                    {file && (
+                                    <input
+                                        ref={fileInputRef}
+                                        id={inputId}
+                                        type="file"
+                                        className="po-upload-file-input"
+                                        accept=".pdf,application/pdf"
+                                        aria-label={t('requests.upload.chooseFile')}
+                                        onChange={handleFileChange}
+                                        disabled={upload.isPending}
+                                    />
+                                    {file ? (
                                         <div
                                             className="po-upload-selected-file"
                                             aria-label={t('requests.upload.selectedFile')}
                                         >
-                                            <FileText size={19} aria-hidden="true" />
-                                            <span className="po-upload-selected-name" title={file.name}>
-                                                {file.name}
+                                            <span className="po-upload-pdf-icon" aria-hidden="true">
+                                                <FaFilePdf size={24} />
                                             </span>
-                                            <small>{formatBinaryFileSize(file.size)}</small>
+                                            <div className="po-upload-file-details">
+                                                <span className="po-upload-selected-name" title={file.name}>
+                                                    {file.name}
+                                                </span>
+                                                <small>{formatDecimalFileSize(file.size)}</small>
+                                            </div>
+                                            <Button
+                                                size="sm"
+                                                variant="tertiary"
+                                                onPress={() => fileInputRef.current?.click()}
+                                                isDisabled={upload.isPending}
+                                            >
+                                                {t('requests.upload.changeFile')}
+                                            </Button>
+                                            <Tooltip delay={250}>
+                                                <Button
+                                                    size="sm"
+                                                    variant="tertiary"
+                                                    isIconOnly
+                                                    aria-label={t('requests.upload.removeFile')}
+                                                    isDisabled={upload.isPending}
+                                                    onPress={() => {
+                                                        setFile(null);
+                                                        setIssue(null);
+                                                        upload.reset();
+                                                    }}
+                                                >
+                                                    <X size={16} aria-hidden="true" />
+                                                </Button>
+                                                <Tooltip.Content>{t('requests.upload.removeFile')}</Tooltip.Content>
+                                            </Tooltip>
+                                        </div>
+                                    ) : (
+                                        <div
+                                            className={`po-upload-dropzone${dragOver ? ' is-dragging' : ''}`}
+                                            onDragEnter={(event) => {
+                                                event.preventDefault();
+                                                setDragOver(true);
+                                            }}
+                                            onDragOver={(event) => event.preventDefault()}
+                                            onDragLeave={(event) => {
+                                                event.preventDefault();
+                                                setDragOver(false);
+                                            }}
+                                            onDrop={handleDrop}
+                                        >
+                                            <label htmlFor={inputId} className="po-upload-file-label">
+                                                <span className="po-upload-pdf-icon" aria-hidden="true">
+                                                    <FaFilePdf size={28} />
+                                                </span>
+                                                <strong>{t('requests.upload.dropHint')}</strong>
+                                                <span>
+                                                    {t('requests.upload.or')}{' '}
+                                                    <span className="po-upload-browse">
+                                                        {t('requests.upload.chooseFile')}
+                                                    </span>
+                                                </span>
+                                                <small className="po-upload-file-hint">
+                                                    {t('requests.upload.allowedTypes', {
+                                                        maxSize: formatDecimalFileSize(MAX_PO_UPLOAD_BYTES, {
+                                                            maximumFractionDigits: 2,
+                                                        }),
+                                                    })}
+                                                </small>
+                                            </label>
                                         </div>
                                     )}
                                     {issue && (
@@ -222,16 +258,20 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
                             )}
                         </Modal.Body>
                         <Modal.Footer className="po-upload-modal-footer">
-                            <Button
-                                variant="secondary"
-                                onPress={() => handleOpenChange(false)}
-                                isDisabled={upload.isPending}
-                            >
-                                {isTracking ? t('requests.upload.close') : t('requests.upload.cancel')}
-                            </Button>
+                            {outcome?.kind !== 'ready' && (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onPress={() => handleOpenChange(false)}
+                                    isDisabled={upload.isPending}
+                                >
+                                    {isTracking ? t('requests.upload.close') : t('requests.upload.cancel')}
+                                </Button>
+                            )}
                             {!isTracking ? (
                                 <Button
                                     variant="primary"
+                                    size="sm"
                                     onPress={submit}
                                     isDisabled={!file || upload.isPending}
                                     isPending={upload.isPending}
@@ -241,13 +281,18 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
                             ) : (
                                 <>
                                     {(isTerminal || tracking.isError) && (
-                                        <Button variant="secondary" onPress={resetForAnotherUpload}>
+                                        <Button size="sm" variant="secondary" onPress={resetForAnotherUpload}>
                                             {t('requests.upload.another')}
                                         </Button>
                                     )}
                                     {outcome?.kind === 'ready' && (
-                                        <Button variant="primary" onPress={() => openRequest(outcome.requestId)}>
+                                        <Button
+                                            size="sm"
+                                            variant="primary"
+                                            onPress={() => openRequest(outcome.requestReference)}
+                                        >
                                             {t('requests.upload.reviewRequest')}
+                                            <ArrowRight size={15} aria-hidden="true" />
                                         </Button>
                                     )}
                                 </>
@@ -272,65 +317,122 @@ type UploadTrackingProps = {
 function UploadTracking({ statusFilename, outcome, isLoading, isError, safeError, onRetry }: UploadTrackingProps) {
     const { t } = useTranslation(commonNamespace);
     const isProcessing = outcome?.kind === 'identifying' || outcome?.kind === 'extracting';
-    const phaseLabel =
-        outcome?.kind === 'identifying'
-            ? t(outcome.retryWaiting ? 'requests.upload.waitingRetry' : 'requests.upload.identifying')
-            : t(
-                  outcome?.kind === 'extracting' && outcome.retryWaiting
-                      ? 'requests.upload.waitingRetry'
-                      : 'requests.upload.extracting',
-              );
 
     return (
         <div className="po-upload-tracking" aria-live="polite" aria-atomic="true">
             {statusFilename && (
                 <div className="po-upload-tracking-file">
-                    <FileText size={16} aria-hidden="true" /> {statusFilename}
+                    <span className="po-upload-pdf-icon" aria-hidden="true">
+                        <FaFilePdf size={22} />
+                    </span>
+                    <span className="po-upload-selected-name" title={statusFilename}>
+                        {statusFilename}
+                    </span>
                 </div>
+            )}
+            {!isError && outcome && (isProcessing || outcome.kind === 'failed') && (
+                <ExtractionSteps outcome={outcome} />
             )}
             {isError ? (
                 <div className="po-upload-outcome po-upload-outcome--error" role="alert">
                     <AlertTriangle size={23} aria-hidden="true" />
-                    <h3>{t('requests.upload.statusUnavailableTitle')}</h3>
-                    <p>{safeError || t('requests.upload.statusUnavailableDescription')}</p>
-                    <Button size="sm" variant="secondary" onPress={onRetry}>
-                        {t('feedback.retry')}
-                    </Button>
+                    <div>
+                        <h3>{t('requests.upload.statusUnavailableTitle')}</h3>
+                        <p>{safeError || t('requests.upload.statusUnavailableDescription')}</p>
+                        <Button size="sm" variant="secondary" onPress={onRetry}>
+                            {t('feedback.retry')}
+                        </Button>
+                    </div>
                 </div>
-            ) : isLoading || !outcome || isProcessing ? (
+            ) : isLoading || !outcome ? (
                 <div className="po-upload-outcome" role="status">
-                    <Spinner size="lg" aria-label={t('requests.upload.processing')} />
-                    <h3>{!outcome ? t('requests.upload.processing') : phaseLabel}</h3>
-                    <p>{t('requests.upload.backgroundHint')}</p>
+                    <Spinner size="sm" aria-label={t('requests.upload.processing')} />
+                    <div>
+                        <h3>{t('requests.upload.processing')}</h3>
+                    </div>
                 </div>
+            ) : isProcessing ? (
+                <p className="po-upload-background-hint">{t('requests.upload.backgroundHint')}</p>
             ) : outcome.kind === 'notPO' ? (
                 <div className="po-upload-outcome po-upload-outcome--neutral" role="status">
                     <XCircle size={26} aria-hidden="true" />
-                    <h3>{t('requests.upload.notPoTitle')}</h3>
-                    <p>{t('requests.upload.notPoDescription')}</p>
+                    <div>
+                        <h3>{t('requests.upload.notPoTitle')}</h3>
+                        <p>{t('requests.upload.notPoDescription')}</p>
+                    </div>
                 </div>
             ) : outcome.kind === 'ready' ? (
                 <div className="po-upload-outcome po-upload-outcome--success" role="status">
                     <CheckCircle2 size={26} aria-hidden="true" />
-                    <h3>{t('requests.upload.readyTitle')}</h3>
-                    <p>{t('requests.upload.readyDescription')}</p>
+                    <div>
+                        <h3>{t('requests.upload.readyTitle')}</h3>
+                    </div>
                 </div>
             ) : (
                 <div className="po-upload-outcome po-upload-outcome--error" role="alert">
                     <AlertTriangle size={26} aria-hidden="true" />
-                    <h3>
-                        {t(outcome.kind === 'failed' ? 'requests.upload.failedTitle' : 'requests.upload.invalidTitle')}
-                    </h3>
-                    <p>
-                        {outcome.kind === 'failed'
-                            ? outcome.errorMessage || t('requests.upload.failedDescription')
-                            : t('requests.upload.invalidDescription')}
-                    </p>
-                    {outcome.kind === 'failed' && outcome.errorCode && (
-                        <code className="po-upload-error-code">{outcome.errorCode}</code>
-                    )}
+                    <div>
+                        <h3>
+                            {t(
+                                outcome.kind === 'failed'
+                                    ? 'requests.upload.failedTitle'
+                                    : 'requests.upload.invalidTitle',
+                            )}
+                        </h3>
+                        <p>
+                            {outcome.kind === 'failed'
+                                ? outcome.errorMessage || t('requests.upload.failedDescription')
+                                : t('requests.upload.invalidDescription')}
+                        </p>
+                        {outcome.kind === 'failed' && outcome.errorCode && (
+                            <code className="po-upload-error-code">{outcome.errorCode}</code>
+                        )}
+                    </div>
                 </div>
             )}
         </div>
+    );
+}
+
+/** Stage indicators come from the server's outcome, never an estimated percentage or timer. */
+function ExtractionSteps({ outcome }: { outcome: DocumentUploadOutcome }) {
+    const { t } = useTranslation(commonNamespace);
+    const stages = ['identify', 'extract'] as const;
+    return (
+        <ol className="po-upload-steps" aria-label={t('requests.upload.progress')}>
+            {stages.map((stage, index) => {
+                const isFailed = outcome.kind === 'failed' && outcome.stage === stage;
+                const isCurrent =
+                    (stage === 'identify' && outcome.kind === 'identifying') ||
+                    (stage === 'extract' && outcome.kind === 'extracting');
+                const isComplete =
+                    outcome.kind === 'ready' ||
+                    (stage === 'identify' &&
+                        (outcome.kind === 'extracting' || (outcome.kind === 'failed' && outcome.stage === 'extract')));
+                const state = isFailed ? 'failed' : isComplete ? 'complete' : isCurrent ? 'current' : 'pending';
+                const retryWaiting = isCurrent && 'retryWaiting' in outcome && outcome.retryWaiting;
+                return (
+                    <li key={stage} data-state={state} aria-current={isCurrent ? 'step' : undefined}>
+                        <span className="po-upload-step-icon" aria-hidden="true">
+                            {isComplete ? (
+                                <CheckCircle2 size={17} />
+                            ) : isFailed ? (
+                                <AlertTriangle size={17} />
+                            ) : retryWaiting ? (
+                                <Clock3 size={17} />
+                            ) : isCurrent ? (
+                                <Spinner size="sm" />
+                            ) : (
+                                index + 1
+                            )}
+                        </span>
+                        {t(`requests.upload.steps.${stage}`)}
+                        <span className="po-upload-step-status">
+                            {t(`requests.upload.steps.${retryWaiting ? 'retry' : state}`)}
+                        </span>
+                    </li>
+                );
+            })}
+        </ol>
     );
 }

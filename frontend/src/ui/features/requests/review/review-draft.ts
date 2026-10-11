@@ -33,7 +33,6 @@ export function buildReviewPatch(saved: ExtractedPO, draft: ExtractedPO): Review
     for (const key of [
         'poNumber',
         'poDate',
-        'currency',
         'requestedDeliveryDate',
         'deliveryInstructions',
         'paymentTerms',
@@ -69,11 +68,20 @@ export function validateReviewPatch(
         for (const issue of error.issues) {
             const path = issue.path
                 .map((segment, index) =>
-                    typeof segment === 'number' ? `[${segment}]` : `${index === 0 ? '' : '.'}${segment}`,
+                    typeof segment === 'number' ? `[${segment}]` : `${index === 0 ? '' : '.'}${String(segment)}`,
                 )
                 .join('')
                 .replace(/\]\.([^.]+)/g, '].$1');
-            if (!(path in errors)) errors[path] = issue.message;
+            if (!(path in errors)) {
+                errors[path] =
+                    issue.code === 'too_big'
+                        ? `too_long:${String(issue.maximum)}`
+                        : issue.code === 'custom'
+                          ? issue.message
+                          : path === 'poDate' || path === 'requestedDeliveryDate'
+                            ? 'invalid_date'
+                            : 'invalid_number';
+            }
         }
         return { success: false, errors };
     }

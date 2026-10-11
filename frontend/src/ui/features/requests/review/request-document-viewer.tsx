@@ -1,83 +1,235 @@
-import { Button } from '@heroui/react';
-import { Download, FileSpreadsheet, FileText, FileType2, Maximize2 } from 'lucide-react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Spinner, Tooltip } from '@heroui/react';
+import { ChevronLeft, ChevronRight, ExternalLink, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { FaFilePdf } from 'react-icons/fa6';
+import { Document, Page, pdfjs } from 'react-pdf';
 import { useTranslation } from 'react-i18next';
 import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
 import { originalRequestDocumentUrl } from '@/infra/api/po-automation/documents';
 import { commonNamespace } from '@/infra/i18n/namespaces';
-import { SourceBadge } from '@/ui/components/source-badge';
+import 'react-pdf/dist/Page/AnnotationLayer.css';
+import 'react-pdf/dist/Page/TextLayer.css';
 
-/** The backend streams PDFs inline; Word/Excel are attachment downloads, not browser previews. */
-export function RequestDocumentViewer({ request }: { request: RequestDetails }) {
+pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+const pdfOptions = {
+    cMapUrl: `${import.meta.env.BASE_URL}pdfjs/cmaps/`,
+    standardFontDataUrl: `${import.meta.env.BASE_URL}pdfjs/standard_fonts/`,
+    wasmUrl: `${import.meta.env.BASE_URL}pdfjs/wasm/`,
+};
+
+export function RequestDocumentViewer({
+    request,
+    showFilename = true,
+    onClose,
+}: {
+    request: RequestDetails;
+    showFilename?: boolean;
+    onClose?: () => void;
+}) {
+    return <PDFDocumentViewer key={request.id} request={request} showFilename={showFilename} onClose={onClose} />;
+}
+
+function PDFControl({
+    label,
+    children,
+    disabled,
+    onPress,
+    iconOnly = true,
+    autoFocus = false,
+}: {
+    label: string;
+    children: ReactNode;
+    disabled?: boolean;
+    onPress: () => void;
+    iconOnly?: boolean;
+    autoFocus?: boolean;
+}) {
+    return (
+        <Tooltip delay={250}>
+            <Button
+                isIconOnly={iconOnly}
+                className={iconOnly ? 'po-review-pdf-icon-control' : 'po-review-pdf-fit-control'}
+                size="sm"
+                variant="ghost"
+                aria-label={label}
+                isDisabled={disabled}
+                autoFocus={autoFocus}
+                onPress={onPress}
+            >
+                {children}
+            </Button>
+            <Tooltip.Content>{label}</Tooltip.Content>
+        </Tooltip>
+    );
+}
+
+function PDFDocumentViewer({
+    request,
+    showFilename,
+    onClose,
+}: {
+    request: RequestDetails;
+    showFilename: boolean;
+    onClose?: () => void;
+}) {
     const { t } = useTranslation(commonNamespace);
-    const mime = request.document.mimeType?.toLowerCase() ?? '';
     const filename = request.document.originalFilename || t('review.document.untitled');
-    const isPDF = mime === 'application/pdf';
-    const isExcel = filename.toLowerCase().endsWith('.xlsx');
-    const looksLikePDF = filename.toLowerCase().endsWith('.pdf');
-    const DocumentIcon = isExcel ? FileSpreadsheet : looksLikePDF || isPDF ? FileText : FileType2;
-    const documentUrl = originalRequestDocumentUrl(request.id);
+    const documentUrl = originalRequestDocumentUrl(request.reference);
+    const isPDF =
+        request.document.mimeType?.toLowerCase() === 'application/pdf' || filename.toLowerCase().endsWith('.pdf');
+    const viewport = useRef<HTMLDivElement>(null);
+    const [width, setWidth] = useState(480);
+    const [pages, setPages] = useState(0);
+    const [page, setPage] = useState(1);
+    const [zoom, setZoom] = useState(1);
+    const [attempt, setAttempt] = useState(0);
+    const onLoadSuccess = useCallback(({ numPages }: { numPages: number }) => {
+        setPages(numPages);
+        setPage(1);
+    }, []);
+    const onLoadError = useCallback(() => setPages(0), []);
+
+    useEffect(() => {
+        const element = viewport.current;
+        if (!element) return;
+        const resize = () => setWidth(Math.max(100, element.clientWidth - 32));
+        resize();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(resize);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
+
+    const loading = (
+        <div className="po-review-pdf-message" role="status">
+            <Spinner size="sm" />
+            {t('review.document.loading')}
+        </div>
+    );
+    const error = (
+        <div className="po-review-pdf-message" role="alert">
+            <p>{t('review.document.loadError')}</p>
+            <Button
+                variant="secondary"
+                size="sm"
+                onPress={() => {
+                    setPages(0);
+                    setAttempt((value) => value + 1);
+                }}
+            >
+                {t('review.document.retry')}
+            </Button>
+        </div>
+    );
 
     return (
-        <section className="po-review-document-panel" aria-label={t('review.document.title')}>
-            <div className="po-review-pane-heading">
-                <div className="po-review-pane-heading-info">
-                    <span className="po-review-pane-symbol">
-                        <DocumentIcon size={18} aria-hidden="true" />
-                    </span>
-                    <div className="po-review-pane-heading-copy">
-                        <h2>{t('review.document.title')}</h2>
-                        <p title={filename}>{filename}</p>
+        <section
+            className="po-review-document-panel"
+            aria-label={t('review.document.title')}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape' && onClose) {
+                    event.preventDefault();
+                    onClose();
+                }
+            }}
+        >
+            <header className="po-review-document-toolbar">
+                {showFilename && (
+                    <div className="po-review-pdf-file">
+                        <FaFilePdf size={18} aria-hidden="true" />
+                        <h2 title={filename}>{filename}</h2>
                     </div>
-                </div>
-                <SourceBadge source={request.document.source} />
-            </div>
-            <div className="po-review-document-toolbar">
-                <span className="po-review-document-format">
-                    {isPDF || looksLikePDF ? 'PDF' : isExcel ? 'XLSX' : 'DOCX'}
-                </span>
-                <div className="po-review-document-actions">
-                    {isPDF && (
-                        <a
-                            href={documentUrl}
-                            className="po-review-toolbar-link"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                )}
+                <div className="po-review-pdf-controls">
+                    <PDFControl
+                        label={t('review.document.previousPage')}
+                        disabled={page <= 1 || !pages}
+                        onPress={() => setPage((value) => value - 1)}
+                    >
+                        <ChevronLeft size={16} aria-hidden="true" />
+                    </PDFControl>
+                    <span className="po-review-pdf-page-count" aria-live="polite">
+                        {pages ? t('review.document.pageCount', { page, total: pages }) : 'PDF'}
+                    </span>
+                    <PDFControl
+                        label={t('review.document.nextPage')}
+                        disabled={!pages || page >= pages}
+                        onPress={() => setPage((value) => value + 1)}
+                    >
+                        <ChevronRight size={16} aria-hidden="true" />
+                    </PDFControl>
+                    <PDFControl
+                        label={t('review.document.zoomOut')}
+                        disabled={!pages || zoom <= 0.5}
+                        onPress={() => setZoom((value) => Math.max(0.5, value - 0.25))}
+                    >
+                        <ZoomOut size={16} aria-hidden="true" />
+                    </PDFControl>
+                    <PDFControl
+                        iconOnly={false}
+                        label={t('review.document.fitWidth')}
+                        disabled={!pages}
+                        onPress={() => setZoom(1)}
+                    >
+                        {Math.round(zoom * 100)}%
+                    </PDFControl>
+                    <PDFControl
+                        label={t('review.document.zoomIn')}
+                        disabled={!pages || zoom >= 2}
+                        onPress={() => setZoom((value) => Math.min(2, value + 0.25))}
+                    >
+                        <ZoomIn size={16} aria-hidden="true" />
+                    </PDFControl>
+                    <Tooltip delay={250}>
+                        <Tooltip.Trigger<'a'>
+                            render={(props) => (
+                                <a {...props} href={documentUrl} target="_blank" rel="noopener noreferrer" />
+                            )}
+                            className="po-review-pdf-open"
+                            role="link"
                             aria-label={t('review.document.openNewTab')}
                         >
-                            <Maximize2 size={15} aria-hidden="true" />
-                            <span>{t('review.document.open')}</span>
-                        </a>
+                            <ExternalLink size={16} aria-hidden="true" />
+                        </Tooltip.Trigger>
+                        <Tooltip.Content>{t('review.document.openNewTab')}</Tooltip.Content>
+                    </Tooltip>
+                    {onClose && (
+                        <PDFControl label={t('orders.detail.closePreview')} onPress={onClose} autoFocus>
+                            <X size={16} aria-hidden="true" />
+                        </PDFControl>
                     )}
                 </div>
-            </div>
-            <div className="po-review-document-content">
+            </header>
+            <div
+                ref={viewport}
+                className="po-review-document-content po-review-pdf-viewport"
+                aria-label={t('review.document.previewTitle', { filename })}
+            >
                 {isPDF ? (
-                    <iframe
-                        title={t('review.document.previewTitle', { filename })}
-                        src={documentUrl}
-                        className="po-review-pdf-frame"
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                    />
+                    <Document
+                        key={attempt}
+                        file={documentUrl}
+                        options={pdfOptions}
+                        suspense={false}
+                        loading={loading}
+                        error={error}
+                        onLoadSuccess={onLoadSuccess}
+                        onLoadError={onLoadError}
+                        externalLinkTarget="_blank"
+                        externalLinkRel="noopener noreferrer"
+                    >
+                        <Page
+                            pageNumber={page}
+                            width={Math.round(width * zoom)}
+                            loading={loading}
+                            error={error}
+                            renderTextLayer
+                            renderAnnotationLayer
+                        />
+                    </Document>
                 ) : (
-                    <div className="po-review-file-fallback">
-                        <span className="po-review-file-fallback-icon">
-                            <DocumentIcon size={35} strokeWidth={1.5} aria-hidden="true" />
-                        </span>
-                        <h3>{t('review.document.previewUnavailable')}</h3>
-                        <p>
-                            {t('review.document.downloadDescription', {
-                                format: isExcel ? 'Excel' : looksLikePDF ? 'PDF' : 'Word',
-                            })}
-                        </p>
-                        <Button
-                            variant="secondary"
-                            size="md"
-                            onPress={() => window.open(documentUrl, '_blank', 'noopener,noreferrer')}
-                        >
-                            <Download size={16} aria-hidden="true" />
-                            {t('review.document.download')}
-                        </Button>
+                    <div className="po-review-pdf-message" role="alert">
+                        {t('review.document.unsupported')}
                     </div>
                 )}
             </div>

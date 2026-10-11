@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';
@@ -9,6 +10,16 @@ import translations from '../../../../../public/locales/en/common.json';
 import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
 import { acceptRequest, getRequest, rejectRequest, saveRequest } from '@/infra/api/po-automation/requests';
 import RequestReviewPage from '../pages/request-review-page';
+
+vi.mock('react-pdf', () => ({
+    pdfjs: { GlobalWorkerOptions: {} },
+    Document: ({ children, file }: { children: ReactNode; file: string }) => (
+        <div data-testid="pdf-document" data-file={file}>
+            {children}
+        </div>
+    ),
+    Page: () => <div>PDF page</div>,
+}));
 
 vi.mock('@/infra/api/po-automation/requests', () => ({
     getRequest: vi.fn(),
@@ -31,6 +42,7 @@ beforeAll(async () => {
 function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
     return {
         id: 11,
+        reference: 'REQ-7K9M2X8P4Q6D',
         status: 'PENDING_REVIEW',
         document: {
             id: 21,
@@ -100,7 +112,7 @@ function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
     };
 }
 
-function renderReview() {
+function renderReview(route = '/requests/REQ-7K9M2X8P4Q6D') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     const router = createMemoryRouter(
         [
@@ -108,7 +120,7 @@ function renderReview() {
             { path: '/requests/:requestId', element: <RequestReviewPage /> },
             { path: '/purchase-orders/:orderId', element: <p>Confirmed order detail reached</p> },
         ],
-        { initialEntries: ['/requests/11'] },
+        { initialEntries: [route] },
     );
     return {
         client,
@@ -142,18 +154,326 @@ beforeEach(() => {
 });
 
 describe('request review workspace', () => {
-    it('shows a PDF preview, grouped fields, actual warnings and disabled save while unchanged', async () => {
+    it('redirects an older numeric link to the stable reference URL', async () => {
+        const { router } = renderReview('/requests/11');
+        await waitFor(() => expect(router.state.location.pathname).toBe('/requests/REQ-7K9M2X8P4Q6D'));
+        expect(getRequest).toHaveBeenCalledWith('11');
+        expect(await screen.findByRole('heading', { level: 1, name: 'Velvet Roots' })).toBeInTheDocument();
+    });
+
+    it('groups delivery and terms together after items and totals in all five sections', async () => {
         renderReview();
-        expect(await screen.findByRole('heading', { name: 'Extracted Purchase Order' })).toBeInTheDocument();
-        expect(screen.getByTitle('Preview of purchase.pdf')).toHaveAttribute(
-            'src',
-            expect.stringMatching(/\/api\/v1\/requests\/11\/document$/),
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+            'Order Details',
+            'Customer & Supplier',
+            'Billing & Shipping',
+            'Items & Totals',
+            'Delivery & Terms',
+        ]);
+        const parties = within(screen.getByRole('region', { name: 'Customer & Supplier' }));
+        expect(
+            within(parties.getByRole('group', { name: 'Customer' })).getByRole('textbox', { name: /^Customer Name/ }),
+        ).toBeInTheDocument();
+        expect(
+            within(parties.getByRole('group', { name: 'Supplier' })).getByRole('textbox', { name: /^Supplier Name/ }),
+        ).toBeInTheDocument();
+        const addresses = within(screen.getByRole('region', { name: 'Billing & Shipping' }));
+        const shippingGroup = addresses.getByRole('group', { name: 'Shipping' });
+        const shipping = within(shippingGroup);
+        expect(shipping.getByRole('textbox', { name: 'Shipping Address' })).toHaveAttribute('maxlength', '500');
+        expect(shipping.queryByRole('group', { name: 'Delivery Date' })).not.toBeInTheDocument();
+        expect(addresses.queryByRole('group', { name: 'Delivery Date' })).not.toBeInTheDocument();
+        expect(addresses.queryByRole('textbox', { name: 'Delivery Instructions' })).not.toBeInTheDocument();
+        const items = within(screen.getByRole('region', { name: 'Items & Totals' }));
+        const table = items.getByRole('grid');
+        const total = items.getByRole('textbox', { name: 'Grand Total' });
+        expect(table.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        const terms = within(screen.getByRole('region', { name: 'Delivery & Terms' }));
+        const date = terms.getAllByRole('group', { name: 'Delivery Date' })[0];
+        const instructions = terms.getByRole('textbox', { name: 'Delivery Instructions' });
+        const payment = terms.getByRole('textbox', { name: 'Payment Terms' });
+        const notes = terms.getByRole('textbox', { name: 'Notes' });
+        expect(date.compareDocumentPosition(instructions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(instructions.compareDocumentPosition(payment) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(payment.compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it.each([
+        ['Billing Name', 'A'.repeat(256), 'Billing & Shipping'],
+        ['Grand Total', 'invalid', 'Items & Totals'],
+        ['Notes', 'A'.repeat(10001), 'Delivery & Terms'],
+        ['Delivery Instructions', 'A'.repeat(10001), 'Delivery & Terms'],
+    ])('opens the merged section and focuses invalid %s when saving', async (label, value, section) => {
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } });
+        await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+        await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+        expect(screen.getByRole('button', { name: section })).toHaveAttribute(
+            'aria-expanded',
+            'true',
         );
-        expect(screen.getByRole('heading', { name: 'Buyer' })).toBeInTheDocument();
-        expect(screen.getByText('Buyer address is missing.')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Accept PO' })).toBeEnabled();
+        await waitFor(() => expect(screen.getByRole('textbox', { name: label })).toHaveFocus());
+        expect(saveRequest).not.toHaveBeenCalled();
+    });
+
+    it('edits PO and delivery dates with DateField segments and saves calendar dates as ISO strings', async () => {
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        const poDate = screen.getAllByRole('group', { name: /^PO Date/ })[0];
+        const day = within(poDate).getByRole('spinbutton', { name: /day/i });
+        await user.click(day);
+        await user.keyboard('{ArrowUp}');
+        const delivery = screen.getAllByRole('group', { name: 'Delivery Date' })[0];
+        await user.click(within(delivery).getByRole('spinbutton', { name: /month/i }));
+        await user.keyboard('11');
+        await user.click(within(delivery).getByRole('spinbutton', { name: /day/i }));
+        await user.keyboard('15');
+        await user.click(within(delivery).getByRole('spinbutton', { name: /year/i }));
+        await user.keyboard('2026');
+        await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+        await waitFor(() => expect(saveRequest).toHaveBeenCalledOnce());
+        expect(vi.mocked(saveRequest).mock.calls[0][1]).toEqual({
+            poDate: '2026-10-10',
+            requestedDeliveryDate: '2026-11-15',
+        });
+    });
+
+    it('clears optional dates and focuses a required date segment after validation', async () => {
+        const request = fixture();
+        request.po.requestedDeliveryDate = '2026-11-15';
+        vi.mocked(getRequest).mockResolvedValue(request);
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        const delivery = screen.getAllByRole('group', { name: 'Delivery Date' })[0];
+        for (const part of ['month', 'day', 'year']) {
+            const segment = within(delivery).getByRole('spinbutton', { name: new RegExp(part, 'i') });
+            await user.click(segment);
+            for (let digit = 0; digit < 4 && segment.hasAttribute('aria-valuenow'); digit++) {
+                await user.keyboard('{Backspace}');
+            }
+        }
+        await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+        await waitFor(() => expect(saveRequest).toHaveBeenCalledOnce());
+        expect(vi.mocked(saveRequest).mock.calls[0][1]).toEqual({ requestedDeliveryDate: null });
+        const poDate = screen.getAllByRole('group', { name: /^PO Date/ })[0];
+        for (const part of ['month', 'day', 'year']) {
+            const segment = within(poDate).getByRole('spinbutton', { name: new RegExp(part, 'i') });
+            await user.click(segment);
+            for (let digit = 0; digit < 4 && segment.hasAttribute('aria-valuenow'); digit++) {
+                await user.keyboard('{Backspace}');
+            }
+        }
+        await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        expect(screen.getByRole('button', { name: 'Order Details' })).toHaveAttribute('aria-expanded', 'true');
+        await waitFor(() => expect(within(poDate).getAllByRole('spinbutton')).toContain(document.activeElement));
+        expect(acceptRequest).not.toHaveBeenCalled();
+    });
+    it('keeps INR fixed during editing and excludes currency from saved changes', async () => {
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        expect(screen.queryByText('Currency', { exact: true })).not.toBeInTheDocument();
+        expect(screen.queryByText('INR', { exact: true })).not.toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: 'Currency' })).not.toBeInTheDocument();
+        fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'INR review' } });
+        await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+        await waitFor(() => expect(saveRequest).toHaveBeenCalledOnce());
+        expect(vi.mocked(saveRequest).mock.calls[0][1]).toEqual({ notes: 'INR review' });
+    });
+
+    it('displays read-only totals, line amounts and unit prices in INR', async () => {
+        const request = fixture({ status: 'ACCEPTED', purchaseOrderId: 35 });
+        request.po.totals.grandTotal = '1234567.89';
+        request.po.items[0].unitPrice = '245.1234';
+        vi.mocked(getRequest).mockResolvedValue(request);
+        const user = userEvent.setup();
+        renderReview();
+        expect(await screen.findByText('₹12,34,567.89')).toBeInTheDocument();
+        await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(within(details).getByText('₹245.1234')).toBeInTheDocument();
+        expect(within(details).getByText('₹735.00')).toBeInTheDocument();
+    });
+    it('combines quantity and unit in read-only details without the product and packing headings', async () => {
+        const request = fixture({ status: 'ACCEPTED', purchaseOrderId: 35 });
+        request.po.items[0] = { ...request.po.items[0], quantity: '5000.000', uom: 'Kg' };
+        vi.mocked(getRequest).mockResolvedValue(request);
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        expect(await screen.findByRole('gridcell', { name: '5,000 Kg' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(within(details).getByText('5,000 Kg')).toBeInTheDocument();
+        expect(within(details).queryByText('Unit of Measure')).not.toBeInTheDocument();
+        expect(within(details).queryByRole('heading', { name: 'Product' })).not.toBeInTheDocument();
+        expect(within(details).queryByRole('heading', { name: 'Quantity & Packing' })).not.toBeInTheDocument();
+        expect(within(details).queryByRole('heading', { name: 'Pricing' })).not.toBeInTheDocument();
+    });
+
+    it('keeps quantity and unit as separate inputs for editable requests', async () => {
+        const request = fixture();
+        request.po.items[0] = { ...request.po.items[0], quantity: '5000.000', uom: 'Kg' };
+        vi.mocked(getRequest).mockResolvedValue(request);
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(within(details).getByRole('textbox', { name: /^Quantity/ })).toHaveValue('5000.000');
+        expect(within(details).getByRole('textbox', { name: 'Unit of Measure' })).toHaveValue('Kg');
+    });
+
+    it('expands and collapses all form sections without losing edits or expanding item rows', async () => {
+        const names = [
+            'Order Details',
+            'Customer & Supplier',
+            'Billing & Shipping',
+            'Items & Totals',
+            'Delivery & Terms',
+        ];
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        expect(screen.queryByRole('button', { name: 'Expand All' })).not.toBeInTheDocument();
+        fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Keep this draft' } });
+        await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+        expect(screen.queryByRole('button', { name: 'Collapse All' })).not.toBeInTheDocument();
+        for (const name of names)
+            expect(screen.getByRole('button', { name })).toHaveAttribute('aria-expanded', 'false');
+        await user.click(screen.getByRole('button', { name: 'Delivery & Terms' }));
+        expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('Keep this draft');
+        await user.click(screen.getByRole('button', { name: 'Expand All' }));
+        await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+        expect(screen.queryByRole('textbox', { name: 'Notes' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Expand All' }));
+        expect(screen.queryByRole('button', { name: 'Expand All' })).not.toBeInTheDocument();
+        for (const name of names) expect(screen.getByRole('button', { name })).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('Keep this draft');
+        expect(screen.queryByRole('region', { name: /Details for line/ })).not.toBeInTheDocument();
+        fireEvent.change(screen.getByRole('textbox', { name: /^Customer Name/ }), { target: { value: '' } });
+        await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        expect(screen.getByRole('button', { name: 'Customer & Supplier' })).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('button', { name: 'Delivery & Terms' })).toHaveAttribute('aria-expanded', 'false');
+        await waitFor(() => expect(screen.getByRole('textbox', { name: /^Customer Name/ })).toHaveFocus());
+    });
+
+    it('expands read-only item details directly beneath their summary row without an item count', async () => {
+        vi.mocked(getRequest).mockResolvedValue(fixture({ status: 'ACCEPTED', purchaseOrderId: 35 }));
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        expect(screen.queryByText('2 items')).not.toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: /Details for line/ })).not.toBeInTheDocument();
+        const firstToggle = await screen.findByRole('button', { name: 'Show details for line 1' });
+        expect(firstToggle).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByRole('button', { name: 'Show details for line 2' })).toHaveAttribute(
+            'aria-expanded',
+            'false',
+        );
+        await user.click(firstToggle);
+        const firstDetails = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(firstToggle).toHaveAttribute('aria-expanded', 'true');
+        expect(firstToggle).toHaveAttribute('aria-controls', firstDetails.id);
+        expect(firstDetails.closest('td')).toHaveAttribute('colspan', '4');
+        expect(firstDetails.closest('tr')?.previousElementSibling).toBe(firstToggle.closest('tr'));
+        await user.click(firstToggle);
+        expect(screen.queryByRole('region', { name: 'Details for line 1' })).not.toBeInTheDocument();
+        const secondToggle = screen.getByRole('button', { name: 'Show details for line 2' });
+        await user.click(secondToggle);
+        const secondDetails = screen.getByRole('region', { name: 'Details for line 2' });
+        expect(secondDetails.closest('tr')?.previousElementSibling).toBe(secondToggle.closest('tr'));
+        expect(within(secondDetails).getByText('Developer')).toBeInTheDocument();
+        expect(within(secondDetails).queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    it('preserves edits when item rows are switched or collapsed and saves the correct items', async () => {
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        expect(screen.queryByRole('textbox', { name: /^Quantity/ })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        fireEvent.change(screen.getByRole('textbox', { name: /^Quantity/ }), { target: { value: '4.000' } });
+        await user.click(screen.getByRole('button', { name: 'Show details for line 2' }));
+        expect(screen.queryByRole('region', { name: 'Details for line 1' })).not.toBeInTheDocument();
+        fireEvent.change(screen.getByRole('textbox', { name: /^Quantity/ }), { target: { value: '8.000' } });
+        await user.click(screen.getByRole('button', { name: 'Hide details for line 2' }));
+        expect(screen.queryByRole('textbox', { name: /^Quantity/ })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        expect(screen.getByRole('textbox', { name: /^Quantity/ })).toHaveValue('4.000');
+        await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+        await waitFor(() => expect(saveRequest).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(saveRequest).mock.calls[0][1].items).toEqual([
+            { ...fixture().po.items[0], quantity: '4.000' },
+            { ...fixture().po.items[1], quantity: '8.000' },
+        ]);
+    });
+
+    it('expands and focuses a different item row when acceptance finds an invalid field', async () => {
+        const request = fixture();
+        request.po.items[1].description = null;
+        vi.mocked(getRequest).mockResolvedValue(request);
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        const details = await screen.findByRole('region', { name: 'Details for line 2' });
+        const description = within(details).getByRole('textbox', { name: /^Product Description/ });
+        expect(description).toHaveAttribute('aria-invalid', 'true');
+        await waitFor(() => expect(description).toHaveFocus());
+        expect(acceptRequest).not.toHaveBeenCalled();
+    });
+
+    it('keeps unsaved fields when collapsed and expands an invalid section before acceptance', async () => {
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Keep this note' } });
+        await user.click(screen.getByRole('button', { name: 'Delivery & Terms' }));
+        expect(screen.queryByRole('textbox', { name: 'Notes' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Delivery & Terms' }));
+        expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('Keep this note');
+        fireEvent.change(screen.getByRole('textbox', { name: /^Customer Name/ }), { target: { value: '' } });
+        await user.click(screen.getByRole('button', { name: 'Customer & Supplier' }));
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        expect(screen.getByRole('button', { name: 'Customer & Supplier' })).toHaveAttribute('aria-expanded', 'true');
+        await waitFor(() => expect(screen.getByRole('textbox', { name: /^Customer Name/ })).toHaveFocus());
+        expect(acceptRequest).not.toHaveBeenCalled();
+    });
+    it('shows a PDF preview, grouped fields, actual warnings and hides save while unchanged', async () => {
+        renderReview();
+        expect(await screen.findByRole('heading', { name: 'Purchase Order' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'Velvet Roots' })).toBeInTheDocument();
+        expect(screen.getByText('VRB-PO-1047')).toBeInTheDocument();
+        expect(screen.queryByText('Request #11')).not.toBeInTheDocument();
+        expect(screen.queryByText('REQ-7K9M2X8P4Q6D')).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Back to Requests' })).toHaveAttribute('href', '/requests');
+        expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Workspace' })).not.toBeInTheDocument();
+        expect(await screen.findByTestId('pdf-document')).toHaveAttribute(
+            'data-file',
+            expect.stringMatching(/\/api\/v1\/requests\/REQ-7K9M2X8P4Q6D\/document$/),
+        );
+        expect(screen.getByRole('heading', { name: 'Customer & Supplier' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '1 warning' })).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('region', { name: 'Review warnings' })).not.toBeInTheDocument();
+        expect(screen.getByText('Buyer address is missing.')).not.toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
         expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled();
+        expect(screen.queryByText('All changes saved')).not.toBeInTheDocument();
+        const notes = screen.getByRole('textbox', { name: 'Notes' });
+        fireEvent.change(notes, { target: { value: 'Temporary edit' } });
+        expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+        fireEvent.change(notes, { target: { value: '' } });
+        expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
     });
 
     it('PATCHes only changed header fields and restores a clean snapshot after saving', async () => {
@@ -163,19 +483,21 @@ describe('request review workspace', () => {
         });
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
+        await screen.findByRole('heading', { name: 'Purchase Order' });
         fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Please verify GST' } });
         await user.click(screen.getByRole('button', { name: 'Save Changes' }));
-        await waitFor(() => expect(saveRequest).toHaveBeenCalledWith(11, { notes: 'Please verify GST' }));
+        await waitFor(() => expect(saveRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', { notes: 'Please verify GST' }));
         expect(await screen.findByText('Changes saved.')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+        expect(screen.getByText('Changes saved.').closest('[data-slot="toast"]')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
     });
 
     it('sends all draft line items on line-item edits, not only the edited row', async () => {
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
-        fireEvent.change(screen.getByRole('textbox', { name: 'Quantity' }), { target: { value: '9.000' } });
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        fireEvent.change(screen.getByRole('textbox', { name: /^Quantity/ }), { target: { value: '9.000' } });
         await user.click(screen.getByRole('button', { name: 'Save Changes' }));
         await waitFor(() => expect(saveRequest).toHaveBeenCalledTimes(1));
         const patch = vi.mocked(saveRequest).mock.calls[0][1];
@@ -187,19 +509,19 @@ describe('request review workspace', () => {
     it('blocks in-app navigation while dirty and lets users stay or explicitly discard', async () => {
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
+        await screen.findByRole('heading', { name: 'Purchase Order' });
         fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Uncommitted change' } });
         await user.click(screen.getByRole('link', { name: 'Back to Requests' }));
         expect(await screen.findByRole('dialog', { name: 'Leave without saving?' })).toBeInTheDocument();
         expect(screen.queryByText('Requests list reached')).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Keep editing' }));
-        expect(screen.getByRole('heading', { name: 'Extracted Purchase Order' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Purchase Order' })).toBeInTheDocument();
         await user.click(screen.getByRole('link', { name: 'Back to Requests' }));
         await user.click(screen.getByRole('button', { name: 'Discard and leave' }));
         expect(await screen.findByText('Requests list reached')).toBeInTheDocument();
     });
 
-    it('does not imply Word documents have an inline browser preview', async () => {
+    it('explains that a historical non-PDF document cannot be previewed', async () => {
         vi.mocked(getRequest).mockResolvedValue(
             fixture({
                 document: {
@@ -210,37 +532,110 @@ describe('request review workspace', () => {
             }),
         );
         renderReview();
-        expect(await screen.findByText('Inline preview is not available')).toBeInTheDocument();
-        expect(screen.queryByTitle(/Preview of/)).not.toBeInTheDocument();
-        expect(screen.getAllByText('Download original').length).toBeGreaterThan(0);
+        expect(await screen.findByText('Only PDF previews are supported.')).toBeInTheDocument();
+        expect(screen.queryByTestId('pdf-document')).not.toBeInTheDocument();
     });
 
     it('renders an accepted Request read-only with no Save button', async () => {
         vi.mocked(getRequest).mockResolvedValue(fixture({ status: 'ACCEPTED', purchaseOrderId: 35 }));
         renderReview();
-        expect(await screen.findByText('This Request is no longer editable.')).toBeInTheDocument();
+        expect(await screen.findByText('Read-only')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Accept PO' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'View Purchase Order' })).toHaveAttribute(
             'href',
             '/purchase-orders/35',
         );
-        expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveAttribute('readonly');
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        expect(screen.getAllByText('Not provided').length).toBeGreaterThan(0);
     });
 });
 
 describe('Request decision workflow', () => {
-    it('confirms and accepts a clean valid Request, then navigates to the returned confirmed PO', async () => {
+    it('keeps warnings in a collapsed summary and opens and focuses the selected line', async () => {
+        const request = fixture({ extractionWarnings: [] });
+        request.po.items[0].quantity = null;
+        request.po.items[1].quantity = null;
+        request.extractionWarnings = [
+            { code: 'invalid_quantity', field: 'items[0].quantity', message: 'A positive quantity is required.' },
+            { code: 'invalid_quantity', field: 'items[1].quantity', message: 'A positive quantity is required.' },
+        ];
+        vi.mocked(getRequest).mockResolvedValue(request);
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
-        await user.click(screen.getByRole('button', { name: 'Accept PO' }));
-        expect(await screen.findByRole('dialog', { name: 'Accept purchase order?' })).toBeInTheDocument();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        expect(screen.getByRole('button', { name: '2 warnings' })).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('region', { name: /Details for line/ })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+        await user.click(screen.getByRole('button', { name: '2 warnings' }));
+        const summary = screen.getByRole('region', { name: 'Review warnings' });
+        expect(within(summary).getAllByRole('button')).toHaveLength(2);
+        expect(within(summary).getAllByRole('img', { name: 'Warning' })).toHaveLength(2);
+        await user.click(within(summary).getByRole('button', { name: /Line 1 · Quantity/ }));
+        const details = await screen.findByRole('region', { name: 'Details for line 1' });
+        const quantity = within(details).getByRole('textbox', { name: /^Quantity/ });
+        await waitFor(() => expect(quantity).toHaveFocus());
+        expect(within(details).queryByText('Enter a quantity greater than zero.')).not.toBeInTheDocument();
+        expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
+        fireEvent.change(quantity, { target: { value: '5' } });
+        expect(screen.getByRole('button', { name: '1 warning' })).toBeInTheDocument();
+        expect(within(summary).queryByRole('button', { name: /Line 1 · Quantity/ })).not.toBeInTheDocument();
+        expect(within(summary).getByRole('button', { name: /Line 2 · Quantity/ })).toBeInTheDocument();
+        // Removing an earlier row must preserve the remaining warning's line identity and focus target.
+        await user.click(screen.getByRole('button', { name: 'Remove line 1' }));
+        await user.click(within(summary).getByRole('button', { name: /Line 2 · Quantity/ }));
+        const secondDetails = await screen.findByRole('region', { name: 'Details for line 2' });
+        await waitFor(() => expect(within(secondDetails).getByRole('textbox', { name: /^Quantity/ })).toHaveFocus());
+    });
+
+    it('opens the error summary on acceptance and preserves other line errors while correcting one', async () => {
+        const request = fixture({ extractionWarnings: [] });
+        request.po.items[0].quantity = null;
+        request.po.items[1].quantity = null;
+        vi.mocked(getRequest).mockResolvedValue(request);
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        const summary = screen.getByRole('region', { name: 'Review warnings' });
+        expect(summary).toBeVisible();
+        expect(within(summary).getAllByRole('img', { name: 'Error' })).toHaveLength(2);
+        expect(screen.getByRole('button', { name: '2 fields need attention' })).toHaveAttribute('aria-expanded', 'true');
+        const details = await screen.findByRole('region', { name: 'Details for line 1' });
+        const quantity = within(details).getByRole('textbox', { name: /^Quantity/ });
+        await waitFor(() => expect(quantity).toHaveFocus());
+        expect(quantity).toHaveAttribute('aria-invalid', 'true');
+        expect(quantity).toHaveAccessibleDescription('Enter a quantity greater than zero.');
+        expect(within(details).getByText('Enter a quantity greater than zero.')).toHaveClass('po-review-field-error-description');
+        fireEvent.change(quantity, { target: { value: '5' } });
+        expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
+        await user.click(within(summary).getByRole('button', { name: /Line 2 · Quantity/ }));
+        const secondDetails = await screen.findByRole('region', { name: 'Details for line 2' });
+        const secondQuantity = within(secondDetails).getByRole('textbox', { name: /^Quantity/ });
+        await waitFor(() => expect(secondQuantity).toHaveFocus());
+        expect(secondQuantity).toHaveAttribute('aria-invalid', 'true');
         expect(acceptRequest).not.toHaveBeenCalled();
-        await user.click(screen.getByRole('button', { name: 'Confirm acceptance' }));
+        expect(saveRequest).not.toHaveBeenCalled();
+    });
+
+    it('uses the date component required indicator without a second manual asterisk', async () => {
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        const date = screen.getAllByRole('group', { name: /^PO Date/ })[0];
+        const root = date.closest('[data-review-path="poDate"]');
+        expect(root).toHaveAttribute('data-required', 'true');
+        expect(root?.querySelector('.po-review-field-label')?.textContent).toBe('PO Date');
+    });
+
+    it('accepts a clean valid Request directly and navigates to the returned confirmed PO', async () => {
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        expect(screen.queryByRole('dialog', { name: 'Accept Purchase Order' })).not.toBeInTheDocument();
         await waitFor(() => expect(acceptRequest).toHaveBeenCalledTimes(1));
-        expect(acceptRequest).toHaveBeenCalledWith(11);
+        expect(acceptRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D');
         expect(saveRequest).not.toHaveBeenCalled();
         expect(await screen.findByText('Confirmed order detail reached')).toBeInTheDocument();
     });
@@ -257,14 +652,12 @@ describe('Request decision workflow', () => {
         });
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
+        await screen.findByRole('heading', { name: 'Purchase Order' });
         fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Corrected detail' } });
-        await user.click(screen.getByRole('button', { name: 'Accept PO' }));
-        expect(screen.getByText(/Unsaved corrections will be saved before acceptance/)).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Confirm acceptance' }));
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
         await waitFor(() => expect(acceptRequest).toHaveBeenCalledTimes(1));
         expect(calls).toEqual(['save', 'accept']);
-        expect(saveRequest).toHaveBeenCalledWith(11, { notes: 'Corrected detail' });
+        expect(saveRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', { notes: 'Corrected detail' });
         expect(await screen.findByText('Confirmed order detail reached')).toBeInTheDocument();
         expect(screen.queryByText('Leave without saving?')).not.toBeInTheDocument();
     });
@@ -279,12 +672,11 @@ describe('Request decision workflow', () => {
         );
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
-        await user.click(screen.getByRole('button', { name: 'Accept PO' }));
-        await user.click(screen.getByRole('button', { name: 'Confirm acceptance' }));
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
         await waitFor(() => expect(acceptRequest).toHaveBeenCalledTimes(1));
-        expect(screen.getByRole('button', { name: 'Accepting…' })).toBeDisabled();
-        await user.click(screen.getByRole('button', { name: 'Accepting…' }));
+        expect(screen.getByRole('button', { name: /Accepting…/ })).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: /Accepting…/ }));
         expect(acceptRequest).toHaveBeenCalledTimes(1);
         resolveAccept?.({
             requestId: 11,
@@ -299,26 +691,25 @@ describe('Request decision workflow', () => {
         vi.mocked(saveRequest).mockRejectedValue(new Error('network unavailable'));
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
+        await screen.findByRole('heading', { name: 'Purchase Order' });
         fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Keep this edit' } });
-        await user.click(screen.getByRole('button', { name: 'Accept PO' }));
-        await user.click(screen.getByRole('button', { name: 'Confirm acceptance' }));
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
         expect(
             await screen.findByText('Changes could not be saved. The Request was not accepted.'),
         ).toBeInTheDocument();
         expect(acceptRequest).not.toHaveBeenCalled();
-        expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('Keep this edit');
+        expect(screen.getByLabelText('Notes', { selector: 'textarea' })).toHaveValue('Keep this edit');
     });
 
     it('keeps the Request reviewable when backend acceptance fails', async () => {
         vi.mocked(acceptRequest).mockRejectedValue(new Error('acceptance failed'));
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
-        await user.click(screen.getByRole('button', { name: 'Accept PO' }));
-        await user.click(screen.getByRole('button', { name: 'Confirm acceptance' }));
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
         expect(await screen.findByText('Unable to accept the Request. Please try again.')).toBeInTheDocument();
-        expect(screen.getByRole('dialog', { name: 'Accept purchase order?' })).toBeInTheDocument();
+        expect(screen.queryByRole('dialog', { name: 'Accept Purchase Order' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
     });
 
     it('checks required PO fields and line items before submitting acceptance', async () => {
@@ -333,27 +724,29 @@ describe('Request decision workflow', () => {
         );
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
-        await user.click(screen.getByRole('button', { name: 'Accept PO' }));
-        expect(screen.queryByRole('dialog', { name: 'Accept purchase order?' })).not.toBeInTheDocument();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        expect(screen.queryByRole('dialog', { name: 'Accept Purchase Order' })).not.toBeInTheDocument();
         expect(acceptRequest).not.toHaveBeenCalled();
-        expect(screen.getAllByText('This field is required before acceptance.').length).toBeGreaterThan(0);
-        expect(screen.getByText('Enter a quantity greater than zero.')).toBeInTheDocument();
+        expect(within(screen.getByRole('region', { name: 'Review warnings' })).getByText('Enter the customer name.')).toBeVisible();
+        expect(within(screen.getByRole('region', { name: 'Review warnings' })).getByText('Enter a quantity greater than zero.')).toBeVisible();
     });
 
     it('requires a meaningful rejection reason before invoking the API', async () => {
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
+        await screen.findByRole('heading', { name: 'Purchase Order' });
         await user.click(screen.getByRole('button', { name: 'Reject' }));
-        expect(await screen.findByRole('dialog', { name: 'Reject this Request?' })).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Reject Purchase Order' });
+        expect(within(dialog).queryByText('Velvet Roots')).not.toBeInTheDocument();
+        expect(within(dialog).queryByText('VRB-PO-1047')).not.toBeInTheDocument();
+        await user.click(within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', { name: 'Reject' }));
         expect(rejectRequest).not.toHaveBeenCalled();
         expect(screen.getByText('Enter a reason before rejecting the Request.')).toBeInTheDocument();
         await user.type(screen.getByRole('textbox', { name: 'Reason for rejection' }), '  Not our purchase order  ');
-        await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
+        await user.click(within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', { name: 'Reject' }));
         await waitFor(() => expect(rejectRequest).toHaveBeenCalledTimes(1));
-        expect(rejectRequest).toHaveBeenCalledWith(11, 'Not our purchase order');
+        expect(rejectRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 'Not our purchase order');
         expect(saveRequest).not.toHaveBeenCalled();
         expect(await screen.findByText('Rejection reason: Incorrect PO')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
@@ -362,14 +755,15 @@ describe('Request decision workflow', () => {
     it('warns about unsaved corrections and discards them only after successful rejection', async () => {
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
+        await screen.findByRole('heading', { name: 'Purchase Order' });
         fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Unsaved note' } });
         await user.click(screen.getByRole('button', { name: 'Reject' }));
-        expect(await screen.findByText(/Rejecting will discard those edits/)).toBeInTheDocument();
+        expect(await screen.findByText('Unsaved changes will be discarded.')).toBeInTheDocument();
         await user.type(screen.getByRole('textbox', { name: 'Reason for rejection' }), 'Wrong supplier');
-        await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
+        await user.click(within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', { name: 'Reject' }));
         await screen.findByText('Rejection reason: Incorrect PO');
-        expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('');
+        const notes = within(screen.getByRole('region', { name: 'Delivery & Terms' })).getByText('Notes').parentElement!;
+        expect(within(notes).getByText('Not provided')).toBeInTheDocument();
         expect(saveRequest).not.toHaveBeenCalled();
     });
 
@@ -377,15 +771,15 @@ describe('Request decision workflow', () => {
         vi.mocked(rejectRequest).mockRejectedValue(new Error('network unavailable'));
         const user = userEvent.setup();
         renderReview();
-        await screen.findByRole('heading', { name: 'Extracted Purchase Order' });
+        await screen.findByRole('heading', { name: 'Purchase Order' });
         fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Important correction' } });
         await user.click(screen.getByRole('button', { name: 'Reject' }));
         await user.type(screen.getByRole('textbox', { name: 'Reason for rejection' }), 'Invalid file');
-        await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
+        await user.click(within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', { name: 'Reject' }));
         expect(
             await screen.findByText('Unable to reject the Request. Your reason has not been submitted.'),
         ).toBeInTheDocument();
-        expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('Important correction');
+        expect(screen.getByLabelText('Notes', { selector: 'textarea' })).toHaveValue('Important correction');
         expect(screen.getByRole('textbox', { name: 'Reason for rejection' })).toHaveValue('Invalid file');
     });
 
@@ -393,7 +787,7 @@ describe('Request decision workflow', () => {
         vi.mocked(getRequest).mockResolvedValue(fixture({ status: 'REJECTED', rejectionReason: 'Wrong PO' }));
         renderReview();
         expect(await screen.findByText('Rejection reason: Wrong PO')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Accept PO' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
     });
 });

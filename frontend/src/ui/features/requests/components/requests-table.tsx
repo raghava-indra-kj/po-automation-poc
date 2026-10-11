@@ -95,15 +95,15 @@ export function RequestsTable({
                     itemCount: request.itemCount,
                     cells: [
                         <div key="identity" className="po-list-identity-copy">
-                            <Link className="po-list-po-number" to={`/requests/${request.id}`}>
-                                {request.poNumber?.trim() || `#REQ-${request.id}`}
+                            <Link className="po-list-po-number" to={`/requests/${request.reference}`}>
+                                {request.poNumber?.trim() || request.reference}
                             </Link>
                         </div>,
-                        <BuyerIdentity key="buyer" name={identity.title} subtitle="" to={`/requests/${request.id}`} />,
+                        <BuyerIdentity key="buyer" name={identity.title} subtitle="" to={`/requests/${request.reference}`} />,
                         request.itemCount,
                         <div key="amount" className="po-list-money">
                             <strong className="po-list-amount">
-                                {formatRequestAmount(request.grandTotal, request.currency)}
+                                {formatRequestAmount(request.grandTotal)}
                             </strong>
                         </div>,
                         <div key="delivery" className="po-list-date">
@@ -117,7 +117,7 @@ export function RequestsTable({
                         <RequestSourceBadge key="source" source={request.source} />,
                         <ListRowAction
                             key="action"
-                            to={`/requests/${request.id}`}
+                            to={`/requests/${request.reference}`}
                             review={request.status === 'PENDING_REVIEW'}
                             label={t(
                                 request.status === 'PENDING_REVIEW' ? 'requests.table.review' : 'requests.table.view',

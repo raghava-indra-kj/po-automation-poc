@@ -158,22 +158,33 @@ describe('Processing Issues page', () => {
     it('uses backend rows, statuses, references, attempts, and the supported filter', async () => {
         renderPage();
         expect(await screen.findByText('Document #45')).toBeInTheDocument();
-        expect(screen.getByText('Gmail message #7')).toBeInTheDocument();
+        expect(screen.getByText('Mail #7')).toBeInTheDocument();
         expect(screen.getByText('Extract PO')).toBeInTheDocument();
         expect(screen.getByText('Fetch message')).toBeInTheDocument();
-        expect(screen.getByText('Showing 1–2 of 2 issues')).toBeInTheDocument();
+        expect(screen.getByText('1–2 of 2 issues')).toBeInTheDocument();
         expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1);
-        expect(screen.getAllByRole('button', { name: 'Details' })).toHaveLength(2);
+        expect(screen.getAllByRole('button', { name: 'View' })).toHaveLength(2);
         expect(listProcessingIssues).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
         expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+        expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+            'Source Record',
+            'Stage',
+            'Status',
+            'Attempts',
+            'Updated Date',
+            'Latest Error',
+            'Action',
+        ]);
+        expect(screen.getByRole('button', { name: 'Page 1' })).toHaveTextContent(/^1$/);
     });
 
     it('filters by retry-waiting, resets page and uses backend pagination', async () => {
         const user = userEvent.setup();
         renderPage('/processing-issues?page=3');
         await waitFor(() => expect(screen.getByTestId('issues-location')).not.toHaveTextContent('page=3'));
-        await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'RETRY_WAIT');
-        expect(await screen.findByText('Gmail message #7')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: /Status/ }));
+        await user.click(screen.getByRole('option', { name: 'Retry Scheduled' }));
+        expect(await screen.findByText('Mail #7')).toBeInTheDocument();
         expect(screen.queryByText('Document #45')).not.toBeInTheDocument();
         expect(screen.getByTestId('issues-location')).toHaveTextContent('status=RETRY_WAIT');
         expect(vi.mocked(listProcessingIssues).mock.calls.some(([query]) => query?.status === 'RETRY_WAIT')).toBe(true);
@@ -185,7 +196,7 @@ describe('Processing Issues page', () => {
         renderPage();
         await user.click(await screen.findByRole('button', { name: 'Page 2' }));
         expect(await screen.findByText('Document #21')).toBeInTheDocument();
-        expect(screen.getByText('Showing 21–23 of 23 issues')).toBeInTheDocument();
+        expect(screen.getByText('21–23 of 23 issues')).toBeInTheDocument();
         expect(vi.mocked(listProcessingIssues).mock.calls.some(([query]) => query?.page === 2)).toBe(true);
     });
 
@@ -193,7 +204,7 @@ describe('Processing Issues page', () => {
         const user = userEvent.setup();
         renderPage();
         await screen.findByText('Document #45');
-        await user.click(screen.getAllByRole('button', { name: 'Details' })[0]);
+        await user.click(screen.getAllByRole('button', { name: 'View' })[0]);
         expect(await screen.findByText('Attempt history')).toBeInTheDocument();
         expect(screen.getByText('Attempt 1')).toBeInTheDocument();
         expect(screen.getByText('Attempt 2')).toBeInTheDocument();
@@ -211,8 +222,8 @@ describe('Processing Issues page', () => {
             await screen.findByText('Retry scheduled for Job #11. Processing continues automatically.'),
         ).toBeInTheDocument();
         await waitFor(() => expect(screen.queryByText('Document #45')).not.toBeInTheDocument());
-        expect(screen.getByText('Gmail message #7')).toBeInTheDocument();
-        expect(retryProcessingJob).toHaveBeenCalledWith(11);
+        expect(screen.getByText('Mail #7')).toBeInTheDocument();
+        expect(vi.mocked(retryProcessingJob).mock.calls[0][0]).toBe(11);
     });
 
     it('preserves an issue and explains a failed retry without claiming success', async () => {
@@ -236,14 +247,14 @@ describe('Processing Issues page', () => {
     it('shows loading while the initial issues request is pending', () => {
         vi.mocked(listProcessingIssues).mockImplementation(() => new Promise<ProcessingIssuePage>(() => undefined));
         renderPage();
-        expect(screen.getByRole('status')).toHaveTextContent('Loading processing issues…');
+        expect(screen.getByText('Loading processing issues…')).toHaveAttribute('role', 'status');
     });
 
     it('shows a recoverable details error without hiding the issues table', async () => {
         const user = userEvent.setup();
         vi.mocked(getProcessingJob).mockRejectedValue(new Error('offline'));
         renderPage();
-        await user.click((await screen.findAllByRole('button', { name: 'Details' }))[0]);
+        await user.click((await screen.findAllByRole('button', { name: 'View' }))[0]);
         const alert = await screen.findByRole('alert');
         expect(alert).toHaveTextContent('Unable to load information');
         vi.mocked(getProcessingJob).mockImplementation(async (id) => jobDetails(id));
@@ -255,7 +266,7 @@ describe('Processing Issues page', () => {
         const user = userEvent.setup();
         vi.mocked(getProcessingJob).mockResolvedValue({ ...jobDetails(12), status: 'RETRY_WAIT' });
         renderPage();
-        const buttons = await screen.findAllByRole('button', { name: 'Details' });
+        const buttons = await screen.findAllByRole('button', { name: 'View' });
         await user.click(buttons[1]);
         expect(await screen.findByText('Attempt history')).toBeInTheDocument();
         expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();

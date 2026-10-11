@@ -477,9 +477,9 @@ def downgrade() -> None:
     op.drop_index("idx_sd_source_received", table_name="source_documents")
     op.drop_index("idx_sd_classification", table_name="source_documents")
     op.drop_table("source_documents")
-    op.drop_index("idx_gm_first_run", table_name="gmail_messages")
+    # MySQL uses this index for the first_seen_sync_run_id foreign key. Dropping the
+    # table removes both together; dropping the index first is rejected.
     op.drop_table("gmail_messages")
-    op.drop_index("idx_gsr_connection_started", table_name="gmail_sync_runs")
     op.drop_table("gmail_sync_runs")
     op.drop_table("gmail_connections")
     # ### end Alembic commands ###

@@ -97,9 +97,7 @@ export function OrdersTable({
                         <BuyerIdentity key="buyer" name={buyer} subtitle="" to={`/purchase-orders/${order.id}`} />,
                         order.itemCount,
                         <div key="amount" className="po-list-money">
-                            <strong className="po-list-amount">
-                                {formatOrderAmount(order.grandTotal, order.currency)}
-                            </strong>
+                            <strong className="po-list-amount">{formatOrderAmount(order.grandTotal)}</strong>
                         </div>,
                         <div key="delivery" className="po-list-date">
                             {order.requestedDeliveryDate ? formatOrderDate(order.requestedDeliveryDate) : '—'}

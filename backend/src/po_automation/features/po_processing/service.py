@@ -5,8 +5,10 @@ from typing import cast
 
 from pydantic import ValidationError
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
+from ...core.request_references import generate_request_reference
 from ...infra.ai.client import JsonAIClient
 from ...infra.database.models.documents import SourceDocument
 from ...infra.database.models.orders import PORequest, PORequestItem
@@ -142,14 +144,24 @@ class PODocumentPipeline:
             return
         request = session.scalar(select(PORequest).where(PORequest.source_document_id == document.id))
         if request is None:
-            request = PORequest(
-                source_document_id=document.id,
-                status="PROCESSING",
-                sender_email=document.sender_email,
-                email_subject=document.email_subject,
-            )
-            session.add(request)
-            session.flush()
+            for attempt in range(10):
+                request = PORequest(
+                    reference=generate_request_reference(),
+                    source_document_id=document.id,
+                    status="PROCESSING",
+                    sender_email=document.sender_email,
+                    email_subject=document.email_subject,
+                )
+                try:
+                    # A reference collision must not roll back the surrounding classification transaction.
+                    with session.begin_nested():
+                        session.add(request)
+                        session.flush()
+                    break
+                except IntegrityError as error:
+                    collision = "uq_pr_reference" in str(error.orig) or "po_requests.reference" in str(error.orig)
+                    if not collision or attempt == 9:
+                        raise
         if request.status != "PROCESSING":
             raise RuntimeError("Cannot reschedule extraction for a reviewed or accepted request.")
         self.processing.enqueue_in_session(session, "EXTRACT", source_document_id=document.id)

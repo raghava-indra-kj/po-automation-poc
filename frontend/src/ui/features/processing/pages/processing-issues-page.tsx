@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@heroui/react';
-import { ChevronDown, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import type { IssueStatusFilter } from '../processing-issues-filters';
@@ -8,8 +8,8 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
 import { QueryRefreshNotice } from '@/ui/components/query-refresh-notice';
 import { ErrorState } from '@/ui/components/error-state';
-import { PageContainer } from '@/ui/layout/page-container';
-import { PageHeader } from '@/ui/layout/page-header';
+import { ListPage } from '@/ui/components/list/list-page';
+import { IssueStatusSelect } from '../components/issue-status-filter';
 import { ProcessingIssuesTable } from '../components/processing-issues-table';
 import { ProcessingJobDialog } from '../components/processing-job-dialog';
 import { parseIssueFilters, withIssueFilters } from '../processing-issues-filters';
@@ -72,39 +72,8 @@ export default function ProcessingIssuesPage() {
     const activeRetryId = retry.isPending ? (retry.variables ?? null) : null;
 
     return (
-        <PageContainer>
-            <PageHeader
-                title={t('pages.processingIssues.title')}
-                description={t('pages.processingIssues.description')}
-            />
-            <div className="po-processing-content">
-                <div className="po-processing-toolbar">
-                    <label className="po-processing-filter">
-                        <span>{t('processing.filters.status')}</span>
-                        <span className="po-processing-filter-select">
-                            <select
-                                value={filters.status ?? ''}
-                                onChange={(event) =>
-                                    changeStatus((event.target.value || undefined) as IssueStatusFilter)
-                                }
-                            >
-                                <option value="">{t('processing.filters.all')}</option>
-                                <option value="FAILED">{t('statuses.failed')}</option>
-                                <option value="RETRY_WAIT">{t('statuses.retryWait')}</option>
-                            </select>
-                            <ChevronDown size={15} aria-hidden="true" />
-                        </span>
-                    </label>
-                    <Button
-                        size="sm"
-                        variant="secondary"
-                        onPress={() => void issues.refetch()}
-                        isDisabled={issues.isFetching}
-                        isPending={issues.isFetching}
-                    >
-                        <RefreshCw size={16} aria-hidden="true" /> {t('processing.actions.refresh')}
-                    </Button>
-                </div>
+        <ListPage title={t('pages.processingIssues.title')} description={t('pages.processingIssues.description')}>
+            <section className="po-list-panel po-processing-content">
                 {retryScheduled !== null && (
                     <p className="po-processing-notice" role="status">
                         {t('processing.actions.retryScheduled', { id: retryScheduled })}
@@ -116,22 +85,35 @@ export default function ProcessingIssuesPage() {
                     </p>
                 )}
                 {issues.isError && issues.data && <QueryRefreshNotice onRetry={() => void issues.refetch()} />}
-                {issues.isError && !issues.data ? (
-                    <div className="po-processing-error-card">
-                        <ErrorState error={issues.error} onRetry={() => void issues.refetch()} />
-                    </div>
-                ) : (
-                    <ProcessingIssuesTable
-                        data={issues.data}
-                        loading={issues.isPending}
-                        filtered={Boolean(filters.status)}
-                        busyJobId={activeRetryId}
-                        onDetails={openDetails}
-                        onRetry={(id) => void retryJob(id)}
-                        onPage={changePage}
-                    />
-                )}
-            </div>
+                <ProcessingIssuesTable
+                    toolbar={
+                        <div className="po-processing-toolbar po-list-toolbar-search-actions">
+                            <IssueStatusSelect status={filters.status} onChange={changeStatus} />
+                            <Button
+                                size="sm"
+                                variant="secondary"
+                                onPress={() => void issues.refetch()}
+                                isDisabled={issues.isFetching}
+                                isPending={issues.isFetching}
+                            >
+                                <RefreshCw size={16} aria-hidden="true" /> {t('processing.actions.refresh')}
+                            </Button>
+                        </div>
+                    }
+                    error={
+                        issues.isError && !issues.data ? (
+                            <ErrorState error={issues.error} onRetry={() => void issues.refetch()} />
+                        ) : undefined
+                    }
+                    data={issues.data}
+                    loading={issues.isPending}
+                    filtered={Boolean(filters.status)}
+                    busyJobId={activeRetryId}
+                    onDetails={openDetails}
+                    onRetry={(id) => void retryJob(id)}
+                    onPage={changePage}
+                />
+            </section>
             <ProcessingJobDialog
                 jobId={selectedId}
                 job={details.data}
@@ -147,6 +129,6 @@ export default function ProcessingIssuesPage() {
                     setRetryError(null);
                 }}
             />
-        </PageContainer>
+        </ListPage>
     );
 }

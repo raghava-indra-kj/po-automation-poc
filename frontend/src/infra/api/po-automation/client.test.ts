@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, ApiErrorKind } from '@/infra/api/api-error';
+import { ApiErrorKind } from '@/infra/api/api-error';
 
 const mockRequest = vi.hoisted(() => vi.fn());
 vi.mock('@/infra/api/api-client', () => ({ createApiClient: () => ({ request: mockRequest }) }));

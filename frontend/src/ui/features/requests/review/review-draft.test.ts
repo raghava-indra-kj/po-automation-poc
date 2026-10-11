@@ -93,4 +93,37 @@ describe('review draft and PATCH contract', () => {
         expect(fresh.quantity).toBeNull();
         expect(fresh.productCode).toBeNull();
     });
+
+    it.each(['buyer', 'supplier', 'billTo', 'shipTo'] as const)(
+        'limits edited %s addresses to 500 characters',
+        (section) => {
+            const saved = po();
+            const edited = clonePO(saved);
+            edited[section].address = 'a'.repeat(500);
+            expect(validateReviewPatch(saved, edited).success).toBe(true);
+            edited[section].address += 'a';
+            const result = validateReviewPatch(saved, edited);
+            expect(result.success).toBe(false);
+            if (!result.success) expect(result.errors[`${section}.address`]).toBe('too_long:500');
+        },
+    );
+
+    it('preserves a historical long address while saving an unrelated change', () => {
+        const saved = po();
+        saved.buyer.address = 'a'.repeat(800);
+        const edited = clonePO(saved);
+        edited.notes = 'Checked';
+        expect(buildReviewPatch(saved, edited)).toEqual({ notes: 'Checked' });
+    });
+
+    it('matches the API quantity precision while accepting insignificant trailing zeroes', () => {
+        const saved = po();
+        const edited = clonePO(saved);
+        edited.items[0].quantity = '1.2340';
+        expect(validateReviewPatch(saved, edited).success).toBe(true);
+        edited.items[0].quantity = '1.2345';
+        const result = validateReviewPatch(saved, edited);
+        if (result.success) throw new Error('Expected precision validation');
+        expect(result.errors['items[0].quantity']).toBe('decimal_places:3');
+    });
 });

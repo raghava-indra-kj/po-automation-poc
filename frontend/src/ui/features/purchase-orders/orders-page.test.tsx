@@ -28,6 +28,7 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
     return {
         id: 35,
         sourceRequestId: 11,
+        sourceRequestReference: 'REQ-7K9M2X8P4Q6D',
         po: {
             poNumber: 'VRB-PO-1047',
             poDate: '2026-10-07',
@@ -105,8 +106,8 @@ function order(id: number, changes: Partial<Order> = {}): Order {
 
 const originals: Order[] = [
     order(11),
-    order(12, { buyerName: 'ABC Manufacturing', poNumber: 'ABC-456', grandTotal: null, currency: null }),
-    order(13, { buyerName: 'Retail Beauty Co.', supplierName: 'Hair Color Products', currency: 'USD' }),
+    order(12, { buyerName: 'ABC Manufacturing', poNumber: 'ABC-456', grandTotal: null, currency: 'INR' }),
+    order(13, { buyerName: 'Retail Beauty Co.', supplierName: 'Hair Color Products', currency: 'INR' }),
 ];
 
 let records: Order[] = originals;

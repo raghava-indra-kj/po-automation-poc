@@ -4,7 +4,7 @@ export type DocumentUploadOutcome =
     | { kind: 'identifying'; retryWaiting: boolean }
     | { kind: 'extracting'; retryWaiting: boolean }
     | { kind: 'notPO' }
-    | { kind: 'ready'; requestId: number }
+    | { kind: 'ready'; requestReference: string }
     | { kind: 'failed'; stage: 'identify' | 'extract'; errorCode: string | null; errorMessage: string | null }
     | { kind: 'invalidResult' };
 
@@ -21,8 +21,13 @@ export function getDocumentUploadOutcome(status: DocumentStatus): DocumentUpload
     if (status.classification === 'NOT_PO' && status.status === 'SUCCEEDED') return { kind: 'notPO' };
     if (status.classification === 'PO') {
         if (status.extractionStatus === 'SUCCEEDED') {
-            if (status.requestId !== null && status.requestId > 0 && status.requestStatus === 'PENDING_REVIEW') {
-                return { kind: 'ready', requestId: status.requestId };
+            if (
+                status.requestId !== null &&
+                status.requestId > 0 &&
+                status.requestReference !== null &&
+                status.requestStatus === 'PENDING_REVIEW'
+            ) {
+                return { kind: 'ready', requestReference: status.requestReference };
             }
             return { kind: 'invalidResult' };
         }

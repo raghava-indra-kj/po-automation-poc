@@ -6,7 +6,7 @@ vi.mock('@/infra/api/api-client', () => ({ createApiClient: () => ({ request: mo
 import { resetDemo } from './demo';
 
 const response = {
-    scope: 'gmail',
+    scope: 'all',
     deleted: {
         purchaseOrders: 2,
         poRequests: 2,
@@ -23,19 +23,9 @@ const response = {
 beforeEach(() => mockRequest.mockReset());
 
 describe('demo reset API contract', () => {
-    it('sends the backend-required confirmation with the selected scope', async () => {
+    it('always requests a full reset with the backend-required confirmation', async () => {
         mockRequest.mockResolvedValue(response);
-        await expect(resetDemo('gmail')).resolves.toEqual(response);
-        expect(mockRequest).toHaveBeenCalledWith({
-            method: 'POST',
-            url: '/demo/reset',
-            data: { scope: 'gmail', confirmation: 'RESET' },
-        });
-    });
-
-    it('supports full reset without replacing the existing API service', async () => {
-        mockRequest.mockResolvedValue({ ...response, scope: 'all' });
-        await resetDemo('all');
+        await expect(resetDemo()).resolves.toEqual(response);
         expect(mockRequest).toHaveBeenCalledWith({
             method: 'POST',
             url: '/demo/reset',
@@ -45,6 +35,6 @@ describe('demo reset API contract', () => {
 
     it('rejects an incomplete or fabricated successful reset response', async () => {
         mockRequest.mockResolvedValue({ scope: 'all', deleted: { poRequests: 1 } });
-        await expect(resetDemo('all')).rejects.toThrow();
+        await expect(resetDemo()).rejects.toThrow();
     });
 });

@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { documentSourceSchema, processingStatusSchema, requestStatusSchema, timestampSchema } from './common';
+import {
+    documentSourceSchema,
+    processingStatusSchema,
+    requestReferenceSchema,
+    requestStatusSchema,
+    timestampSchema,
+} from './common';
 
 export const uploadResponseSchema = z.strictObject({
     documentId: z.number().int(),
@@ -20,6 +26,7 @@ export const documentStatusSchema = z.strictObject({
     lastErrorCode: z.string().nullable(),
     lastErrorMessage: z.string().nullable(),
     requestId: z.number().int().nullable(),
+    requestReference: requestReferenceSchema.nullable(),
     receivedAt: timestampSchema,
     extractionJobId: z.number().int().nullable(),
     extractionStatus: processingStatusSchema.nullable(),

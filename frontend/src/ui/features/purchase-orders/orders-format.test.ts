@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { formatAcceptedAt, formatOrderAmount, formatOrderDate } from './orders-format';
 
 describe('Purchase Orders display formatting', () => {
-    it('uses actual currency, without inventing INR when currency is missing', () => {
-        expect(formatOrderAmount('85384.80', 'INR')).toContain('85,384.80');
-        expect(formatOrderAmount('85384.80', 'INR')).toContain('₹');
-        expect(formatOrderAmount('85384.80', 'USD')).toContain('$');
-        expect(formatOrderAmount(null, 'INR')).toBe('—');
-        expect(formatOrderAmount('123.00', null)).not.toContain('₹');
+    it('always uses INR and leaves missing amounts empty', () => {
+        expect(formatOrderAmount('85384.80')).toContain('85,384.80');
+        expect(formatOrderAmount('85384.80')).toContain('₹');
+        expect(formatOrderAmount('85384.80')).toBe('₹85,384.80');
+        expect(formatOrderAmount(null)).toBe('—');
+        expect(formatOrderAmount('123.00')).toBe('₹123.00');
     });
 
     it('preserves large precise amounts instead of rounding them through Number', () => {
-        expect(formatOrderAmount('9007199254740993.01', 'INR')).toBe('9007199254740993.01 INR');
+        expect(formatOrderAmount('9007199254740993.01')).toBe('₹9,00,71,99,25,47,40,993.01');
     });
 
     it('formats PO dates as calendar dates without applying browser timezone offsets', () => {

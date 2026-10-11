@@ -1,34 +1,17 @@
-type CurrencyFormatOptions = {
-    currency: string;
-    locale?: string;
-    currencyDisplay?: Intl.NumberFormatOptions['currencyDisplay'];
-    minimumFractionDigits?: number;
-    maximumFractionDigits?: number;
-};
+export const APP_CURRENCY = 'INR' as const;
+const integerFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
-/** Formats a monetary amount using the specified currency and locale. */
-export function formatCurrency(amount: number, options: CurrencyFormatOptions): string {
-    if (!Number.isFinite(amount)) {
-        throw new RangeError(`Invalid amount: expected a finite number, received ${String(amount)}`);
-    }
-
-    const {
-        currency,
-        locale = 'en-US',
-        currencyDisplay = 'symbol',
-        minimumFractionDigits,
-        maximumFractionDigits,
-    } = options;
-
-    if (typeof currency !== 'string' || currency.trim().length === 0) {
-        throw new TypeError('A valid currency code is required.');
-    }
-
-    return new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency,
-        currencyDisplay,
-        minimumFractionDigits,
-        maximumFractionDigits,
-    }).format(amount);
+/** Format wire decimals as INR without losing precision through a floating-point conversion. */
+export function formatINRAmount(amount: string | null, maximumFractionDigits: 2 | 4 = 2): string {
+    if (amount === null) return '—';
+    const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(amount);
+    if (!match) return `${amount} ${APP_CURRENCY}`;
+    const [, sign, integer, fraction = ''] = match;
+    const digits = Math.max(2, Math.min(maximumFractionDigits, fraction.replace(/0+$/, '').length));
+    const scale = 10n ** BigInt(digits);
+    let scaled = BigInt(integer) * scale + BigInt(fraction.padEnd(digits, '0').slice(0, digits));
+    if (Number(fraction[digits] ?? '0') >= 5) scaled += 1n;
+    const whole = integerFormat.format(scaled / scale);
+    const decimal = (scaled % scale).toString().padStart(digits, '0');
+    return `${sign}₹${whole}.${decimal}`;
 }

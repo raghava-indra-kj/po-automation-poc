@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import { APP_CURRENCY } from '@/core/formatting/currency';
+
+export const currencySchema = z.literal(APP_CURRENCY);
+export const requestReferenceSchema = z.string().regex(/^REQ-[2-9A-HJ-NP-Z]{12}$/);
 
 /** The FastAPI contracts serialize dates as ISO strings and Decimal values as strings. */
 export const dateSchema = z.iso.date();
@@ -55,7 +59,7 @@ export const poItemSchema = z.strictObject({
 export const extractedPOSchema = z.strictObject({
     poNumber: z.string().nullable(),
     poDate: dateSchema.nullable(),
-    currency: z.string().nullable(),
+    currency: currencySchema,
     buyer: partySchema,
     supplier: partySchema,
     billTo: destinationSchema,

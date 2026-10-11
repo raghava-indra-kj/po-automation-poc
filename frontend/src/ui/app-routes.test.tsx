@@ -79,7 +79,7 @@ describe('application shell routes', () => {
         );
         expect(within(header).queryByRole('navigation')).not.toBeInTheDocument();
         expect(within(header).queryByRole('button', { name: 'Manage Gmail connection' })).not.toBeInTheDocument();
-        expect(within(header).getByRole('button', { name: 'Reset demo data' })).toBeInTheDocument();
+        expect(within(header).getByRole('button', { name: 'Reset Demo Data' })).toBeInTheDocument();
         expect(within(header).getByText('Administrator')).toBeInTheDocument();
         expect(within(header).getByText('admin@gmail.com')).toBeInTheDocument();
         const pageBar = screen.getByRole('heading', { level: 1, name: 'Requests' }).closest('header')!;
@@ -105,7 +105,7 @@ describe('application shell routes', () => {
             }),
         ).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
-        expect(await screen.findByRole('dialog', { name: 'Upload purchase order' })).toBeInTheDocument();
+        expect(await screen.findByRole('dialog', { name: 'Upload Purchase Order' })).toBeInTheDocument();
         expect(screen.getByRole('heading', { level: 1, name: 'Requests', hidden: true })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Cancel' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -125,7 +125,7 @@ describe('application shell routes', () => {
             }),
         ).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
-        expect(await screen.findByRole('dialog', { name: 'Upload purchase order' })).toBeInTheDocument();
+        expect(await screen.findByRole('dialog', { name: 'Upload Purchase Order' })).toBeInTheDocument();
         expect(screen.getByRole('heading', { level: 1, name: 'Requests', hidden: true })).toBeInTheDocument();
     });
 
@@ -173,21 +173,21 @@ describe('application shell routes', () => {
     it('opens a separate demo-reset dialog without adding another business route', async () => {
         const user = userEvent.setup();
         renderRoute('/requests');
-        await user.click(screen.getByRole('button', { name: 'Reset demo data' }));
-        expect(screen.getByRole('dialog', { name: 'Reset demo data' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Reset selected data' })).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: 'Reset Demo Data' }));
+        expect(screen.getByRole('dialog', { name: 'Reset Demo Data' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Reset', exact: true })).toBeEnabled();
     });
 
-    it('uses a rail-free immersive layout for Request Review', () => {
+    it('keeps primary navigation visible for Request Review', () => {
         renderRoute('/requests/42');
         expect(screen.getByRole('heading', { level: 1, name: 'Review Request' })).toBeInTheDocument();
-        expect(screen.queryByRole('navigation', { name: 'Primary navigation' })).not.toBeInTheDocument();
+        expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Back to Requests' })).toHaveAttribute('href', '/requests');
     });
 
-    it('keeps the normal shell for confirmed order details', () => {
+    it('uses the shared detail workspace and keeps navigation for confirmed orders', () => {
         renderRoute('/purchase-orders/8');
-        expect(screen.getByRole('heading', { level: 1, name: 'Purchase Order Detail' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'Purchase Order' })).toBeInTheDocument();
         expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Back to Purchase Orders' })).toHaveAttribute(
             'href',
@@ -219,8 +219,8 @@ describe('application shell routes', () => {
     it('keeps Gmail controls out of the immersive review layout', () => {
         renderRoute('/requests/42');
         expect(screen.queryByRole('button', { name: 'Manage Gmail connection' })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Reset demo data' })).toBeInTheDocument();
-        expect(screen.queryByRole('navigation', { name: 'Primary navigation' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Reset Demo Data' })).toBeInTheDocument();
+        expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
     });
 });
 

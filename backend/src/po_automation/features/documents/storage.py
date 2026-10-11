@@ -36,8 +36,8 @@ def _filename_and_kind(raw_name: str | None) -> tuple[str, DocumentKind]:
     if not name or name in (".", ".."):
         raise _upload_error(422, "documents.invalid_filename", "The uploaded document has an invalid filename.")
     suffix = Path(name).suffix.lower().lstrip(".")
-    if suffix not in MIME_TYPES:
-        raise _upload_error(415, "documents.unsupported_type", "Upload a PDF, DOCX, or XLSX document.")
+    if suffix != "pdf":
+        raise _upload_error(415, "documents.unsupported_type", "Only PDF files are supported.")
     # The storage key never uses the filename; truncate only its display representation.
     name = name[-255:]
     return name, cast(DocumentKind, suffix)

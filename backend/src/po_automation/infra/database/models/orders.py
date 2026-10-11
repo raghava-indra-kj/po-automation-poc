@@ -7,6 +7,8 @@ from sqlalchemy import CHAR, JSON, CheckConstraint, ForeignKey, Index, String, T
 from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from ....core.currency import APP_CURRENCY
+from ....core.request_references import generate_request_reference
 from ..base import ID_TYPE, UNSIGNED_INT, UTC_DATETIME, Base, IdentifierMixin, TimestampsMixin
 from .documents import SourceDocument
 
@@ -16,7 +18,12 @@ class POHeaderMixin:
 
     po_number: Mapped[str | None] = mapped_column(String(100))
     po_date: Mapped[date | None]
-    currency: Mapped[str | None] = mapped_column(CHAR(3))
+    currency: Mapped[str] = mapped_column(
+        CHAR(3).with_variant(mysql.CHAR(3, charset="ascii", collation="ascii_bin"), "mysql"),
+        nullable=False,
+        default=APP_CURRENCY,
+        server_default=APP_CURRENCY,
+    )
     buyer_name: Mapped[str | None] = mapped_column(String(255))
     buyer_address: Mapped[str | None] = mapped_column(Text)
     buyer_gstin: Mapped[str | None] = mapped_column(String(20))
@@ -57,14 +64,21 @@ class PORequest(IdentifierMixin, POHeaderMixin, TimestampsMixin, Base):
     __tablename__ = "po_requests"
     __table_args__ = (
         UniqueConstraint("source_document_id", name="uq_pr_source_document"),
+        UniqueConstraint("reference", name="uq_pr_reference"),
         Index("idx_pr_status_created", "status", "created_at"),
         Index("idx_pr_po_number", "po_number"),
         CheckConstraint(
             "status IN ('PROCESSING', 'PENDING_REVIEW', 'ACCEPTED', 'REJECTED', 'FAILED')", name="pr_status"
         ),
+        CheckConstraint("currency = 'INR'", name="pr_currency"),
         {"mysql_engine": "InnoDB"},
     )
 
+    reference: Mapped[str] = mapped_column(
+        String(16).with_variant(mysql.VARCHAR(16, charset="ascii", collation="ascii_bin"), "mysql"),
+        nullable=False,
+        default=generate_request_reference,
+    )
     source_document_id: Mapped[int] = mapped_column(
         ID_TYPE, ForeignKey("source_documents.id", ondelete="RESTRICT"), nullable=False
     )
@@ -99,6 +113,7 @@ class PurchaseOrder(IdentifierMixin, POHeaderMixin, TimestampsMixin, Base):
         Index("idx_po_number", "po_number"),
         Index("idx_po_date", "po_date"),
         Index("idx_po_accepted_at", "accepted_at"),
+        CheckConstraint("currency = 'INR'", name="po_currency"),
         {"mysql_engine": "InnoDB"},
     )
 

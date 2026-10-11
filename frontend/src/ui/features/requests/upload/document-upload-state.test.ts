@@ -15,6 +15,7 @@ function status(patch: Partial<DocumentStatus> = {}): DocumentStatus {
         lastErrorCode: null,
         lastErrorMessage: null,
         requestId: null,
+        requestReference: patch.requestId ? 'REQ-7K9M2X8P4Q6D' : null,
         receivedAt: '2026-10-09T10:00:00+00:00',
         extractionJobId: null,
         extractionStatus: null,
@@ -64,7 +65,8 @@ describe('backend-driven document polling outcomes', () => {
             requestStatus: 'PENDING_REVIEW',
             status: 'SUCCEEDED',
         });
-        expect(getDocumentUploadOutcome(complete)).toEqual({ kind: 'ready', requestId: 12 });
+        expect(getDocumentUploadOutcome(complete)).toEqual({ kind: 'ready', requestReference: 'REQ-7K9M2X8P4Q6D' });
+        expect(getDocumentUploadOutcome({ ...complete, requestReference: null }).kind).toBe('invalidResult');
         expect(isTerminalDocumentStatus(complete)).toBe(true);
     });
     it('does not treat NOT_PO as a Request or processing failure', () => {

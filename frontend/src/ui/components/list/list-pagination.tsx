@@ -11,7 +11,7 @@ export function ListPagination({
     onPageChange,
 }: {
     data: ListPageInfo;
-    kind: 'orders' | 'requests';
+    kind: 'orders' | 'requests' | 'processing';
     onPageChange: (page: number) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
@@ -22,13 +22,26 @@ export function ListPagination({
         <Pagination size="sm" className="po-list-pagination" aria-label={t('lists.pagination')}>
             <Pagination.Summary>
                 {total === 0
-                    ? t(kind === 'orders' ? 'orders.pagination.empty' : 'requests.pagination.empty')
-                    : t(kind === 'orders' ? 'orders.pagination.range' : 'requests.pagination.range', {
-                          first: (page - 1) * pageSize + 1,
-                          last: Math.min(page * pageSize, total),
-                          total,
-                          count: total,
-                      })}
+                    ? t(
+                          kind === 'orders'
+                              ? 'orders.pagination.empty'
+                              : kind === 'processing'
+                                ? 'processing.pagination.empty'
+                                : 'requests.pagination.empty',
+                      )
+                    : t(
+                          kind === 'orders'
+                              ? 'orders.pagination.range'
+                              : kind === 'processing'
+                                ? 'processing.pagination.range'
+                                : 'requests.pagination.range',
+                          {
+                              first: (page - 1) * pageSize + 1,
+                              last: Math.min(page * pageSize, total),
+                              total,
+                              count: total,
+                          },
+                      )}
             </Pagination.Summary>
             <Pagination.Content>
                 <Pagination.Item>

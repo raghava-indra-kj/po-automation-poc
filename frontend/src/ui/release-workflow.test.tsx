@@ -33,11 +33,15 @@ vi.mock('@/infra/api/po-automation/processing', () => ({
     retryProcessingJob: vi.fn(),
 }));
 vi.mock('@/infra/api/po-automation/demo', () => ({ resetDemo: vi.fn() }));
+vi.mock('./features/requests/review/request-document-viewer', () => ({
+    RequestDocumentViewer: () => <section aria-label="Original Document">PDF preview</section>,
+}));
 
 const i18n = i18next.createInstance();
 const timestamp = '2026-10-09T10:24:00+00:00';
 const request: RequestDetails = {
     id: 11,
+    reference: 'REQ-7K9M2X8P4Q6D',
     status: 'PENDING_REVIEW',
     document: {
         id: 21,
@@ -104,6 +108,7 @@ beforeEach(() => {
                 : [
                       {
                           id: 11,
+                          reference: request.reference,
                           poNumber: request.po.poNumber,
                           poDate: request.po.poDate,
                           buyerName: request.po.buyer.name,
@@ -134,6 +139,7 @@ beforeEach(() => {
     const confirmed: OrderDetails = {
         id: 44,
         sourceRequestId: 11,
+        sourceRequestReference: request.reference,
         po: request.po,
         acceptedAt: timestamp,
         createdAt: timestamp,
@@ -156,15 +162,15 @@ describe('release workflow across application routes', () => {
         );
 
         await user.click(await screen.findByRole('link', { name: 'Velvet Roots Beauty' }));
-        expect(await screen.findByRole('heading', { level: 1, name: 'Review Request' })).toBeInTheDocument();
-        expect(await screen.findByRole('button', { name: 'Accept PO' })).toBeEnabled();
-        await user.click(screen.getByRole('button', { name: 'Accept PO' }));
-        await user.click(await screen.findByRole('button', { name: 'Confirm acceptance' }));
+        expect(await screen.findByRole('heading', { level: 1, name: 'Velvet Roots Beauty' })).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: 'Accept' })).toBeEnabled();
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
         await waitFor(() => expect(acceptRequest).toHaveBeenCalledOnce());
-        expect(await screen.findByRole('heading', { level: 1, name: 'Purchase Order Detail' })).toBeInTheDocument();
+        expect(await screen.findByRole('link', { name: 'View Request' })).toBeInTheDocument();
         await waitFor(() => expect(getOrder).toHaveBeenCalledWith(44));
         expect(router.state.location.pathname).toBe('/purchase-orders/44');
-        expect(screen.queryByRole('button', { name: 'Accept PO' })).not.toBeInTheDocument();
+        expect(screen.getAllByText('₹735.00').length).toBeGreaterThan(0);
+        expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Download PO' })).not.toBeInTheDocument();
     });
 });

@@ -1,0 +1,183 @@
+{
+  "pdfCount": 10,
+  "pageCount": 10,
+  "itemCount": 31,
+  "rendering": "HTML/CSS exported through Chromium",
+  "aiExtractionVerified": false,
+  "visualInspection": "Passed: all 10 single-page A4 exports reviewed for alignment, legibility, clipping and overlap",
+  "layoutChecks": [
+    {
+      "filename": "01_VA7K2M_Vardhan_Auto_Components.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 987.53125,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    },
+    {
+      "filename": "02_KP4R8N_Kaveri_Precision_Engineering.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 972.8125,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    },
+    {
+      "filename": "03_PE6T3Q_Prakash_Electronics_Manufacturing.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 974.484375,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    },
+    {
+      "filename": "04_HP9B5X_Horizon_Packaging_Solutions.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 989,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    },
+    {
+      "filename": "05_MF2D7W_Malabar_Furniture_Systems.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 1003.71875,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    },
+    {
+      "filename": "06_DM8G4L_Deccan_Metal_Finishers.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 989,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    },
+    {
+      "filename": "07_SH3C9V_Shakti_Home_Appliances.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 958.09375,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    },
+    {
+      "filename": "08_NT5F2J_Narmada_Textile_Packaging.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 989,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    },
+    {
+      "filename": "09_GE7H6P_GreenVolt_Energy_Systems.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 974.484375,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    },
+    {
+      "filename": "10_SI4M8R_Suryodaya_Industrial_Services.pdf",
+      "sheetHeight": 1122.515625,
+      "contentBottom": 1051.09375,
+      "footerTop": 1070.734375,
+      "overflow": 0
+    }
+  ],
+  "files": [
+    {
+      "filename": "01_VA7K2M_Vardhan_Auto_Components.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 3,
+      "printedValuesVerified": 52,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "ca747dbcbb05af826986d63a34a0aba9e8add426a4b70bfcc684288ccee6ae65"
+    },
+    {
+      "filename": "02_KP4R8N_Kaveri_Precision_Engineering.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 3,
+      "printedValuesVerified": 52,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "a51a2da268bbb7c856f2a2d750807a8277b67f82e4069749b099b51b3f45f5bf"
+    },
+    {
+      "filename": "03_PE6T3Q_Prakash_Electronics_Manufacturing.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 3,
+      "printedValuesVerified": 52,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "71f0d2c621338a4d18c962b4915448ac0296e26e6b3536dc48ecd6eac60f46f7"
+    },
+    {
+      "filename": "04_HP9B5X_Horizon_Packaging_Solutions.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 3,
+      "printedValuesVerified": 52,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "826ffc990a8bd7123ca0e7354892f018154ea2b1e312711ec8e28d07cefbcf49"
+    },
+    {
+      "filename": "05_MF2D7W_Malabar_Furniture_Systems.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 3,
+      "printedValuesVerified": 52,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "d48b0a1e445579e1341d53968e754b680afc42f006375a3f430302d58ad644dc"
+    },
+    {
+      "filename": "06_DM8G4L_Deccan_Metal_Finishers.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 3,
+      "printedValuesVerified": 52,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "e4b77cd838f274e7177d29d1e3bc50c239a474df8597daf99cb9c8669944f745"
+    },
+    {
+      "filename": "07_SH3C9V_Shakti_Home_Appliances.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 3,
+      "printedValuesVerified": 52,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "a0ed38692ccf98ec7db44c82f8f187fd7b9a9f1c1c64f8dd3593649188003ce2"
+    },
+    {
+      "filename": "08_NT5F2J_Narmada_Textile_Packaging.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 3,
+      "printedValuesVerified": 52,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "bf226cef414651a59cd5d8ba381a338d46b58dd2d740463bee78441d227c9fbb"
+    },
+    {
+      "filename": "09_GE7H6P_GreenVolt_Energy_Systems.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 3,
+      "printedValuesVerified": 52,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "0b1f49c0f01de618465bf88340989400b02d46e1e67434343f8020a5f3fc20c2"
+    },
+    {
+      "filename": "10_SI4M8R_Suryodaya_Industrial_Services.pdf",
+      "pages": 1,
+      "pageFormat": "A4 portrait",
+      "items": 4,
+      "printedValuesVerified": 62,
+      "textWithinPageBounds": true,
+      "arithmeticReconciles": true,
+      "sha256": "763141eb94daf2e06ea5e33ece96713953b35fa4c5095fff1322a51e47814a76"
+    }
+  ],
+  "visualInspectionDate": "2026-10-11"
+}

@@ -1,0 +1,734 @@
+{
+  "01_VA7K2M_Vardhan_Auto_Components.pdf": {
+    "poNumber": "PO-2026-VA7K2M",
+    "poDate": "2026-10-01",
+    "currency": "INR",
+    "buyer": {
+      "name": "Vardhan Auto Components Pvt. Ltd.",
+      "address": "Plot 18, Precision Industrial Estate\nBhosari\nPune, Maharashtra 411026\nIndia",
+      "gstin": "27AAACD1001A1ZS"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "Vardhan Auto Components Pvt. Ltd.",
+      "address": "Plot 18, Precision Industrial Estate\nBhosari\nPune, Maharashtra 411026\nIndia"
+    },
+    "shipTo": {
+      "name": "Vardhan Auto Components Pvt. Ltd. - Automotive assembly stores",
+      "address": "Plant 2 Receiving Bay\nPlot 42, Auto Components Park\nChakan, Pune, Maharashtra 410501\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-L243-050",
+        "description": "LOCTITE 243 - medium-strength threadlocker",
+        "hsnCode": "35061000",
+        "quantity": 24,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 20400.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-L638-050",
+        "description": "LOCTITE 638 - retaining compound for cylindrical metal parts",
+        "hsnCode": "35061000",
+        "quantity": 12,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 950,
+        "taxRate": 18,
+        "lineAmount": 11400.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-BC750-20KG",
+        "description": "BONDERITE C-NE 750 - neutral industrial cleaner for metal components",
+        "hsnCode": "34029099",
+        "quantity": 100,
+        "uom": "Kg",
+        "packSize": "20 kg can",
+        "unitPrice": 220,
+        "taxRate": 18,
+        "lineAmount": 22000.0
+      }
+    ],
+    "totals": {
+      "subtotal": 53800.0,
+      "discountAmount": 800.0,
+      "taxRate": 18,
+      "taxAmount": 9540.0,
+      "grandTotal": 62540.0
+    },
+    "requestedDeliveryDate": "2026-10-16",
+    "deliveryInstructions": "- Receive at Plant 2, Bay A between 09:00 and 16:00 on weekdays.\n- Dispatch in sealed original packs with legible batch labels.\n- Notify procurement one day before arrival.",
+    "paymentTerms": "Net 30 days from delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Fastener and bearing assembly.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  },
+  "02_KP4R8N_Kaveri_Precision_Engineering.pdf": {
+    "poNumber": "PO-2026-KP4R8N",
+    "poDate": "2026-10-02",
+    "currency": "INR",
+    "buyer": {
+      "name": "Kaveri Precision Engineering Pvt. Ltd.",
+      "address": "Unit 7, Engineering Industrial Estate\nSIDCO, Kurichi\nCoimbatore, Tamil Nadu 641021\nIndia",
+      "gstin": "33AAACD1002A1ZY"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "Kaveri Precision Engineering Pvt. Ltd.",
+      "address": "Unit 7, Engineering Industrial Estate\nSIDCO, Kurichi\nCoimbatore, Tamil Nadu 641021\nIndia"
+    },
+    "shipTo": {
+      "name": "Kaveri Precision Engineering Pvt. Ltd. - Machine assembly stores",
+      "address": "Unit 7, Engineering Industrial Estate\nSIDCO, Kurichi\nCoimbatore, Tamil Nadu 641021\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-L518-050",
+        "description": "LOCTITE 518 - gasket sealant for rigid metal flanges",
+        "hsnCode": "35061000",
+        "quantity": 16,
+        "uom": "Pack",
+        "packSize": "50 ml",
+        "unitPrice": 1100,
+        "taxRate": 18,
+        "lineAmount": 17600.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-L638-050",
+        "description": "LOCTITE 638 - retaining compound for cylindrical metal parts",
+        "hsnCode": "35061000",
+        "quantity": 20,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 950,
+        "taxRate": 18,
+        "lineAmount": 19000.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-SF7063-400",
+        "description": "LOCTITE SF 7063 - surface preparation cleaner",
+        "hsnCode": "38140090",
+        "quantity": 24,
+        "uom": "Aerosol Can",
+        "packSize": "400 ml",
+        "unitPrice": 600,
+        "taxRate": 18,
+        "lineAmount": 14400.0
+      }
+    ],
+    "totals": {
+      "subtotal": 51000.0,
+      "discountAmount": 0.0,
+      "taxRate": 18,
+      "taxAmount": 9180.0,
+      "grandTotal": 60180.0
+    },
+    "requestedDeliveryDate": "2026-10-19",
+    "deliveryInstructions": "1. Deliver to machine assembly stores between 10:00 and 17:00.\n2. Separate cleaners from adhesive cartons.\n3. Include the packing list with the shipment.",
+    "paymentTerms": "Net 45 days from delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Pump and gearbox assembly.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  },
+  "03_PE6T3Q_Prakash_Electronics_Manufacturing.pdf": {
+    "poNumber": "PO-2026-PE6T3Q",
+    "poDate": "2026-10-03",
+    "currency": "INR",
+    "buyer": {
+      "name": "Prakash Electronics Manufacturing Pvt. Ltd.",
+      "address": "Plot 12, Electronics Assembly Park\nSector 63\nNoida, Uttar Pradesh 201301\nIndia",
+      "gstin": "09AAACD1003A1ZO"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "Prakash Electronics Manufacturing Pvt. Ltd.",
+      "address": "Plot 12, Electronics Assembly Park\nSector 63\nNoida, Uttar Pradesh 201301\nIndia"
+    },
+    "shipTo": {
+      "name": "Prakash Electronics Manufacturing Pvt. Ltd. - Enclosure assembly stores",
+      "address": "Assembly Building B\nPlot 26, Industrial Assembly Estate\nGreater Noida, Uttar Pradesh 201306\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-L406-020",
+        "description": "LOCTITE 406 - instant adhesive for plastics and rubber",
+        "hsnCode": "35061000",
+        "quantity": 40,
+        "uom": "Bottle",
+        "packSize": "20 g",
+        "unitPrice": 650,
+        "taxRate": 18,
+        "lineAmount": 26000.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-EA9466-400",
+        "description": "LOCTITE EA 9466 - two-part structural epoxy adhesive",
+        "hsnCode": "35061000",
+        "quantity": 12,
+        "uom": "Dual Cartridge",
+        "packSize": "400 ml",
+        "unitPrice": 5200,
+        "taxRate": 18,
+        "lineAmount": 62400.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-SF7063-400",
+        "description": "LOCTITE SF 7063 - surface preparation cleaner",
+        "hsnCode": "38140090",
+        "quantity": 12,
+        "uom": "Aerosol Can",
+        "packSize": "400 ml",
+        "unitPrice": 600,
+        "taxRate": 18,
+        "lineAmount": 7200.0
+      }
+    ],
+    "totals": {
+      "subtotal": 95600.0,
+      "discountAmount": 1600.0,
+      "taxRate": 18,
+      "taxAmount": 16920.0,
+      "grandTotal": 110920.0
+    },
+    "requestedDeliveryDate": "2026-10-20",
+    "deliveryInstructions": "- Deliver to Assembly Building B, receiving desk.\n- Keep dual cartridges in their original protective cartons.\n- Email the packing list before dispatch.",
+    "paymentTerms": "30% advance on order confirmation; balance within 30 days of delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Plastic components and enclosure bonding.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  },
+  "04_HP9B5X_Horizon_Packaging_Solutions.pdf": {
+    "poNumber": "PO-2026-HP9B5X",
+    "poDate": "2026-10-04",
+    "currency": "INR",
+    "buyer": {
+      "name": "Horizon Packaging Solutions Pvt. Ltd.",
+      "address": "Plot 31, Packaging Industrial Estate\nVatva\nAhmedabad, Gujarat 382445\nIndia",
+      "gstin": "24AAACD1004A1ZV"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "Horizon Packaging Solutions Pvt. Ltd.",
+      "address": "Plot 31, Packaging Industrial Estate\nVatva\nAhmedabad, Gujarat 382445\nIndia"
+    },
+    "shipTo": {
+      "name": "Horizon Packaging Solutions Pvt. Ltd. - Packaging line stores",
+      "address": "Plot 31, Packaging Industrial Estate\nVatva\nAhmedabad, Gujarat 382445\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-TS100-25KG",
+        "description": "TECHNOMELT SUPRA 100 - case and carton sealing hot melt adhesive",
+        "hsnCode": "35069190",
+        "quantity": 500,
+        "uom": "Kg",
+        "packSize": "25 kg sack",
+        "unitPrice": 280,
+        "taxRate": 18,
+        "lineAmount": 140000.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-L243-050",
+        "description": "LOCTITE 243 - medium-strength threadlocker",
+        "hsnCode": "35061000",
+        "quantity": 12,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 10200.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-SF7063-400",
+        "description": "LOCTITE SF 7063 - surface preparation cleaner",
+        "hsnCode": "38140090",
+        "quantity": 12,
+        "uom": "Aerosol Can",
+        "packSize": "400 ml",
+        "unitPrice": 600,
+        "taxRate": 18,
+        "lineAmount": 7200.0
+      }
+    ],
+    "totals": {
+      "subtotal": 157400.0,
+      "discountAmount": 2400.0,
+      "taxRate": 18,
+      "taxAmount": 27900.0,
+      "grandTotal": 182900.0
+    },
+    "requestedDeliveryDate": "2026-10-21",
+    "deliveryInstructions": "1. Supply hot melt adhesive in 25 kg sacks.\n2. Deliver palletized sacks to the dry-material warehouse.\n3. Pack equipment-maintenance consumables separately.",
+    "paymentTerms": "Net 30 days from delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Carton sealing production and equipment maintenance.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  },
+  "05_MF2D7W_Malabar_Furniture_Systems.pdf": {
+    "poNumber": "PO-2026-MF2D7W",
+    "poDate": "2026-10-05",
+    "currency": "INR",
+    "buyer": {
+      "name": "Malabar Furniture Systems Pvt. Ltd.",
+      "address": "Unit 9, Furniture Manufacturing Estate\nKalamassery\nKochi, Kerala 683104\nIndia",
+      "gstin": "32AAACD1005A1ZX"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "Malabar Furniture Systems Pvt. Ltd.",
+      "address": "Unit 9, Furniture Manufacturing Estate\nKalamassery\nKochi, Kerala 683104\nIndia"
+    },
+    "shipTo": {
+      "name": "Malabar Furniture Systems Pvt. Ltd. - Furniture production stores",
+      "address": "Unit 9, Furniture Manufacturing Estate\nKalamassery\nKochi, Kerala 683104\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-TKS217-25KG",
+        "description": "TECHNOMELT DORUS KS 217 - EVA hot melt adhesive for edgebanding",
+        "hsnCode": "35069190",
+        "quantity": 250,
+        "uom": "Kg",
+        "packSize": "25 kg bag",
+        "unitPrice": 250,
+        "taxRate": 18,
+        "lineAmount": 62500.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-ADL1040-30KG",
+        "description": "AQUENCE DL 1040 - water-based D4 wood assembly adhesive",
+        "hsnCode": "35069190",
+        "quantity": 180,
+        "uom": "Kg",
+        "packSize": "30 kg pail",
+        "unitPrice": 180,
+        "taxRate": 18,
+        "lineAmount": 32400.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-MS939-290",
+        "description": "TEROSON MS 939 - flexible adhesive and sealant, black",
+        "hsnCode": "32141000",
+        "quantity": 24,
+        "uom": "Cartridge",
+        "packSize": "290 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 20400.0
+      }
+    ],
+    "totals": {
+      "subtotal": 115300.0,
+      "discountAmount": 2300.0,
+      "taxRate": 18,
+      "taxAmount": 20340.0,
+      "grandTotal": 133340.0
+    },
+    "requestedDeliveryDate": "2026-10-22",
+    "deliveryInstructions": "- Deliver hot melt bags and wood adhesive pails on separate pallets.\n- Receive at the furniture production warehouse from 09:30 to 16:30.\n- Protect all containers from damage during transit.",
+    "paymentTerms": "Net 30 days from delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Edgebanding, wood assembly, and fittings.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  },
+  "06_DM8G4L_Deccan_Metal_Finishers.pdf": {
+    "poNumber": "PO-2026-DM8G4L",
+    "poDate": "2026-10-06",
+    "currency": "INR",
+    "buyer": {
+      "name": "Deccan Metal Finishers Pvt. Ltd.",
+      "address": "Plot 22, Metal Processing Estate\nJeedimetla\nHyderabad, Telangana 500055\nIndia",
+      "gstin": "36AAACD1006A1ZO"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "Deccan Metal Finishers Pvt. Ltd.",
+      "address": "Plot 22, Metal Processing Estate\nJeedimetla\nHyderabad, Telangana 500055\nIndia"
+    },
+    "shipTo": {
+      "name": "Deccan Metal Finishers Pvt. Ltd. - Metal processing stores",
+      "address": "Plot 22, Metal Processing Estate\nJeedimetla\nHyderabad, Telangana 500055\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-BC750-20KG",
+        "description": "BONDERITE C-NE 750 - neutral industrial cleaner for metal components",
+        "hsnCode": "34029099",
+        "quantity": 200,
+        "uom": "Kg",
+        "packSize": "20 kg can",
+        "unitPrice": 220,
+        "taxRate": 18,
+        "lineAmount": 44000.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-SF7063-400",
+        "description": "LOCTITE SF 7063 - surface preparation cleaner",
+        "hsnCode": "38140090",
+        "quantity": 36,
+        "uom": "Aerosol Can",
+        "packSize": "400 ml",
+        "unitPrice": 600,
+        "taxRate": 18,
+        "lineAmount": 21600.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-L243-050",
+        "description": "LOCTITE 243 - medium-strength threadlocker",
+        "hsnCode": "35061000",
+        "quantity": 12,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 10200.0
+      }
+    ],
+    "totals": {
+      "subtotal": 75800.0,
+      "discountAmount": 800.0,
+      "taxRate": 18,
+      "taxAmount": 13500.0,
+      "grandTotal": 88500.0
+    },
+    "requestedDeliveryDate": "2026-10-23",
+    "deliveryInstructions": "1. Deliver cleaner cans to the chemical receiving area.\n2. Include applicable safety data sheets and a batch list.\n3. Notify the warehouse supervisor before unloading.",
+    "paymentTerms": "Net 45 days from delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Component cleaning and line maintenance.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  },
+  "07_SH3C9V_Shakti_Home_Appliances.pdf": {
+    "poNumber": "PO-2026-SH3C9V",
+    "poDate": "2026-10-07",
+    "currency": "INR",
+    "buyer": {
+      "name": "Shakti Home Appliances Pvt. Ltd.",
+      "address": "Plot 15, Appliance Assembly Park\nAmbattur Industrial Estate\nChennai, Tamil Nadu 600058\nIndia",
+      "gstin": "33AAACD1007A1ZT"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "Shakti Home Appliances Pvt. Ltd.",
+      "address": "Plot 15, Appliance Assembly Park\nAmbattur Industrial Estate\nChennai, Tamil Nadu 600058\nIndia"
+    },
+    "shipTo": {
+      "name": "Shakti Home Appliances Pvt. Ltd. - Appliance assembly stores",
+      "address": "Plot 15, Appliance Assembly Park\nAmbattur Industrial Estate\nChennai, Tamil Nadu 600058\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-MS939-290",
+        "description": "TEROSON MS 939 - flexible adhesive and sealant, black",
+        "hsnCode": "32141000",
+        "quantity": 60,
+        "uom": "Cartridge",
+        "packSize": "290 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 51000.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-L243-050",
+        "description": "LOCTITE 243 - medium-strength threadlocker",
+        "hsnCode": "35061000",
+        "quantity": 24,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 20400.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-L406-020",
+        "description": "LOCTITE 406 - instant adhesive for plastics and rubber",
+        "hsnCode": "35061000",
+        "quantity": 24,
+        "uom": "Bottle",
+        "packSize": "20 g",
+        "unitPrice": 650,
+        "taxRate": 18,
+        "lineAmount": 15600.0
+      }
+    ],
+    "totals": {
+      "subtotal": 87000.0,
+      "discountAmount": 1000.0,
+      "taxRate": 18,
+      "taxAmount": 15480.0,
+      "grandTotal": 101480.0
+    },
+    "requestedDeliveryDate": "2026-10-26",
+    "deliveryInstructions": "- Deliver to appliance assembly stores, Gate 3.\n- Identify each product and pack size on the carton label.\n- Send dispatch details one working day before arrival.",
+    "paymentTerms": "Net 30 days from delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Panel sealing and assembly fasteners.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  },
+  "08_NT5F2J_Narmada_Textile_Packaging.pdf": {
+    "poNumber": "PO-2026-NT5F2J",
+    "poDate": "2026-10-08",
+    "currency": "INR",
+    "buyer": {
+      "name": "Narmada Textile Packaging Pvt. Ltd.",
+      "address": "Plot 28, Textile Packaging Estate\nSachin\nSurat, Gujarat 394230\nIndia",
+      "gstin": "24AAACD1008A1ZR"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "Narmada Textile Packaging Pvt. Ltd.",
+      "address": "Plot 28, Textile Packaging Estate\nSachin\nSurat, Gujarat 394230\nIndia"
+    },
+    "shipTo": {
+      "name": "Narmada Textile Packaging Pvt. Ltd. - Textile packaging stores",
+      "address": "Plot 28, Textile Packaging Estate\nSachin\nSurat, Gujarat 394230\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-TS100-25KG",
+        "description": "TECHNOMELT SUPRA 100 - case and carton sealing hot melt adhesive",
+        "hsnCode": "35069190",
+        "quantity": 300,
+        "uom": "Kg",
+        "packSize": "25 kg sack",
+        "unitPrice": 280,
+        "taxRate": 18,
+        "lineAmount": 84000.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-L243-050",
+        "description": "LOCTITE 243 - medium-strength threadlocker",
+        "hsnCode": "35061000",
+        "quantity": 10,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 8500.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-SF7063-400",
+        "description": "LOCTITE SF 7063 - surface preparation cleaner",
+        "hsnCode": "38140090",
+        "quantity": 10,
+        "uom": "Aerosol Can",
+        "packSize": "400 ml",
+        "unitPrice": 600,
+        "taxRate": 18,
+        "lineAmount": 6000.0
+      }
+    ],
+    "totals": {
+      "subtotal": 98500.0,
+      "discountAmount": 0.0,
+      "taxRate": 18,
+      "taxAmount": 17730.0,
+      "grandTotal": 116230.0
+    },
+    "requestedDeliveryDate": "2026-10-27",
+    "deliveryInstructions": "1. Deliver adhesive sacks to the packaging-material warehouse.\n2. Keep maintenance consumables in a separate carton.\n3. Include product codes on the packing list.",
+    "paymentTerms": "20% advance on order confirmation; balance within 30 days of delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Shipping-carton sealing and packaging-machine maintenance.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  },
+  "09_GE7H6P_GreenVolt_Energy_Systems.pdf": {
+    "poNumber": "PO-2026-GE7H6P",
+    "poDate": "2026-10-09",
+    "currency": "INR",
+    "buyer": {
+      "name": "GreenVolt Energy Systems Pvt. Ltd.",
+      "address": "Plot 16, Energy Equipment Estate\nPeenya\nBengaluru, Karnataka 560058\nIndia",
+      "gstin": "29AAACD1009A1ZG"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "GreenVolt Energy Systems Pvt. Ltd.",
+      "address": "Plot 16, Energy Equipment Estate\nPeenya\nBengaluru, Karnataka 560058\nIndia"
+    },
+    "shipTo": {
+      "name": "GreenVolt Energy Systems Pvt. Ltd. - Energy equipment assembly stores",
+      "address": "Assembly Plant 2\nPlot 33, Equipment Manufacturing Park\nBommasandra, Bengaluru, Karnataka 560099\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-MS939-290",
+        "description": "TEROSON MS 939 - flexible adhesive and sealant, black",
+        "hsnCode": "32141000",
+        "quantity": 48,
+        "uom": "Cartridge",
+        "packSize": "290 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 40800.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-EA9466-400",
+        "description": "LOCTITE EA 9466 - two-part structural epoxy adhesive",
+        "hsnCode": "35061000",
+        "quantity": 8,
+        "uom": "Dual Cartridge",
+        "packSize": "400 ml",
+        "unitPrice": 5200,
+        "taxRate": 18,
+        "lineAmount": 41600.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-L243-050",
+        "description": "LOCTITE 243 - medium-strength threadlocker",
+        "hsnCode": "35061000",
+        "quantity": 24,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 20400.0
+      }
+    ],
+    "totals": {
+      "subtotal": 102800.0,
+      "discountAmount": 2800.0,
+      "taxRate": 18,
+      "taxAmount": 18000.0,
+      "grandTotal": 118000.0
+    },
+    "requestedDeliveryDate": "2026-10-28",
+    "deliveryInstructions": "- Deliver to Assembly Plant 2, receiving dock.\n- Keep adhesive cartridges in their original protective packaging.\n- Coordinate arrival with the receiving team.",
+    "paymentTerms": "Net 30 days from delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Enclosure bonding, sealing, and fasteners.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  },
+  "10_SI4M8R_Suryodaya_Industrial_Services.pdf": {
+    "poNumber": "PO-2026-SI4M8R",
+    "poDate": "2026-10-10",
+    "currency": "INR",
+    "buyer": {
+      "name": "Suryodaya Industrial Services Pvt. Ltd.",
+      "address": "Unit 11, Maintenance Services Estate\nVishwakarma Industrial Area\nJaipur, Rajasthan 302013\nIndia",
+      "gstin": "08AAACD1010A1ZR"
+    },
+    "supplier": {
+      "name": "Henkel India Pvt. Ltd.",
+      "address": "Henkel House, Off Western Express Highway\nMumbai, Maharashtra\nIndia",
+      "gstin": "27AAACH1234B1ZB"
+    },
+    "billTo": {
+      "name": "Suryodaya Industrial Services Pvt. Ltd.",
+      "address": "Unit 11, Maintenance Services Estate\nVishwakarma Industrial Area\nJaipur, Rajasthan 302013\nIndia"
+    },
+    "shipTo": {
+      "name": "Suryodaya Industrial Services Pvt. Ltd. - Maintenance stores",
+      "address": "Unit 11, Maintenance Services Estate\nVishwakarma Industrial Area\nJaipur, Rajasthan 302013\nIndia"
+    },
+    "items": [
+      {
+        "lineNumber": 1,
+        "productCode": "DEMO-L243-050",
+        "description": "LOCTITE 243 - medium-strength threadlocker",
+        "hsnCode": "35061000",
+        "quantity": 20,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 850,
+        "taxRate": 18,
+        "lineAmount": 17000.0
+      },
+      {
+        "lineNumber": 2,
+        "productCode": "DEMO-L638-050",
+        "description": "LOCTITE 638 - retaining compound for cylindrical metal parts",
+        "hsnCode": "35061000",
+        "quantity": 10,
+        "uom": "Bottle",
+        "packSize": "50 ml",
+        "unitPrice": 950,
+        "taxRate": 18,
+        "lineAmount": 9500.0
+      },
+      {
+        "lineNumber": 3,
+        "productCode": "DEMO-L518-050",
+        "description": "LOCTITE 518 - gasket sealant for rigid metal flanges",
+        "hsnCode": "35061000",
+        "quantity": 10,
+        "uom": "Pack",
+        "packSize": "50 ml",
+        "unitPrice": 1100,
+        "taxRate": 18,
+        "lineAmount": 11000.0
+      },
+      {
+        "lineNumber": 4,
+        "productCode": "DEMO-SF7063-400",
+        "description": "LOCTITE SF 7063 - surface preparation cleaner",
+        "hsnCode": "38140090",
+        "quantity": 20,
+        "uom": "Aerosol Can",
+        "packSize": "400 ml",
+        "unitPrice": 600,
+        "taxRate": 18,
+        "lineAmount": 12000.0
+      }
+    ],
+    "totals": {
+      "subtotal": 49500.0,
+      "discountAmount": 500.0,
+      "taxRate": 18,
+      "taxAmount": 8820.0,
+      "grandTotal": 57820.0
+    },
+    "requestedDeliveryDate": "2026-10-30",
+    "deliveryInstructions": "1. Deliver to maintenance stores between 09:00 and 17:00.\n2. Pack each product separately with batch labels visible.\n3. Include the packing list and applicable safety data sheets.",
+    "paymentTerms": "Net 15 days from delivery.\nPayment method: NEFT/RTGS.\nQuote the PO number with the payment advice.",
+    "notes": "- Intended purchase use: Workshop repair and planned maintenance.\n- Supply sealed original packs with legible product and batch labels.\n- Include applicable safety and technical data sheets."
+  }
+}

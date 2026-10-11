@@ -12,6 +12,6 @@ export function getDocumentStatus(documentId: number) {
 }
 
 /** Original documents belong to an identified Request, not an unclassified upload. */
-export function originalRequestDocumentUrl(requestId: number): string {
-    return poApiUrl(`/requests/${requestId}/document`);
+export function originalRequestDocumentUrl(requestId: string | number): string {
+    return poApiUrl(`/requests/${encodeURIComponent(requestId)}/document`);
 }

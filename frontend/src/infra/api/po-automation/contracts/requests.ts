@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+    currencySchema,
     dateSchema,
     decimalSchema,
     destinationSchema,
@@ -9,6 +10,7 @@ import {
     partySchema,
     processingStatusSchema,
     requestStatusSchema,
+    requestReferenceSchema,
     timestampSchema,
     totalsSchema,
     sortDirectionSchema,
@@ -35,13 +37,14 @@ export const requestsQuerySchema = pageParamsSchema.extend({
 
 export const requestSummarySchema = z.strictObject({
     id: z.number().int(),
+    reference: requestReferenceSchema,
     poNumber: z.string().nullable(),
     poDate: dateSchema.nullable(),
     requestedDeliveryDate: dateSchema.nullable().optional(),
     buyerName: z.string().nullable(),
     supplierName: z.string().nullable(),
     grandTotal: decimalSchema.nullable(),
-    currency: z.string().nullable(),
+    currency: currencySchema,
     status: requestStatusSchema,
     source: documentSourceSchema,
     documentId: z.number().int(),
@@ -77,6 +80,7 @@ const extractionStatusSchema = z.strictObject({
 
 export const requestDetailsSchema = z.strictObject({
     id: z.number().int(),
+    reference: requestReferenceSchema,
     status: requestStatusSchema,
     document: requestDocumentSchema,
     senderEmail: z.string().nullable(),
@@ -95,31 +99,53 @@ export const requestDetailsSchema = z.strictObject({
 const partyPatchSchema = partySchema
     .extend({
         name: z.string().max(255).nullable(),
-        address: z.string().max(10000).nullable(),
+        address: z.string().max(500).nullable(),
         gstin: z.string().max(20).nullable(),
     })
     .partial();
 const destinationPatchSchema = destinationSchema
-    .extend({ name: z.string().max(255).nullable(), address: z.string().max(10000).nullable() })
+    .extend({ name: z.string().max(255).nullable(), address: z.string().max(500).nullable() })
     .partial();
-const totalsPatchSchema = totalsSchema.partial();
+/** Mirror the API's decimal precision, ignoring insignificant trailing zeroes. */
+function reviewDecimal(places: number, digits = 18) {
+    return decimalSchema
+        .superRefine((value, context) => {
+            if (!/^-?\d+(?:\.\d+)?$/.test(value)) return;
+            const [integer, fraction = ''] = value.replace(/^-/, '').split('.');
+            if (fraction.replace(/0+$/, '').length > places) {
+                context.addIssue({ code: 'custom', message: `decimal_places:${places}` });
+            }
+            if (integer.replace(/^0+/, '').length > digits - places) {
+                context.addIssue({ code: 'custom', message: 'number_too_large' });
+            }
+        })
+        .nullable();
+}
+const totalsPatchSchema = totalsSchema
+    .extend({
+        subtotal: reviewDecimal(2),
+        discountAmount: reviewDecimal(2),
+        taxRate: reviewDecimal(4, 7),
+        taxAmount: reviewDecimal(2),
+        grandTotal: reviewDecimal(2),
+    })
+    .partial();
 const itemPatchSchema = z.strictObject({
     lineNumber: z.number().int().min(1),
     productCode: z.string().max(100).nullable().optional(),
     description: z.string().max(10000).nullable().optional(),
     hsnCode: z.string().max(20).nullable().optional(),
-    quantity: decimalSchema.nullable().optional(),
+    quantity: reviewDecimal(3).optional(),
     uom: z.string().max(40).nullable().optional(),
     packSize: z.string().max(100).nullable().optional(),
-    unitPrice: decimalSchema.nullable().optional(),
-    taxRate: decimalSchema.nullable().optional(),
-    lineAmount: decimalSchema.nullable().optional(),
+    unitPrice: reviewDecimal(4).optional(),
+    taxRate: reviewDecimal(4, 7).optional(),
+    lineAmount: reviewDecimal(2).optional(),
 });
 
 export const reviewPatchSchema = z.strictObject({
     poNumber: z.string().max(100).nullable().optional(),
     poDate: dateSchema.nullable().optional(),
-    currency: z.string().max(3).nullable().optional(),
     buyer: partyPatchSchema.optional(),
     supplier: partyPatchSchema.optional(),
     billTo: destinationPatchSchema.optional(),

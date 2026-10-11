@@ -7,20 +7,29 @@ from typing import Literal, Self
 from pydantic import Field, field_validator, model_validator
 
 from ...api.schema import ApiSchema
+from ...core.currency import APP_CURRENCY
 from ..po_processing.contracts import ExtractedPO
 
 OrderSortColumn = Literal[
     "poNumber", "buyerName", "supplierName", "poDate", "createdAt", "requestedDeliveryDate", "itemCount", "grandTotal"
 ]
 RequestSortColumn = Literal[
-    "poNumber", "buyerName", "supplierName", "source", "receivedAt", "poDate", "grandTotal", "status", "requestedDeliveryDate"
+    "poNumber",
+    "buyerName",
+    "supplierName",
+    "source",
+    "receivedAt",
+    "poDate",
+    "grandTotal",
+    "status",
+    "requestedDeliveryDate",
 ]
 SortDirection = Literal["asc", "desc"]
 
 
 class TextPatch(ApiSchema):
     name: str | None = Field(default=None, max_length=255)
-    address: str | None = Field(default=None, max_length=10000)
+    address: str | None = Field(default=None, max_length=500)
 
     @field_validator("name", "address")
     @classmethod
@@ -70,7 +79,6 @@ class ReviewPatch(ApiSchema):
 
     po_number: str | None = Field(default=None, max_length=100)
     po_date: date | None = None
-    currency: str | None = Field(default=None, max_length=3)
     buyer: PartyPatch | None = None
     supplier: PartyPatch | None = None
     bill_to: TextPatch | None = None
@@ -82,15 +90,10 @@ class ReviewPatch(ApiSchema):
     payment_terms: str | None = Field(default=None, max_length=10000)
     notes: str | None = Field(default=None, max_length=10000)
 
-    @field_validator("po_number", "currency", "delivery_instructions", "payment_terms", "notes")
+    @field_validator("po_number", "delivery_instructions", "payment_terms", "notes")
     @classmethod
     def strip_text(cls, value: str | None) -> str | None:
         return value.strip() or None if value is not None else None
-
-    @field_validator("currency")
-    @classmethod
-    def upper_currency(cls, value: str | None) -> str | None:
-        return value.upper() if value is not None else None
 
     @model_validator(mode="after")
     def validate_sections(self) -> Self:
@@ -135,12 +138,13 @@ class ExtractionStatus(ApiSchema):
 
 class RequestSummary(ApiSchema):
     id: int
+    reference: str
     po_number: str | None
     po_date: date | None
     buyer_name: str | None
     supplier_name: str | None
     grand_total: Decimal | None
-    currency: str | None
+    currency: Literal["INR"] = APP_CURRENCY
     status: str
     source: str
     document_id: int
@@ -161,6 +165,7 @@ class RequestList(ApiSchema):
 
 class RequestDetails(ApiSchema):
     id: int
+    reference: str
     status: str
     document: DocumentInfo
     sender_email: str | None
@@ -197,7 +202,7 @@ class OrderSummary(ApiSchema):
     buyer_name: str
     supplier_name: str
     grand_total: Decimal | None
-    currency: str | None
+    currency: Literal["INR"] = APP_CURRENCY
     accepted_at: datetime
     created_at: datetime
     item_count: int
@@ -217,6 +222,7 @@ class OrderList(ApiSchema):
 class OrderDetails(ApiSchema):
     id: int
     source_request_id: int
+    source_request_reference: str
     po: ExtractedPO
     accepted_at: datetime
     created_at: datetime

@@ -8,7 +8,7 @@ export const poQueryKeys = {
         all: ['requests'] as const,
         lists: ['requests', 'list'] as const,
         list: (params: RequestsQuery = {}) => ['requests', 'list', params] as const,
-        detail: (id: number) => ['requests', 'detail', id] as const,
+        detail: (id: string | number) => ['requests', 'detail', id] as const,
     },
     orders: {
         all: ['purchase-orders'] as const,

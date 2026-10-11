@@ -16,12 +16,17 @@ export const appRouteObjects: RouteObject[] = [
         children: [
             { path: '/requests', element: <RequestsPage /> },
             { path: '/purchase-orders', element: <PurchaseOrdersPage /> },
-            { path: '/purchase-orders/:orderId', element: <PurchaseOrderDetailPage /> },
             { path: '/processing-issues', element: <ProcessingIssuesPage /> },
             { path: '*', element: <NotFoundPage /> },
         ],
     },
-    { element: <ReviewShell />, children: [{ path: '/requests/:requestId', element: <RequestReviewPage /> }] },
+    {
+        element: <ReviewShell />,
+        children: [
+            { path: '/requests/:requestId', element: <RequestReviewPage /> },
+            { path: '/purchase-orders/:orderId', element: <PurchaseOrderDetailPage /> },
+        ],
+    },
 ];
 
 /** Declarative adapter retained for embedding the route definitions in a different host. */

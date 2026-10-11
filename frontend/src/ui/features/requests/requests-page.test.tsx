@@ -33,6 +33,7 @@ beforeAll(async () => {
 function request(id: number, changes: Partial<RequestSummary> = {}): RequestSummary {
     return {
         id,
+        reference: id === 11 ? 'REQ-7K9M2X8P4Q6D' : 'REQ-8M3P6K9X2D7Q',
         poNumber: `VRB-PO-${id}`,
         poDate: '2026-10-09',
         buyerName: 'Velvet Roots Beauty',
@@ -57,7 +58,7 @@ const original: RequestSummary[] = [
         poNumber: null,
         buyerName: null,
         grandTotal: null,
-        currency: null,
+        currency: 'INR',
         source: 'UPLOAD',
         status: 'PROCESSING',
         originalFilename: 'incoming.xlsx',
@@ -132,14 +133,14 @@ describe('Requests page backed by the paginated API', () => {
         renderPage();
         expect(await screen.findByRole('link', { name: 'Velvet Roots Beauty' })).toHaveAttribute(
             'href',
-            '/requests/11',
+            '/requests/REQ-7K9M2X8P4Q6D',
         );
         expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'incoming.xlsx' })).toHaveAttribute('href', '/requests/12');
+        expect(screen.getByRole('link', { name: 'incoming.xlsx' })).toHaveAttribute('href', '/requests/REQ-8M3P6K9X2D7Q');
         expect(screen.getAllByText('Mail').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Upload').length).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('source.pdf')).not.toBeInTheDocument();
-        expect(screen.getByRole('columnheader', { name: /Received Date/ })).toBeInTheDocument();
+        expect(screen.getByRole('columnheader', { name: /Created Date/ })).toBeInTheDocument();
         expect(screen.getByRole('columnheader', { name: /Delivery Date/ })).toBeInTheDocument();
         expect(screen.getByRole('columnheader', { name: 'Line Items' })).toBeInTheDocument();
         expect(screen.getAllByText('Oct 20, 2026').length).toBeGreaterThan(0);
@@ -150,7 +151,7 @@ describe('Requests page backed by the paginated API', () => {
             'Line Items',
             'Amount',
             'Delivery Date',
-            'Received Date',
+            'Created Date',
             'Status',
             'Source',
             'Action',
@@ -164,7 +165,7 @@ describe('Requests page backed by the paginated API', () => {
         expect(vi.mocked(listRequests)).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
     });
 
-    it('preserves supported bookmarked filters while showing only search and creation controls', async () => {
+    it('preserves supported bookmarked filters with the status filter', async () => {
         renderPage('/requests?status=PROCESSING&source=UPLOAD');
         expect(await screen.findByRole('link', { name: 'incoming.xlsx' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
@@ -172,6 +173,37 @@ describe('Requests page backed by the paginated API', () => {
         expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
         expect(listRequests).toHaveBeenCalledWith({ page: 1, pageSize: 20, status: 'PROCESSING', source: 'UPLOAD' });
+    });
+
+    it('filters accepted and rejected requests and clears status while preserving search and sort', async () => {
+        const user = userEvent.setup();
+        records = [request(11, { status: 'ACCEPTED' }), request(12, { status: 'REJECTED' }), request(13)];
+        renderPage('/requests?search=Velvet&sortBy=receivedAt&sortDirection=desc');
+        await screen.findByText('1–3 of 3 requests');
+        const filter = screen.getByRole('button', { name: /Filter requests by status/ });
+        await user.click(filter);
+        await user.click(screen.getByRole('option', { name: 'Accepted' }));
+        await waitFor(() =>
+            expect(listRequests).toHaveBeenCalledWith({
+                page: 1,
+                pageSize: 20,
+                search: 'Velvet',
+                status: 'ACCEPTED',
+                sortBy: 'receivedAt',
+                sortDirection: 'desc',
+            }),
+        );
+        expect(await screen.findByText('1–1 of 1 request')).toBeInTheDocument();
+        expect(screen.getByTestId('requests-location')).toHaveTextContent('status=ACCEPTED');
+        await user.click(filter);
+        await user.click(screen.getByRole('option', { name: 'Rejected' }));
+        await waitFor(() => expect(listRequests).toHaveBeenCalledWith(expect.objectContaining({ status: 'REJECTED' })));
+        await user.click(filter);
+        await user.click(screen.getByRole('option', { name: 'All statuses' }));
+        await waitFor(() => expect(screen.getByTestId('requests-location')).not.toHaveTextContent('status='));
+        expect(await screen.findByText('1–3 of 3 requests')).toBeInTheDocument();
+        expect(screen.getByTestId('requests-location')).toHaveTextContent('search=Velvet');
+        expect(screen.getByTestId('requests-location')).toHaveTextContent('sortBy=receivedAt');
     });
 
     it('debounces server-side search and uses the backend search query', async () => {
@@ -189,7 +221,7 @@ describe('Requests page backed by the paginated API', () => {
         const user = userEvent.setup();
         renderPage('/requests?search=Velvet&source=GMAIL&sortBy=receivedAt&sortDirection=desc');
         await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
-        expect(screen.getByRole('columnheader', { name: /Received/ })).toHaveAttribute('aria-sort', 'descending');
+        expect(screen.getByRole('columnheader', { name: /Created Date/ })).toHaveAttribute('aria-sort', 'descending');
         const buyer = screen.getByRole('columnheader', { name: /Customer/ });
         await user.click(buyer);
         await waitFor(() =>
@@ -208,7 +240,7 @@ describe('Requests page backed by the paginated API', () => {
         await user.click(buyer);
         await waitFor(() => expect(buyer).not.toHaveAttribute('aria-sort', 'descending'));
         expect(listRequests).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, search: 'Velvet', source: 'GMAIL' });
-        expect(screen.getByRole('columnheader', { name: /Received/ })).toHaveAttribute('aria-sort', 'descending');
+        expect(screen.getByRole('columnheader', { name: /Created Date/ })).toHaveAttribute('aria-sort', 'descending');
     });
 
     it('uses the API pagination metadata and navigates to the second page', async () => {

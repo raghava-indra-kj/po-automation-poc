@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 import { commonNamespace } from '@/infra/i18n/namespaces';
+import { AppNavigationRail } from './app-navigation-rail';
 import { AppTopbar } from './app-topbar';
 
-/** The review screen uses the entire available workspace without sidebar navigation. */
+/** Keep shared navigation available in document and confirmed-order workspaces. */
 export function ReviewShell() {
     const { t } = useTranslation(commonNamespace);
 
@@ -13,6 +14,8 @@ export function ReviewShell() {
                 {t('navigation.skipToContent')}
             </a>
             <AppTopbar />
+            <div className="po-workspace-frame" aria-hidden="true" />
+            <AppNavigationRail />
             <main id="po-main-content" className="po-review-main" tabIndex={-1}>
                 <Outlet />
             </main>

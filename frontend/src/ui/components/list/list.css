@@ -330,47 +330,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.po-list-avatar {
-    width: 36px;
-    height: 36px;
-    flex-shrink: 0;
-    border-radius: 8px;
-    box-shadow: inset 0 0 0 1px #ffffff66;
-}
-.po-list-avatar .avatar__fallback {
-    font-size: 12px;
-    font-weight: 600;
-    color: inherit;
-    background: transparent;
-}
-.po-list-avatar--blue {
-    color: #1e40af;
-    background: #dbeafe;
-}
-.po-list-avatar--teal {
-    color: #115e59;
-    background: #ccfbf1;
-}
-.po-list-avatar--violet {
-    color: #5b21b6;
-    background: #ede9fe;
-}
-.po-list-avatar--rose {
-    color: #9f1239;
-    background: #ffe4e6;
-}
-.po-list-avatar--amber {
-    color: #92400e;
-    background: #fef3c7;
-}
-.po-list-avatar--emerald {
-    color: #065f46;
-    background: #d1fae5;
-}
-.po-list-avatar--slate {
-    color: #334155;
-    background: #e2e8f0;
-}
 .po-list-po-number {
     font-size: 13px;
     font-weight: 600;
@@ -727,4 +686,23 @@
 .po-list-table--requests :is(.po-list-buyer-column, .po-list-supplier-column) {
     width: 260px;
     min-width: 260px;
+}
+
+.po-list-status-filter {
+    min-width: 160px;
+    flex-shrink: 0;
+}
+.po-list-status-filter .select__trigger {
+    height: var(--po-list-control-height);
+    min-height: var(--po-list-control-height);
+    padding-inline: 12px;
+    gap: 8px;
+    border-radius: var(--po-list-control-radius);
+    font-size: 13px;
+}
+
+.po-list-toolbar-search-filters {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }

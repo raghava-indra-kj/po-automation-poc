@@ -64,6 +64,7 @@ class DocumentProcessingStatus:
     last_error_code: str | None
     last_error_message: str | None
     request_id: int | None
+    request_reference: str | None
     received_at: datetime
     extraction_job_id: int | None = None
     extraction_status: str | None = None

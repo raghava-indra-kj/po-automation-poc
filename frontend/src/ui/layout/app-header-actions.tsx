@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Avatar, Tooltip } from '@heroui/react';
-import { DatabaseBackup } from 'lucide-react';
+import { DatabaseBackup, Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { commonNamespace } from '@/infra/i18n/namespaces';
@@ -17,6 +17,20 @@ export function AppHeaderActions() {
     return (
         <>
             <div className="po-header-actions">
+                <Tooltip delay={250} closeDelay={0}>
+                    <Tooltip.Trigger<'a'>
+                        render={(props) => <a {...props} />}
+                        className="po-header-icon-button"
+                        href={`${import.meta.env.BASE_URL}demo/henkel-demo-purchase-orders.zip`}
+                        download="henkel-demo-purchase-orders.zip"
+                        aria-label={t('demo.download')}
+                    >
+                        <Download size={17} strokeWidth={1.8} aria-hidden="true" />
+                    </Tooltip.Trigger>
+                    <Tooltip.Content placement="bottom" offset={8} className="po-shell-tooltip">
+                        {t('demo.download')}
+                    </Tooltip.Content>
+                </Tooltip>
                 <Tooltip delay={250} closeDelay={0}>
                     <Tooltip.Trigger<'button'>
                         render={(props) => <button {...props} type="button" />}

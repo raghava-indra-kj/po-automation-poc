@@ -17,24 +17,24 @@ export function listRequests(query: RequestsQuery = {}) {
     );
 }
 
-export function getRequest(requestId: number) {
-    return requestPOApi({ method: 'GET', url: `/requests/${requestId}` }, requestDetailsSchema);
+export function getRequest(requestId: string | number) {
+    return requestPOApi({ method: 'GET', url: `/requests/${encodeURIComponent(requestId)}` }, requestDetailsSchema);
 }
 
-export function saveRequest(requestId: number, changes: ReviewPatch) {
+export function saveRequest(requestId: string | number, changes: ReviewPatch) {
     return requestPOApi(
-        { method: 'PATCH', url: `/requests/${requestId}`, data: reviewPatchSchema.parse(changes) },
+        { method: 'PATCH', url: `/requests/${encodeURIComponent(requestId)}`, data: reviewPatchSchema.parse(changes) },
         requestDetailsSchema,
     );
 }
 
-export function acceptRequest(requestId: number) {
-    return requestPOApi({ method: 'POST', url: `/requests/${requestId}/accept` }, acceptResponseSchema);
+export function acceptRequest(requestId: string | number) {
+    return requestPOApi({ method: 'POST', url: `/requests/${encodeURIComponent(requestId)}/accept` }, acceptResponseSchema);
 }
 
-export function rejectRequest(requestId: number, reason: string) {
+export function rejectRequest(requestId: string | number, reason: string) {
     return requestPOApi(
-        { method: 'POST', url: `/requests/${requestId}/reject`, data: { reason } },
+        { method: 'POST', url: `/requests/${encodeURIComponent(requestId)}/reject`, data: { reason } },
         rejectResponseSchema,
     );
 }

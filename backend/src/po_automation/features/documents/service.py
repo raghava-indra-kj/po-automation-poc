@@ -113,6 +113,7 @@ class DocumentIngestionService:
                 last_error_code=current_job.last_error_code if current_job is not None else None,
                 last_error_message=current_job.last_error_message if current_job is not None else None,
                 request_id=request.id if request is not None else None,
+                request_reference=request.reference if request is not None else None,
                 received_at=document.received_at,
                 extraction_job_id=extraction_job.id if extraction_job is not None else None,
                 extraction_status=extraction_job.status if extraction_job is not None else None,

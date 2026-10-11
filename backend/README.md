@@ -5,7 +5,7 @@ category: "Backend Development"
 
 # PO Automation Backend — Steps 1–9
 
-This cumulative backend builds on the provided FastAPI scaffold. It includes the MySQL model/migration foundation (Step 1), durable processing jobs and attempt history (Step 2), safe PDF/DOCX/XLSX uploads and readers (Step 3), AI `PO`/`NOT_PO` identification (Step 4), extraction into the fixed 32-field PO schema (Step 5), Request review/accept/reject plus confirmed Purchase Order APIs (Step 6), Gmail OAuth/sync (Steps 7–8), and local-only scoped demo reset (Step 9).
+This cumulative backend builds on the provided FastAPI scaffold. It includes the MySQL model/migration foundation (Step 1), durable processing jobs and attempt history (Step 2), safe PDF-only uploads and document readers (Step 3), AI `PO`/`NOT_PO` identification (Step 4), extraction into the fixed 32-field PO schema (Step 5), Request review/accept/reject plus confirmed Purchase Order APIs (Step 6), Gmail OAuth/sync (Steps 7–8), and local-only scoped demo reset (Step 9).
 
 **Still out of scope:** export, frontend changes, production authentication, and OCR/vision for scanned PDFs. See [Step 9 final verification](docs/step_09_final_verification.md).
 
@@ -74,6 +74,13 @@ The upload returns **202 Accepted** with an opaque `documentId` and `identificat
 4. `EXTRACT`: read the document again, obtain the fixed structured JSON, validate all fields, then atomically persist the PO header, line items and deterministic review warnings.
 5. Mark the Request `PENDING_REVIEW`. A reviewer can then correct, accept, or reject it through the Step 6 API. Only acceptance creates a confirmed Purchase Order.
 
+Requests have a stable random reference such as `REQ-7K9M2X8P4Q6D`. The API accepts this reference in
+`/api/v1/requests/{reference}` and its edit, accept, reject and document endpoints. Browser links use the reference;
+numeric IDs remain internal relational keys. Existing numeric links remain supported, and the frontend redirects
+them to the reference URL. Migration `0004_random_request_references` backfills existing Requests without changing
+their IDs, relationships or audit timestamps. References use 12 random symbols excluding `0`, `1`, `I` and `O`, with
+a database uniqueness constraint and collision retries during creation.
+
 If extraction ultimately fails after retries, the Request becomes `FAILED`. A manual retry resets the Request to `PROCESSING` and preserves all attempt history. Identification failures create **no Request**; they can be inspected and retried through the processing APIs.
 
 **No third document outcome:** Classification is strictly `PO` or `NOT_PO`; an API timeout, unreadable document or invalid AI output is a processing failure, not `NOT_PO` or `UNCERTAIN`.
@@ -82,7 +89,7 @@ If extraction ultimately fails after retries, the Request becomes `FAILED`. A ma
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `POST` | `/api/v1/requests/upload` | Upload PDF/DOCX/XLSX |
+| `POST` | `/api/v1/requests/upload` | Upload PDF only |
 | `GET` | `/api/v1/documents/{document_id}/status` | Identification, extraction, Request ID and processing status |
 | `GET` | `/api/v1/processing/issues` | Failed/retrying jobs |
 | `GET` | `/api/v1/processing/jobs/{job_id}` | Job and attempt history |
@@ -152,7 +159,11 @@ The extracted result contains these fields (all absent scalars must be JSON `nul
 - Totals: `subtotal`, `discountAmount`, `taxRate`, `taxAmount`, `grandTotal`.
 - Delivery: `requestedDeliveryDate`, `deliveryInstructions`, `paymentTerms`, `notes`.
 
-`PORequest` holds 22 business header fields; `PORequestItem` holds 10 fields for each line. Business-required fields are checked during acceptance (Step 6). Missing fields trigger review warnings, **not** fabricated replacements. Dates are normalized to `YYYY-MM-DD`; currency codes to uppercase; amounts use `Decimal`.
+`PORequest` holds 22 business header fields; `PORequestItem` holds 10 fields for each line. Business-required fields are checked during acceptance (Step 6). Missing fields trigger review warnings, **not** fabricated replacements. Dates are normalized to `YYYY-MM-DD`; amounts use `Decimal`.
+
+INR is the application's fixed currency. Extraction always uses `INR`, API responses expose only `INR`, and currency is excluded from review PATCH payloads. The UI displays monetary values with ₹ and Indian digit grouping; unit prices retain up to four decimal places. Detail screens omit the redundant currency field.
+
+Run `uv run alembic -c alembic.ini upgrade head` before starting the updated app. Revision `0003_fixed_inr_currency` standardizes existing request and accepted-order currency codes to `INR`, adds a non-null `INR` default, and enforces a case-sensitive `INR` check on both tables. It preserves numeric amounts, line items and audit timestamps; it does not convert amounts using exchange rates. Downgrade relaxes the currency constraints but does not restore previous currency codes. Original uploaded PDFs remain unchanged.
 
 ## File layout introduced in Steps 4–5
 
@@ -182,7 +193,7 @@ Automated tests use a SQLite surrogate for offline processing tests and mocked A
 
 **Lockfile notice:** The inherited `uv.lock` is not up to date with `pyproject.toml`; it must be regenerated using `uv lock` on a machine with the configured Python version and network access. The current changes add `httpx` as an explicit runtime dependency. The implementation environment could not resolve the lock for Python 3.14.8 offline.
 
-**Scanned/image-only PDFs:** No OCR or vision fallback is implemented. A readable-text PDF, DOCX or XLSX is needed. OCR/vision can be added separately if your customer samples require it.
+**Scanned/image-only PDFs:** No OCR or vision fallback is implemented. A readable-text PDF is needed. OCR/vision can be added separately if your customer samples require it.
 
 **Quality of live extraction:** Strict schema validation tests structural correctness, not whether the model accurately read every amount or line item. Human review remains required and is implemented in Step 6.
 

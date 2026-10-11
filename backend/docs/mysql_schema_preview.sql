@@ -88,6 +88,7 @@ CREATE INDEX idx_sd_classification ON source_documents (classification);
 CREATE INDEX idx_sd_source_received ON source_documents (source, received_at);
 
 CREATE TABLE po_requests (
+    reference VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     source_document_id BIGINT UNSIGNED NOT NULL,
     status VARCHAR(24) NOT NULL DEFAULT 'PROCESSING',
     sender_email VARCHAR(320),
@@ -123,7 +124,8 @@ CREATE TABLE po_requests (
     CONSTRAINT pk_po_requests PRIMARY KEY (id),
     CONSTRAINT ck_po_requests_pr_status CHECK (status IN ('PROCESSING', 'PENDING_REVIEW', 'ACCEPTED', 'REJECTED', 'FAILED')),
     CONSTRAINT fk_po_requests_source_document_id_source_documents FOREIGN KEY(source_document_id) REFERENCES source_documents (id) ON DELETE RESTRICT,
-    CONSTRAINT uq_pr_source_document UNIQUE (source_document_id)
+    CONSTRAINT uq_pr_source_document UNIQUE (source_document_id),
+    CONSTRAINT uq_pr_reference UNIQUE (reference)
 )ENGINE=InnoDB;
 
 CREATE INDEX idx_pr_po_number ON po_requests (po_number);
@@ -269,3 +271,19 @@ ALTER TABLE source_documents ADD COLUMN sender_email VARCHAR(320);
 ALTER TABLE source_documents ADD COLUMN email_subject VARCHAR(500);
 
 UPDATE alembic_version SET version_num='0002_gmail_document_metadata' WHERE alembic_version.version_num = '0001_initial_schema';
+
+-- Running upgrade 0002_gmail_document_metadata -> 0003_fixed_inr_currency
+
+UPDATE po_requests SET currency = 'INR', updated_at = updated_at WHERE currency IS NULL OR BINARY currency <> 'INR';
+
+ALTER TABLE po_requests MODIFY currency CHAR(3) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'INR';
+
+ALTER TABLE po_requests ADD CONSTRAINT ck_po_requests_pr_currency CHECK (currency = 'INR');
+
+UPDATE purchase_orders SET currency = 'INR', updated_at = updated_at WHERE currency IS NULL OR BINARY currency <> 'INR';
+
+ALTER TABLE purchase_orders MODIFY currency CHAR(3) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'INR';
+
+ALTER TABLE purchase_orders ADD CONSTRAINT ck_purchase_orders_po_currency CHECK (currency = 'INR');
+
+UPDATE alembic_version SET version_num='0003_fixed_inr_currency' WHERE alembic_version.version_num = '0002_gmail_document_metadata';

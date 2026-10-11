@@ -7,6 +7,7 @@ from fastapi import Path as APIPath
 from fastapi.responses import FileResponse
 
 from ...api.errors import ApiException
+from ...core.request_references import REQUEST_REFERENCE_PATTERN
 from .contracts import (
     AcceptedOrder,
     OrderDetails,
@@ -24,6 +25,7 @@ from .service import PurchaseOrderService
 
 request_router = APIRouter(prefix="/requests", tags=["requests"])
 order_router = APIRouter(prefix="/purchase-orders", tags=["purchase-orders"])
+RequestIdentifier = Annotated[str, APIPath(pattern=rf"^(?:{REQUEST_REFERENCE_PATTERN}|[1-9][0-9]{{0,19}})$")]
 
 
 def get_order_service(request: Request) -> PurchaseOrderService:
@@ -57,7 +59,7 @@ def list_requests(
 
 @request_router.get("/{request_id}", response_model=RequestDetails)
 def get_request(
-    request_id: Annotated[int, APIPath(ge=1)],
+    request_id: RequestIdentifier,
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> RequestDetails:
     return service.get_request(request_id)
@@ -65,7 +67,7 @@ def get_request(
 
 @request_router.patch("/{request_id}", response_model=RequestDetails)
 def correct_request(
-    request_id: Annotated[int, APIPath(ge=1)],
+    request_id: RequestIdentifier,
     body: ReviewPatch,
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> RequestDetails:
@@ -74,7 +76,7 @@ def correct_request(
 
 @request_router.post("/{request_id}/accept", response_model=AcceptedOrder)
 def accept_request(
-    request_id: Annotated[int, APIPath(ge=1)],
+    request_id: RequestIdentifier,
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> AcceptedOrder:
     return service.accept_request(request_id)
@@ -82,7 +84,7 @@ def accept_request(
 
 @request_router.post("/{request_id}/reject", response_model=RejectedRequest)
 def reject_request(
-    request_id: Annotated[int, APIPath(ge=1)],
+    request_id: RequestIdentifier,
     body: RejectBody,
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> RejectedRequest:
@@ -91,7 +93,7 @@ def reject_request(
 
 @request_router.get("/{request_id}/document", response_class=FileResponse)
 def download_source_document(
-    request_id: Annotated[int, APIPath(ge=1)],
+    request_id: RequestIdentifier,
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> FileResponse:
     """Only recognized PO Requests expose their source document; never expose storage keys."""

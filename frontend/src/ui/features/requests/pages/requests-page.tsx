@@ -7,6 +7,7 @@ import { QueryRefreshNotice } from '@/ui/components/query-refresh-notice';
 import { ErrorState } from '@/ui/components/error-state';
 import { ListPage } from '@/ui/components/list/list-page';
 import { ListSearch } from '@/ui/components/list/list-search';
+import { RequestStatusFilter } from '../components/request-status-filter';
 import { RequestsTable } from '../components/requests-table';
 import { UploadPODialog } from '../components/upload-po-dialog';
 import { GmailConnectionButton } from '@/ui/features/gmail/gmail-connection-button';
@@ -77,12 +78,22 @@ export default function RequestsPage() {
                     toolbar={{
                         search: (
                             <div className="po-list-toolbar-search-actions">
-                                <ListSearch
-                                    label={t('requests.filters.search')}
-                                    placeholder={t('requests.filters.searchPlaceholder')}
-                                    value={searchInput}
-                                    onChange={setSearchInput}
-                                />
+                                <div className="po-list-toolbar-search-filters">
+                                    <ListSearch
+                                        label={t('requests.filters.search')}
+                                        placeholder={t('requests.filters.searchPlaceholder')}
+                                        value={searchInput}
+                                        onChange={setSearchInput}
+                                    />
+                                    <RequestStatusFilter
+                                        status={filters.status}
+                                        onChange={(status) =>
+                                            setSearchParams((params) => withRequestListFilters(params, { status }), {
+                                                replace: true,
+                                            })
+                                        }
+                                    />
+                                </div>
                                 <div className="po-list-toolbar-actions">
                                     <GmailConnectionButton />
                                     <UploadPODialog initiallyOpen={openUploadOnArrival} />

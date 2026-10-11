@@ -1,0 +1,271 @@
+import { type ReactNode, useState } from 'react';
+import { Button } from '@heroui/react';
+import { Building2, CalendarClock, ClipboardList, MapPin, ReceiptText, FileText } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { OrderDetails } from '@/infra/api/po-automation/contracts/orders';
+import type commonMessages from '../../../../../public/locales/en/common.json';
+import { commonNamespace } from '@/infra/i18n/namespaces';
+import { ReviewSection } from '../../requests/review/review-section';
+import { ReviewField } from '../../requests/review/review-field';
+import { RequestItemsEditor } from '../../requests/review/request-items-editor';
+import { formatAcceptedAt } from '../orders-format';
+
+type Field = {
+    path: string;
+    label: `review.fields.${keyof typeof commonMessages.review.fields}` | 'orders.detail.createdAt';
+    value: string | null;
+    kind?: 'date' | 'money' | 'multiline';
+    wide?: boolean;
+};
+const ignoreChange = () => undefined;
+const sectionIds = ['info', 'parties', 'addresses', 'items', 'terms'] as const;
+type SectionId = (typeof sectionIds)[number];
+
+function Fields({ fields, title, totals }: { fields: Field[]; title?: string; totals?: boolean }) {
+    const { t } = useTranslation(commonNamespace);
+    return (
+        <div className="po-review-fields-container" role={title ? 'group' : undefined} aria-label={title}>
+            {title && <h4>{title}</h4>}
+            <div
+                className={`po-review-field-grid${title ? ' po-review-group-field-grid' : ''}${totals ? ' po-review-totals-grid' : ''}`}
+            >
+                {fields.map(({ path, label, value, kind, wide }) => (
+                    <ReviewField
+                        key={path}
+                        path={path}
+                        label={t(label)}
+                        value={value}
+                        kind={kind}
+                        isReadOnly
+                        displayValue
+                        onChange={ignoreChange}
+                        className={[
+                            wide && 'po-review-field-wide',
+                            path === 'totals.grandTotal' && 'po-review-grand-total',
+                        ]
+                            .filter(Boolean)
+                            .join(' ')}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/** Read-only confirmed fields, using the same flat disclosures and field layout as Request review. */
+export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fileRow: ReactNode }) {
+    const { t } = useTranslation(commonNamespace);
+    const [collapsed, setCollapsed] = useState<Set<SectionId>>(() => new Set());
+    const { po } = order;
+    const created = formatAcceptedAt(order.createdAt);
+    const allCollapsed = collapsed.size === sectionIds.length;
+    function toggle(id: SectionId) {
+        setCollapsed((previous) => {
+            const next = new Set(previous);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    }
+    return (
+        <section className="po-review-editor-panel" aria-label={t('review.editor.title')}>
+            <div className="po-review-pane-heading po-review-editor-heading">
+                <div className="po-review-pane-heading-info">
+                    <span className="po-review-pane-symbol">
+                        <ClipboardList size={17} aria-hidden="true" />
+                    </span>
+                    <div className="po-review-pane-heading-copy">
+                        <h2>{t('review.editor.title')}</h2>
+                    </div>
+                </div>
+                <div className="po-review-editor-heading-actions">
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => setCollapsed(allCollapsed ? new Set() : new Set(sectionIds))}
+                    >
+                        {t(allCollapsed ? 'review.sections.expandAll' : 'review.sections.collapseAll')}
+                    </Button>
+                </div>
+            </div>
+            <div className="po-review-editor-scroll">
+                {fileRow}
+                <ReviewSection
+                    title={t('review.sections.po')}
+                    icon={FileText}
+                    collapsed={collapsed.has('info')}
+                    onToggle={() => toggle('info')}
+                >
+                    <Fields
+                        fields={[
+                            { path: 'poNumber', label: 'review.fields.poNumber', value: po.poNumber },
+                            { path: 'poDate', label: 'review.fields.poDate', value: po.poDate, kind: 'date' },
+                            {
+                                path: 'createdAt',
+                                label: 'orders.detail.createdAt',
+                                value: `${created.date} · ${created.time}`,
+                            },
+                        ]}
+                    />
+                </ReviewSection>
+                <ReviewSection
+                    title={t('review.sections.parties')}
+                    icon={Building2}
+                    collapsed={collapsed.has('parties')}
+                    onToggle={() => toggle('parties')}
+                >
+                    <div className="po-review-grouped-fields">
+                        <div className="po-review-field-groups">
+                            <Fields
+                                title={t('review.sections.buyer')}
+                                fields={[
+                                    { path: 'buyer.name', label: 'review.fields.customerName', value: po.buyer.name },
+                                    { path: 'buyer.gstin', label: 'review.fields.gstin', value: po.buyer.gstin },
+                                    {
+                                        path: 'buyer.address',
+                                        label: 'review.fields.customerAddress',
+                                        value: po.buyer.address,
+                                        kind: 'multiline',
+                                        wide: true,
+                                    },
+                                ]}
+                            />
+                            <Fields
+                                title={t('review.sections.supplier')}
+                                fields={[
+                                    {
+                                        path: 'supplier.name',
+                                        label: 'review.fields.supplierName',
+                                        value: po.supplier.name,
+                                    },
+                                    { path: 'supplier.gstin', label: 'review.fields.gstin', value: po.supplier.gstin },
+                                    {
+                                        path: 'supplier.address',
+                                        label: 'review.fields.supplierAddress',
+                                        value: po.supplier.address,
+                                        kind: 'multiline',
+                                        wide: true,
+                                    },
+                                ]}
+                            />
+                        </div>
+                    </div>
+                </ReviewSection>
+                <ReviewSection
+                    title={t('review.sections.billingShipping')}
+                    icon={MapPin}
+                    collapsed={collapsed.has('addresses')}
+                    onToggle={() => toggle('addresses')}
+                >
+                    <div className="po-review-grouped-fields">
+                        <div className="po-review-field-groups">
+                            <Fields
+                                title={t('review.sections.billing')}
+                                fields={[
+                                    { path: 'billTo.name', label: 'review.fields.billToName', value: po.billTo.name },
+                                    {
+                                        path: 'billTo.address',
+                                        label: 'review.fields.billToAddress',
+                                        value: po.billTo.address,
+                                        kind: 'multiline',
+                                    },
+                                ]}
+                            />
+                            <Fields
+                                title={t('review.sections.shipping')}
+                                fields={[
+                                    { path: 'shipTo.name', label: 'review.fields.shipToName', value: po.shipTo.name },
+                                    {
+                                        path: 'shipTo.address',
+                                        label: 'review.fields.shipToAddress',
+                                        value: po.shipTo.address,
+                                        kind: 'multiline',
+                                    },
+                                ]}
+                            />
+                        </div>
+                    </div>
+                </ReviewSection>
+                <ReviewSection
+                    title={t('review.sections.itemsTotals')}
+                    icon={ReceiptText}
+                    collapsed={collapsed.has('items')}
+                    onToggle={() => toggle('items')}
+                >
+                    <RequestItemsEditor items={po.items} isReadOnly displayValue onChange={ignoreChange} errors={{}} />
+                    <div className="po-review-totals">
+                        <Fields
+                            totals
+                            fields={[
+                                {
+                                    path: 'totals.subtotal',
+                                    label: 'review.fields.subtotal',
+                                    value: po.totals.subtotal,
+                                    kind: 'money',
+                                },
+                                {
+                                    path: 'totals.discountAmount',
+                                    label: 'review.fields.discountAmount',
+                                    value: po.totals.discountAmount,
+                                    kind: 'money',
+                                },
+                                { path: 'totals.taxRate', label: 'review.fields.taxRate', value: po.totals.taxRate },
+                                {
+                                    path: 'totals.taxAmount',
+                                    label: 'review.fields.taxAmount',
+                                    value: po.totals.taxAmount,
+                                    kind: 'money',
+                                },
+                                {
+                                    path: 'totals.grandTotal',
+                                    label: 'review.fields.grandTotal',
+                                    value: po.totals.grandTotal,
+                                    kind: 'money',
+                                },
+                            ]}
+                        />
+                    </div>
+                </ReviewSection>
+                <ReviewSection
+                    title={t('review.sections.deliveryTerms')}
+                    icon={CalendarClock}
+                    collapsed={collapsed.has('terms')}
+                    onToggle={() => toggle('terms')}
+                >
+                    <Fields
+                        fields={[
+                            {
+                                path: 'requestedDeliveryDate',
+                                label: 'review.fields.requestedDeliveryDate',
+                                value: po.requestedDeliveryDate,
+                                kind: 'date',
+                                wide: true,
+                            },
+                            {
+                                path: 'deliveryInstructions',
+                                label: 'review.fields.deliveryInstructions',
+                                value: po.deliveryInstructions,
+                                kind: 'multiline',
+                                wide: true,
+                            },
+                            {
+                                path: 'paymentTerms',
+                                label: 'review.fields.paymentTerms',
+                                value: po.paymentTerms,
+                                kind: 'multiline',
+                                wide: true,
+                            },
+                            {
+                                path: 'notes',
+                                label: 'review.fields.notes',
+                                value: po.notes,
+                                kind: 'multiline',
+                                wide: true,
+                            },
+                        ]}
+                    />
+                </ReviewSection>
+            </div>
+        </section>
+    );
+}

@@ -3,14 +3,14 @@ import { formatOrderQuantity, formatOrderTaxRate, formatOrderUnitPrice } from '.
 
 describe('read-only order item formatting', () => {
     it('keeps nonzero unit price precision up to the four supported decimal places', () => {
-        expect(formatOrderUnitPrice('245.1234', 'INR')).toContain('245.1234');
-        expect(formatOrderUnitPrice('245.0000', 'INR')).toContain('245.00');
-        expect(formatOrderUnitPrice(null, 'INR')).toBe('—');
+        expect(formatOrderUnitPrice('245.1234')).toContain('245.1234');
+        expect(formatOrderUnitPrice('245.0000')).toContain('245.00');
+        expect(formatOrderUnitPrice(null)).toBe('—');
     });
 
-    it('does not invent currency for unlabelled amounts', () => {
-        expect(formatOrderUnitPrice('245.1234', null)).not.toContain('₹');
-        expect(formatOrderUnitPrice('9007199254740993.1234', 'INR')).toBe('9007199254740993.1234 INR');
+    it('uses INR for unit prices', () => {
+        expect(formatOrderUnitPrice('245.1234')).toBe('₹245.1234');
+        expect(formatOrderUnitPrice('9007199254740993.1234')).toBe('₹9,00,71,99,25,47,40,993.1234');
     });
 
     it('formats quantities and percentage-point tax rates without calculations', () => {

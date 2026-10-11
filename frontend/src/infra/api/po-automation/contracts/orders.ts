@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import {
+    currencySchema,
     dateSchema,
     decimalSchema,
     extractedPOSchema,
     pageParamsSchema,
     timestampSchema,
     sortDirectionSchema,
+    requestReferenceSchema,
 } from './common';
 
 export const orderSortColumnSchema = z.enum([
@@ -32,7 +34,7 @@ export const orderSummarySchema = z.strictObject({
     buyerName: z.string(),
     supplierName: z.string(),
     grandTotal: decimalSchema.nullable(),
-    currency: z.string().nullable(),
+    currency: currencySchema,
     acceptedAt: timestampSchema,
     createdAt: timestampSchema.nullable().default(null),
     itemCount: z.number().int(),
@@ -52,6 +54,7 @@ export const orderListSchema = z.strictObject({
 export const orderDetailsSchema = z.strictObject({
     id: z.number().int(),
     sourceRequestId: z.number().int(),
+    sourceRequestReference: requestReferenceSchema,
     po: extractedPOSchema,
     acceptedAt: timestampSchema,
     createdAt: timestampSchema,

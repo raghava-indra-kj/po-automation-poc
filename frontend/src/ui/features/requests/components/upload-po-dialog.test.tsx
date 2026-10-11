@@ -30,18 +30,21 @@ vi.mock('@heroui/react', () => {
         onPress,
         isDisabled,
         isPending,
+        'aria-label': label,
     }: {
         children: ReactNode;
         onPress?: () => void;
         isDisabled?: boolean;
         isPending?: boolean;
+        'aria-label'?: string;
     }) => (
-        <button type="button" onClick={onPress} disabled={isDisabled || isPending}>
+        <button type="button" aria-label={label} onClick={onPress} disabled={isDisabled || isPending}>
             {children}
         </button>
     );
     const Spinner = ({ 'aria-label': label }: { 'aria-label'?: string }) => <span aria-label={label} />;
-    return { Modal, Button, Spinner };
+    const Tooltip = Object.assign(slot, { Content: () => null });
+    return { Modal, Button, Spinner, Tooltip };
 });
 vi.mock('@/infra/api/po-automation/documents', () => ({ uploadDocument: vi.fn(), getDocumentStatus: vi.fn() }));
 
@@ -68,6 +71,7 @@ function status(patch: Partial<DocumentStatus>): DocumentStatus {
         lastErrorCode: null,
         lastErrorMessage: null,
         requestId: null,
+        requestReference: patch.requestId ? 'REQ-7K9M2X8P4Q6D' : null,
         receivedAt: '2026-10-09T10:00:00+00:00',
         extractionJobId: null,
         extractionStatus: null,
@@ -109,13 +113,36 @@ beforeEach(() => {
 });
 
 describe('purchase order document upload dialog', () => {
-    it('rejects unsupported, empty and oversized files before calling the backend', async () => {
+    it('lets the user replace or remove a selected PDF before submitting', async () => {
         const user = userEvent.setup();
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
-        const input = screen.getByLabelText('Choose a document');
-        await user.upload(input, new File(['data'], 'invoice.png', { type: 'image/png' }), { applyAccept: false });
-        expect(await screen.findByRole('alert')).toHaveTextContent('Only PDF, DOCX, and XLSX documents are supported.');
+        const input = screen.getByLabelText('Choose a PDF');
+        const submit = screen.getByRole('button', { name: 'Upload' });
+        expect(submit).toBeDisabled();
+        await user.upload(input, new File(['%PDF-1.4'], 'first.pdf', { type: 'application/pdf' }));
+        expect(screen.getByText('first.pdf')).toBeInTheDocument();
+        expect(submit).toBeEnabled();
+        const selectFile = vi.spyOn(input, 'click');
+        await user.click(screen.getByRole('button', { name: 'Change' }));
+        expect(selectFile).toHaveBeenCalledOnce();
+        await user.upload(input, new File(['%PDF-1.4 second'], 'second.pdf', { type: 'application/pdf' }));
+        expect(screen.queryByText('first.pdf')).not.toBeInTheDocument();
+        expect(screen.getByText('second.pdf')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Remove file' }));
+        expect(screen.queryByText('second.pdf')).not.toBeInTheDocument();
+        expect(screen.getByText('Drop your PDF here')).toBeInTheDocument();
+        expect(submit).toBeDisabled();
+        expect(uploadDocument).not.toHaveBeenCalled();
+    });
+
+    it('rejects unsupported, empty and oversized files before calling the backend', async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        renderDialog();
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
+        const input = screen.getByLabelText('Choose a PDF');
+        await user.upload(input, new File(['data'], 'invoice.png', { type: 'image/png' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent('Only PDF files are supported.');
         expect(uploadDocument).not.toHaveBeenCalled();
         await user.upload(input, new File([], 'empty.pdf', { type: 'application/pdf' }));
         expect(await screen.findByRole('alert')).toHaveTextContent('empty');
@@ -127,10 +154,12 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         const file = new File(['%PDF-1.4 test'], 'request.pdf', { type: 'application/pdf' });
-        await user.upload(screen.getByLabelText('Choose a document'), file);
-        await user.click(screen.getByRole('button', { name: 'Upload document' }));
-        await waitFor(() => expect(uploadDocument).toHaveBeenCalledWith(file));
-        expect(await screen.findByText('Identifying purchase order…')).toBeInTheDocument();
+        await user.upload(screen.getByLabelText('Choose a PDF'), file);
+        await user.click(screen.getByRole('button', { name: 'Upload' }));
+        await waitFor(() => expect(vi.mocked(uploadDocument).mock.calls[0]?.[0]).toBe(file));
+        expect(await screen.findByRole('list', { name: 'Extraction progress' })).toHaveTextContent(
+            'Check documentIn progress',
+        );
         expect(screen.queryByRole('button', { name: 'Review Request' })).not.toBeInTheDocument();
         await waitFor(() => expect(getDocumentStatus).toHaveBeenCalledWith(17));
     });
@@ -141,13 +170,34 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose a document'),
+            screen.getByLabelText('Choose a PDF'),
             new File(['test'], 'not-po.pdf', { type: 'application/pdf' }),
         );
-        await user.click(screen.getByRole('button', { name: 'Upload document' }));
+        await user.click(screen.getByRole('button', { name: 'Upload' }));
         expect(await screen.findByText('Not a purchase order')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Review Request' })).not.toBeInTheDocument();
         expect(screen.queryByText('Review request page')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['RUNNING', 'In progress'],
+        ['RETRY_WAIT', 'Retry scheduled'],
+    ] as const)('shows extraction status %s without offering review early', async (extractionStatus, label) => {
+        const user = userEvent.setup();
+        vi.mocked(getDocumentStatus).mockResolvedValue(
+            status({ classification: 'PO', status: 'SUCCEEDED', requestId: 91, extractionStatus }),
+        );
+        renderDialog();
+        await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
+        await user.upload(
+            screen.getByLabelText('Choose a PDF'),
+            new File(['%PDF-1.4'], 'request.pdf', { type: 'application/pdf' }),
+        );
+        await user.click(screen.getByRole('button', { name: 'Upload' }));
+        const stages = await screen.findByRole('list', { name: 'Extraction progress' });
+        expect(within(stages).getByText('Complete')).toBeInTheDocument();
+        expect(within(stages).getByText(label)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Review Request' })).not.toBeInTheDocument();
     });
 
     it('navigates only after successful extraction with a real Request ID', async () => {
@@ -166,11 +216,14 @@ describe('purchase order document upload dialog', () => {
         const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose a document'),
+            screen.getByLabelText('Choose a PDF'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
         );
-        await user.click(screen.getByRole('button', { name: 'Upload document' }));
-        expect(await screen.findByText('Purchase order ready for review')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Upload' }));
+        expect(await screen.findByText('Ready for review')).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: 'Extraction progress' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Upload another' })).toBeInTheDocument();
         await waitFor(() => expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['requests'] }));
         await user.click(screen.getByRole('button', { name: 'Review Request' }));
         expect(screen.getByText('Review request page')).toBeInTheDocument();
@@ -188,10 +241,10 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose a document'),
+            screen.getByLabelText('Choose a PDF'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
         );
-        await user.click(screen.getByRole('button', { name: 'Upload document' }));
+        await user.click(screen.getByRole('button', { name: 'Upload' }));
         expect(await screen.findByText('Document processing failed')).toBeInTheDocument();
         expect(screen.getByText('ai.timeout')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Review Request' })).not.toBeInTheDocument();
@@ -203,10 +256,10 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose a document'),
+            screen.getByLabelText('Choose a PDF'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
         );
-        await user.click(screen.getByRole('button', { name: 'Upload document' }));
+        await user.click(screen.getByRole('button', { name: 'Upload' }));
         expect(await screen.findByRole('alert')).toHaveTextContent('The document could not be uploaded.');
         expect(getDocumentStatus).not.toHaveBeenCalled();
         expect(screen.queryByRole('button', { name: 'Review Request' })).not.toBeInTheDocument();
@@ -218,10 +271,10 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose a document'),
+            screen.getByLabelText('Choose a PDF'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
         );
-        await user.click(screen.getByRole('button', { name: 'Upload document' }));
+        await user.click(screen.getByRole('button', { name: 'Upload' }));
         const error = await screen.findByRole('alert');
         expect(within(error).getByText('Unable to check document status')).toBeInTheDocument();
         vi.mocked(getDocumentStatus).mockResolvedValue(status({ classification: 'NOT_PO', status: 'SUCCEEDED' }));

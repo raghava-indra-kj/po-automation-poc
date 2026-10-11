@@ -1,5 +1,7 @@
 """Step 6 acceptance tests against the real FastAPI app and an offline relational test database."""
 
+import json
+import re
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -14,6 +16,7 @@ from test_po_ai_pipeline import FakeAI, sample_po
 
 import po_automation.app as app_module
 import po_automation.features.orders.service as orders_module
+import po_automation.features.po_processing.service as pipeline_module
 from po_automation.config import Settings
 from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
@@ -71,6 +74,53 @@ def assert_problem(response, code: str, status_code: int) -> None:
     assert response.headers["content-type"].startswith("application/problem+json")
 
 
+def test_random_reference_is_stable_across_review_acceptance_and_document_links(application) -> None:
+    client, _factory, _app, _ai = application
+    request_id, document_id = create_request(application)
+    reference = client.get(f"/api/v1/requests/{request_id}").json()["reference"]
+    assert re.fullmatch(r"REQ-[2-9A-HJ-NP-Z]{12}", reference)
+    details = client.get(f"/api/v1/requests/{reference}")
+    assert details.status_code == 200
+    assert details.json()["id"] == request_id
+    assert client.get("/api/v1/requests", params={"search": reference}).json()["items"][0]["reference"] == reference
+    assert client.patch(f"/api/v1/requests/{reference}", json={"reference": "REQ-222222222222"}).status_code == 422
+    assert client.get(f"/api/v1/documents/{document_id}/status").json()["requestReference"] == reference
+    assert client.get(f"/api/v1/requests/{reference}/document").status_code == 200
+    corrected = client.patch(f"/api/v1/requests/{reference}", json={"notes": "Reviewed by reference"})
+    assert corrected.status_code == 200
+    assert corrected.json()["reference"] == reference
+    accepted = client.post(f"/api/v1/requests/{reference}/accept")
+    assert accepted.status_code == 200
+    order_id = accepted.json()["purchaseOrderId"]
+    assert client.get(f"/api/v1/purchase-orders/{order_id}").json()["sourceRequestReference"] == reference
+    assert client.post(f"/api/v1/requests/{reference}/accept").json()["purchaseOrderId"] == order_id
+
+
+def test_reference_collision_retries_without_losing_classification(application, monkeypatch) -> None:
+    client, _factory, _app, _ai = application
+    first_id, _ = create_request(application)
+    first_reference = client.get(f"/api/v1/requests/{first_id}").json()["reference"]
+    second_reference = "REQ-222222222222" if first_reference != "REQ-222222222222" else "REQ-333333333333"
+    candidates = iter([first_reference, second_reference])
+    monkeypatch.setattr(pipeline_module, "generate_request_reference", lambda: next(candidates))
+    second_id, _ = create_request(application)
+    details = client.get(f"/api/v1/requests/{second_id}").json()
+    assert details["reference"] == second_reference
+    assert details["status"] == "PENDING_REVIEW"
+    assert client.get("/api/v1/requests").json()["total"] == 2
+
+
+def test_rejection_and_unknown_request_references(application) -> None:
+    client, _factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    reference = client.get(f"/api/v1/requests/{request_id}").json()["reference"]
+    rejected = client.post(f"/api/v1/requests/{reference}/reject", json={"reason": "Duplicate document"})
+    assert rejected.status_code == 200
+    assert client.get(f"/api/v1/requests/{reference}").json()["status"] == "REJECTED"
+    assert client.get("/api/v1/requests/REQ-222222222222").status_code == 404
+    assert client.get("/api/v1/requests/REQ-invalid").status_code == 422
+
+
 def test_request_listing_only_contains_identified_pos(application) -> None:
     client, factory, app, ai = application
     assert client.get("/api/v1/requests").json() == {
@@ -122,6 +172,31 @@ def test_request_details_include_fixed_schema_items_and_extraction_status(applic
     assert body["purchaseOrderId"] is None
     assert body["createdAt"].endswith("Z")
     assert "storageKey" not in response.text
+
+
+@pytest.mark.parametrize("currency", ["USD", "INR", None])
+def test_currency_cannot_be_changed_through_review_api(application, currency) -> None:
+    client, _factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    response = client.patch(f"/api/v1/requests/{request_id}", json={"currency": currency})
+    assert response.status_code == 422
+    assert client.get(f"/api/v1/requests/{request_id}").json()["po"]["currency"] == "INR"
+
+
+def test_inr_is_fixed_through_processing_review_and_acceptance(application) -> None:
+    client, _factory, app, ai = application
+    request_id, _ = create_request(application, extract=False)
+    assert client.get(f"/api/v1/requests/{request_id}").json()["po"]["currency"] == "INR"
+    assert client.get("/api/v1/requests").json()["items"][0]["currency"] == "INR"
+    ai.responses.append(sample_po())
+    assert app.state.processing_worker.run_once()
+    assert client.patch(f"/api/v1/requests/{request_id}", json={"notes": "Reviewed"}).status_code == 200
+    assert client.get(f"/api/v1/requests/{request_id}").json()["po"]["currency"] == "INR"
+    accepted = client.post(f"/api/v1/requests/{request_id}/accept")
+    assert accepted.status_code == 200, accepted.text
+    order_id = accepted.json()["purchaseOrderId"]
+    assert client.get(f"/api/v1/purchase-orders/{order_id}").json()["po"]["currency"] == "INR"
+    assert client.get("/api/v1/purchase-orders").json()["items"][0]["currency"] == "INR"
 
 
 def test_partial_header_correction_and_warning_recalculation(application) -> None:
@@ -194,6 +269,68 @@ def test_invalid_patch_does_not_modify_saved_data(application, update) -> None:
     with factory() as session:
         assert session.get(PORequest, request_id).po_number == "D-2026-110"
         assert session.scalar(select(func.count(PORequestItem.id))) == 2
+
+
+@pytest.mark.parametrize("section", ["buyer", "supplier", "billTo", "shipTo"])
+def test_address_limit_allows_500_and_rejects_501_without_losing_saved_data(application, section) -> None:
+    client, _factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    address = "a" * 500
+    accepted = client.patch(f"/api/v1/requests/{request_id}", json={section: {"address": address}})
+    assert accepted.status_code == 200, accepted.text
+    rejected = client.patch(f"/api/v1/requests/{request_id}", json={section: {"address": address + "a"}})
+    assert rejected.status_code == 422, rejected.text
+    assert client.get(f"/api/v1/requests/{request_id}").json()["po"][section]["address"] == address
+
+
+def test_multiline_extraction_survives_review_saving_and_acceptance(application) -> None:
+    client, _factory, _app, _ai = application
+    data = sample_po()
+    addresses = {
+        "buyer": "Warehouse 2\nPeenya Industrial Area\nBengaluru, Karnataka 560058\nIndia",
+        "supplier": "Building 8, Factory Road\nMumbai, Maharashtra 400001\nIndia",
+        "billTo": "Accounts Office\n12 Market Road\nBengaluru 560001",
+        "shipTo": "Receiving Bay 4\nWarehouse 2, Peenya\nBengaluru 560058",
+    }
+    for section, address in addresses.items():
+        data[section]["address"] = address
+    text_fields = {
+        "deliveryInstructions": "1. Deliver to receiving bay 4.\n2. Call the warehouse before arrival.",
+        "paymentTerms": "- Payment within 30 days.\n- Include the PO number on the invoice.",
+        "notes": "Keep the original packaging.\n\n- Include safety data sheets.\n- Do not substitute products.",
+    }
+    data.update(text_fields)
+    description = "Hair Color 1N\n- Permanent colour\n- Professional use"
+    data["items"][0]["description"] = description
+    # Exercise the JSON escaping used by the model, followed by real extraction, storage and HTTP serialization.
+    request_id, _ = create_request(application, data=json.loads(json.dumps(data)))
+
+    def assert_multiline_values(po):
+        for section, address in addresses.items():
+            assert po[section]["address"] == address
+        for field, value in text_fields.items():
+            assert po[field] == value
+        assert po["items"][0]["description"] == description
+
+    extracted = client.get(f"/api/v1/requests/{request_id}")
+    assert extracted.status_code == 200, extracted.text
+    assert_multiline_values(extracted.json()["po"])
+
+    addresses["shipTo"] += "\nUse the south entrance"
+    text_fields["notes"] += "\n- Include the delivery receipt."
+    saved = client.patch(
+        f"/api/v1/requests/{request_id}",
+        json={"shipTo": {"address": addresses["shipTo"]}, "notes": text_fields["notes"]},
+    )
+    assert saved.status_code == 200, saved.text
+    assert_multiline_values(client.get(f"/api/v1/requests/{request_id}").json()["po"])
+
+    accepted = client.post(f"/api/v1/requests/{request_id}/accept")
+    assert accepted.status_code == 200, accepted.text
+    order_id = accepted.json()["purchaseOrderId"]
+    confirmed = client.get(f"/api/v1/purchase-orders/{order_id}")
+    assert confirmed.status_code == 200, confirmed.text
+    assert_multiline_values(confirmed.json()["po"])
 
 
 def test_accept_creates_immutable_full_snapshot_and_items(application) -> None:
@@ -398,7 +535,17 @@ def test_order_list_uses_record_creation_date_for_default_sorting(application) -
     ]
     + [
         ("requests", field)
-        for field in ["poNumber", "buyerName", "supplierName", "source", "receivedAt", "poDate", "grandTotal", "status", "requestedDeliveryDate"]
+        for field in [
+            "poNumber",
+            "buyerName",
+            "supplierName",
+            "source",
+            "receivedAt",
+            "poDate",
+            "grandTotal",
+            "status",
+            "requestedDeliveryDate",
+        ]
     ],
 )
 def test_list_sorting_precedes_pagination_and_keeps_missing_values_last(application, route, sort_by) -> None:
@@ -533,11 +680,8 @@ def test_document_endpoint_serves_original_without_exposing_storage_key(applicat
     ],
     ids=["docx", "xlsx"],
 )
-def test_word_and_excel_original_files_are_downloads(application, name, contents, mime) -> None:
+def test_word_and_excel_uploads_are_unsupported(application, name, contents, mime) -> None:
     client, _factory, _app, _ai = application
-    request_id, _ = create_request(application, filename=name, document=contents)
-    result = client.get(f"/api/v1/requests/{request_id}/document")
-    assert result.status_code == 200
-    assert result.content == contents
-    assert result.headers["content-type"] == mime
-    assert result.headers["content-disposition"].startswith("attachment")
+    result = client.post("/api/v1/requests/upload", files={"file": (name, contents, mime)})
+    assert result.status_code == 415
+    assert result.json()["code"] == "documents.unsupported_type"

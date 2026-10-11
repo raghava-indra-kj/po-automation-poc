@@ -1,29 +1,30 @@
 import { Button, Table } from '@heroui/react';
-import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import { commonNamespace } from '@/infra/i18n/namespaces';
-import { formatRequestAmount } from '../requests-format';
+import { formatRequestAmount, formatRequestQuantity } from '../requests-format';
 import { newReviewItem } from './review-draft';
 import { ReviewField } from './review-field';
+import type { WarningTarget } from './review-warnings';
 
 type RequestItemsEditorProps = {
     items: POItem[];
-    currency: string | null;
     isReadOnly: boolean;
+    displayValue: boolean;
     onChange: (items: POItem[]) => void;
-    warningFor: (path: string) => string | undefined;
     errors: Record<string, string>;
+    warningTarget?: WarningTarget | null;
 };
 
 type EditableItemKey = Exclude<keyof POItem, 'lineNumber'>;
 type ItemLabelKey = `review.items.${keyof typeof commonMessages.review.items}`;
-const itemFieldConfig: {
+export const itemFieldConfig: {
     key: EditableItemKey;
     titleKey: ItemLabelKey;
-    kind?: 'decimal' | 'multiline';
+    kind?: 'decimal' | 'money' | 'multiline';
     maxLength?: number;
     required?: boolean;
 }[] = [
@@ -33,33 +34,37 @@ const itemFieldConfig: {
     { key: 'quantity', titleKey: 'review.items.quantity', kind: 'decimal', required: true },
     { key: 'uom', titleKey: 'review.items.uom', maxLength: 40 },
     { key: 'packSize', titleKey: 'review.items.packSize', maxLength: 100 },
-    { key: 'unitPrice', titleKey: 'review.items.unitPrice', kind: 'decimal' },
+    { key: 'unitPrice', titleKey: 'review.items.unitPrice', kind: 'money' },
     { key: 'taxRate', titleKey: 'review.items.taxRate', kind: 'decimal' },
-    { key: 'lineAmount', titleKey: 'review.items.lineAmount', kind: 'decimal' },
+    { key: 'lineAmount', titleKey: 'review.items.lineAmount', kind: 'money' },
 ];
 
-/** Compact HeroUI table plus an inline, full-field editor for the selected item. */
+/** Compact HeroUI table with an expandable, full-field editor beneath each item. */
 export function RequestItemsEditor({
     items,
-    currency,
     isReadOnly,
+    displayValue,
     onChange,
-    warningFor,
     errors,
+    warningTarget,
 }: RequestItemsEditorProps) {
     const { t } = useTranslation(commonNamespace);
-    const [selectedIndex, setSelectedIndex] = useState<number | null>(items.length > 0 ? 0 : null);
+    const detailsId = useId();
+    const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+    useEffect(() => {
+        const match = warningTarget && /^items\[(\d+)\]\./.exec(warningTarget.path);
+        if (match && Number(match[1]) < items.length) setSelectedIndex(Number(match[1]));
+    }, [warningTarget, items.length]);
     useEffect(() => {
         if (selectedIndex !== null && selectedIndex >= items.length)
             setSelectedIndex(items.length ? items.length - 1 : null);
     }, [items.length, selectedIndex]);
-    useEffect(() => {
-        const failingItem = Object.keys(errors).find((key) => /^items\[\d+\]\./.test(key));
-        const index = failingItem ? Number(failingItem.match(/\d+/)?.[0]) : -1;
-        if (index >= 0 && index < items.length) setSelectedIndex(index);
-    }, [errors, items.length]);
     const currentIndex = selectedIndex !== null && selectedIndex < items.length ? selectedIndex : null;
     const selected = currentIndex !== null ? items[currentIndex] : null;
+    const entries = items.flatMap((item, index) => [
+        { id: String(item.lineNumber), item, index, detail: false },
+        ...(index === currentIndex ? [{ id: `${item.lineNumber}-details`, item, index, detail: true }] : []),
+    ]);
 
     function updateField<K extends EditableItemKey>(key: K, value: POItem[K]) {
         if (currentIndex === null || isReadOnly) return;
@@ -80,25 +85,14 @@ export function RequestItemsEditor({
     }
 
     return (
-        <div className="po-review-items-wrapper">
-            <div className="po-review-items-toolbar">
-                <span className="po-review-item-count">{t('review.items.count', { count: items.length })}</span>
-                {!isReadOnly && (
+        <div className="po-review-items-wrapper" data-review-path="items" tabIndex={-1}>
+            {!isReadOnly && (
+                <div className="po-review-items-toolbar">
                     <Button size="sm" variant="secondary" onPress={addItem} isDisabled={items.length >= 500}>
                         <Plus size={14} aria-hidden="true" />
                         {t('review.items.add')}
                     </Button>
-                )}
-            </div>
-            {warningFor('items') && (
-                <p className="po-review-item-warning" role="status">
-                    {warningFor('items')}
-                </p>
-            )}
-            {errors.items && (
-                <p className="po-review-item-warning" role="alert">
-                    {errors.items}
-                </p>
+                </div>
             )}
             <Table className="po-review-items-table">
                 <Table.ScrollContainer className="po-review-items-table-scroll">
@@ -112,16 +106,102 @@ export function RequestItemsEditor({
                             <Table.Column id="actions">{t('review.items.actions')}</Table.Column>
                         </Table.Header>
                         <Table.Body
-                            items={items}
+                            items={entries}
                             renderEmptyState={() => (
                                 <div className="po-review-items-empty">{t('review.items.noItems')}</div>
                             )}
                         >
-                            {(item) => {
-                                const index = items.indexOf(item);
-                                return (
+                            {({ id, item, index, detail }) =>
+                                detail ? (
                                     <Table.Row
-                                        id={item.lineNumber}
+                                        id={id}
+                                        textValue={t('review.items.editLine', { number: item.lineNumber })}
+                                        className="po-review-item-detail-row"
+                                    >
+                                        <Table.Cell colSpan={4}>
+                                            {selected && currentIndex !== null && (
+                                                <div
+                                                    id={detailsId}
+                                                    className="po-review-item-details"
+                                                    role="region"
+                                                    aria-label={t('review.items.editLine', {
+                                                        number: selected.lineNumber,
+                                                    })}
+                                                >
+                                                    {(
+                                                        [
+                                                            {
+                                                                title: 'review.items.productGroup',
+                                                                keys: ['description', 'productCode', 'hsnCode'],
+                                                            },
+                                                            {
+                                                                title: 'review.items.quantityGroup',
+                                                                keys: ['quantity', 'uom', 'packSize'],
+                                                            },
+                                                            {
+                                                                title: 'review.items.pricingGroup',
+                                                                keys: ['unitPrice', 'taxRate', 'lineAmount'],
+                                                            },
+                                                        ] as const
+                                                    ).map((group) => (
+                                                        <div
+                                                            className="po-review-item-group po-review-fields-container"
+                                                            key={group.title}
+                                                        >
+                                                            <div className="po-review-field-grid po-review-item-field-grid">
+                                                                {group.keys.map((key) => {
+                                                                    if (displayValue && key === 'uom') return null;
+                                                                    const config = itemFieldConfig.find(
+                                                                        (field) => field.key === key,
+                                                                    )!;
+                                                                    const path = `items[${currentIndex}].${key}`;
+                                                                    return (
+                                                                        <ReviewField
+                                                                            key={path}
+                                                                            label={t(config.titleKey)}
+                                                                            path={path}
+                                                                            value={
+                                                                                displayValue && key === 'quantity'
+                                                                                    ? selected.quantity === null &&
+                                                                                      !selected.uom?.trim()
+                                                                                        ? null
+                                                                                        : formatRequestQuantity(
+                                                                                              selected.quantity,
+                                                                                              selected.uom,
+                                                                                          )
+                                                                                    : selected[key]
+                                                                            }
+                                                                            kind={config.kind}
+                                                                            maximumFractionDigits={
+                                                                                key === 'unitPrice' ? 4 : undefined
+                                                                            }
+                                                                            maxLength={config.maxLength}
+                                                                            required={config.required}
+                                                                            isReadOnly={isReadOnly}
+                                                                            displayValue={displayValue}
+                                                                            className={
+                                                                                key === 'description'
+                                                                                    ? 'po-review-field-wide'
+                                                                                    : undefined
+                                                                            }
+                                                                            onChange={(value) =>
+                                                                                updateField(key, value)
+                                                                            }
+                                                                            error={errors[path]}
+                                                                        />
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </Table.Cell>
+                                    </Table.Row>
+                                ) : (
+                                    <Table.Row
+                                        id={id}
+                                        textValue={item.description || t('review.items.unnamed')}
                                         className={index === currentIndex ? 'po-review-item-selected' : undefined}
                                     >
                                         <Table.Cell>
@@ -131,16 +211,14 @@ export function RequestItemsEditor({
                                                     {item.productCode ||
                                                         t('review.items.line', { number: item.lineNumber })}
                                                 </span>
-                                                {(errors[`items[${index}].description`] ||
-                                                    errors[`items[${index}].quantity`]) && (
-                                                    <span className="po-review-item-error">
-                                                        {t('review.decision.validation.checkLine')}
-                                                    </span>
-                                                )}
                                             </div>
                                         </Table.Cell>
-                                        <Table.Cell>{item.quantity ?? '—'}</Table.Cell>
-                                        <Table.Cell>{formatRequestAmount(item.lineAmount, currency)}</Table.Cell>
+                                        <Table.Cell>
+                                            {displayValue
+                                                ? formatRequestQuantity(item.quantity, item.uom)
+                                                : (item.quantity ?? '—')}
+                                        </Table.Cell>
+                                        <Table.Cell>{formatRequestAmount(item.lineAmount)}</Table.Cell>
                                         <Table.Cell>
                                             <div className="po-review-item-actions">
                                                 <Button
@@ -148,17 +226,23 @@ export function RequestItemsEditor({
                                                     size="sm"
                                                     variant="tertiary"
                                                     aria-label={t(
-                                                        isReadOnly
-                                                            ? 'review.items.viewLine'
-                                                            : 'review.items.inspectLine',
+                                                        index === currentIndex
+                                                            ? 'review.items.hideLine'
+                                                            : 'review.items.expandLine',
                                                         { number: item.lineNumber },
                                                     )}
-                                                    onPress={() => setSelectedIndex(index)}
+                                                    aria-expanded={index === currentIndex}
+                                                    aria-controls={index === currentIndex ? detailsId : undefined}
+                                                    onPress={() =>
+                                                        setSelectedIndex((current) =>
+                                                            current === index ? null : index,
+                                                        )
+                                                    }
                                                 >
-                                                    {isReadOnly ? (
-                                                        <Eye size={15} aria-hidden="true" />
+                                                    {index === currentIndex ? (
+                                                        <ChevronDown size={15} aria-hidden="true" />
                                                     ) : (
-                                                        <Pencil size={15} aria-hidden="true" />
+                                                        <ChevronRight size={15} aria-hidden="true" />
                                                     )}
                                                 </Button>
                                                 {!isReadOnly && (
@@ -177,41 +261,12 @@ export function RequestItemsEditor({
                                             </div>
                                         </Table.Cell>
                                     </Table.Row>
-                                );
-                            }}
+                                )
+                            }
                         </Table.Body>
                     </Table.Content>
                 </Table.ScrollContainer>
             </Table>
-            {selected && currentIndex !== null && (
-                <div
-                    className="po-review-item-details"
-                    aria-label={t('review.items.editLine', { number: selected.lineNumber })}
-                >
-                    <h4>{t('review.items.line', { number: selected.lineNumber })}</h4>
-                    <div className="po-review-field-grid po-review-item-field-grid">
-                        {itemFieldConfig.map(({ key, titleKey, kind, maxLength, required }) => {
-                            const path = `items[${currentIndex}].${key}`;
-                            return (
-                                <ReviewField
-                                    key={path}
-                                    label={t(titleKey)}
-                                    path={path}
-                                    value={selected[key]}
-                                    kind={kind}
-                                    maxLength={maxLength}
-                                    required={required}
-                                    isReadOnly={isReadOnly}
-                                    className={key === 'description' ? 'po-review-field-wide' : undefined}
-                                    onChange={(value) => updateField(key, value)}
-                                    warning={warningFor(path)}
-                                    error={errors[path]}
-                                />
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
         </div>
     );
 }
