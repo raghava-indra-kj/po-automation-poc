@@ -9,7 +9,7 @@ $backendPath = Join-Path $projectRoot 'backend'
 $frontendPath = Join-Path $projectRoot 'frontend'
 $frontendDist = Join-Path $frontendPath 'dist'
 $originalLocation = Get-Location
-$environmentNames = @('VITE_API_BASE_URL', 'APP_FRONTEND_DIST', 'APP_GMAIL_REDIRECT_URI')
+$environmentNames = @('VITE_API_BASE_URL', 'APP_FRONTEND_DIST')
 $originalEnvironment = @{}
 foreach ($name in $environmentNames) {
     $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
@@ -71,7 +71,6 @@ try {
 
     Set-Location -LiteralPath $backendPath
     $env:APP_FRONTEND_DIST = $frontendDist
-    $env:APP_GMAIL_REDIRECT_URI = 'http://localhost:5003/api/v1/gmail/callback'
     Invoke-Step 'Applying database migrations' $uvCommand.Source @('run', '--locked', 'alembic', '-c', 'alembic.ini', 'upgrade', 'head')
 
     Write-Host "`nApplication: http://localhost:5003" -ForegroundColor Green
