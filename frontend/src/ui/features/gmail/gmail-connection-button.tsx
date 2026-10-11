@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@heroui/react';
-import { ChevronDown, Mail, RefreshCw } from 'lucide-react';
+import { Button, Popover } from '@heroui/react';
+import {
+    CircleCheck,
+    CircleX,
+    ChevronDown,
+    LoaderCircle,
+    Mail,
+    RefreshCw,
+    TriangleAlert,
+    Unplug,
+    X,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { gmailConnectUrl } from '@/infra/api/po-automation/gmail';
 import { commonNamespace } from '@/infra/i18n/namespaces';
@@ -13,7 +23,11 @@ export function GmailConnectionButton() {
     const { t } = useTranslation(commonNamespace);
     const [checkingAuthorization, setCheckingAuthorization] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [feedbackDismissed, setFeedbackDismissed] = useState(false);
     const container = useRef<HTMLDivElement>(null);
+    const feedbackPanel = useRef<HTMLElement>(null);
+    const accountPanel = useRef<HTMLElement>(null);
+    const actionButton = useRef<HTMLButtonElement>(null);
     const menuButton = useRef<HTMLButtonElement>(null);
     const gmail = useGmailConnectionStatus(checkingAuthorization);
     const state = gmailConnectionView(gmail.data, gmail.isPending, gmail.isError);
@@ -21,6 +35,35 @@ export function GmailConnectionButton() {
     const sync = useGmailSync();
     const disconnect = useGmailDisconnect();
     const busy = sync.isPending || disconnect.isPending;
+    const error = sync.error || disconnect.error || gmail.error;
+    const outcome = sync.data ? gmailSyncOutcome(sync.data) : undefined;
+    const authorizing = checkingAuthorization && !connected;
+    const feedback = error
+        ? { kind: 'error', message: getSafeErrorMessage(error) || t('gmail.mailControl.error'), Icon: CircleX }
+        : authorizing
+          ? { kind: 'pending', message: t('gmail.mailControl.authorizing'), Icon: LoaderCircle }
+          : outcome && sync.data
+            ? {
+                  kind:
+                      outcome === 'partial'
+                          ? 'warning'
+                          : outcome === 'failed'
+                            ? 'error'
+                            : outcome === 'running'
+                              ? 'pending'
+                              : 'success',
+                  message: t(`gmail.sync.outcomes.${outcome}`, { count: sync.data.newMessages }),
+                  Icon:
+                      outcome === 'partial'
+                          ? TriangleAlert
+                          : outcome === 'failed'
+                            ? CircleX
+                            : outcome === 'running'
+                              ? LoaderCircle
+                              : CircleCheck,
+              }
+            : null;
+    const feedbackOpen = feedback !== null && !feedbackDismissed && !menuOpen;
 
     useEffect(() => {
         if (!checkingAuthorization) return;
@@ -33,23 +76,33 @@ export function GmailConnectionButton() {
     }, [checkingAuthorization, connected]);
 
     useEffect(() => {
-        if (!menuOpen) return;
-        function closeOutside(event: PointerEvent) {
-            if (!container.current?.contains(event.target as Node)) setMenuOpen(false);
-        }
+        if (!menuOpen && !feedbackOpen) return;
         function escape(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                setMenuOpen(false);
-                menuButton.current?.focus();
-            }
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            setMenuOpen(false);
+            setFeedbackDismissed(true);
+            (menuOpen ? menuButton : actionButton).current?.focus();
         }
+        function closeOutside(event: PointerEvent) {
+            const target = event.target as Node;
+            if (
+                container.current?.contains(target) ||
+                feedbackPanel.current?.contains(target) ||
+                accountPanel.current?.contains(target)
+            )
+                return;
+            setMenuOpen(false);
+            setFeedbackDismissed(true);
+        }
+        document.addEventListener('keydown', escape, true);
         document.addEventListener('pointerdown', closeOutside);
-        document.addEventListener('keydown', escape);
         return () => {
+            document.removeEventListener('keydown', escape, true);
             document.removeEventListener('pointerdown', closeOutside);
-            document.removeEventListener('keydown', escape);
         };
-    }, [menuOpen]);
+    }, [menuOpen, feedbackOpen]);
 
     const label = t(
         connected
@@ -64,13 +117,17 @@ export function GmailConnectionButton() {
         <div className="po-mail-control" ref={container}>
             <div className="po-mail-control-buttons">
                 <Button
+                    ref={actionButton}
                     variant="secondary"
                     size="md"
                     isPending={busy}
                     isDisabled={gmail.isPending || busy}
                     onPress={() => {
+                        setMenuOpen(false);
+                        setFeedbackDismissed(false);
+                        sync.reset();
+                        disconnect.reset();
                         if (connected) {
-                            disconnect.reset();
                             sync.mutate();
                         } else {
                             window.open(gmailConnectUrl(), '_blank', 'noopener,noreferrer');
@@ -88,46 +145,107 @@ export function GmailConnectionButton() {
                         className="po-mail-control-toggle"
                         aria-label={t('gmail.mailControl.options')}
                         aria-expanded={menuOpen}
+                        aria-haspopup="dialog"
                         aria-controls="mail-connection-options"
                         disabled={busy}
-                        onClick={() => setMenuOpen(!menuOpen)}
+                        onClick={() => {
+                            setFeedbackDismissed(true);
+                            setMenuOpen(!menuOpen);
+                        }}
                     >
                         <ChevronDown size={16} aria-hidden="true" />
                     </button>
                 )}
             </div>
-            {connected && menuOpen && (
-                <div className="po-mail-control-menu" id="mail-connection-options">
-                    <span className="po-mail-control-account">{gmail.data?.connection?.email}</span>
-                    <button
-                        type="button"
-                        autoFocus
-                        onClick={() => {
-                            setMenuOpen(false);
-                            sync.reset();
-                            disconnect.mutate();
-                            menuButton.current?.focus();
-                        }}
-                    >
-                        {t('gmail.mailControl.disconnect')}
-                    </button>
+            <Popover.Content
+                ref={accountPanel}
+                triggerRef={menuButton}
+                isOpen={connected && menuOpen}
+                onOpenChange={setMenuOpen}
+                isNonModal
+                placement="bottom end"
+                offset={8}
+                className="popover po-mail-control-menu"
+            >
+                <Popover.Arrow />
+                <Popover.Dialog
+                    id="mail-connection-options"
+                    aria-label={t('gmail.mailControl.options')}
+                    className="popover__dialog po-mail-control-menu-body"
+                >
+                    <div className="po-mail-control-account">
+                        <CircleCheck size={20} aria-hidden="true" className="po-mail-control-feedback-icon--success" />
+                        <div className="po-mail-control-account-copy">
+                            <strong>{t('gmail.mailControl.connected')}</strong>
+                            <span>{gmail.data?.connection?.email}</span>
+                        </div>
+                        <button
+                            type="button"
+                            className="po-mail-control-feedback-close"
+                            aria-label={t('gmail.mailControl.closeOptions')}
+                            onClick={() => {
+                                setMenuOpen(false);
+                                menuButton.current?.focus();
+                            }}
+                        >
+                            <X size={16} aria-hidden="true" />
+                        </button>
+                    </div>
+                    <div className="po-mail-control-menu-actions">
+                        <button
+                            type="button"
+                            className="po-mail-control-disconnect"
+                            onClick={() => {
+                                setMenuOpen(false);
+                                setFeedbackDismissed(false);
+                                sync.reset();
+                                disconnect.mutate();
+                                actionButton.current?.focus();
+                            }}
+                        >
+                            <Unplug size={16} aria-hidden="true" />
+                            {t('gmail.mailControl.disconnect')}
+                        </button>
+                    </div>
+                </Popover.Dialog>
+            </Popover.Content>
+            <Popover.Content
+                ref={feedbackPanel}
+                triggerRef={actionButton}
+                isOpen={feedbackOpen}
+                onOpenChange={(open) => {
+                    if (!open) setFeedbackDismissed(true);
+                }}
+                isNonModal
+                placement="bottom end"
+                offset={8}
+                className="popover po-mail-control-feedback"
+            >
+                <Popover.Arrow />
+                <div role="group" aria-label={t('gmail.mailControl.status')} className="po-mail-control-feedback-body">
+                    {feedback && (
+                        <>
+                            <feedback.Icon
+                                size={20}
+                                aria-hidden="true"
+                                className={`po-mail-control-feedback-icon po-mail-control-feedback-icon--${feedback.kind}`}
+                            />
+                            <p role={feedback.kind === 'error' ? 'alert' : 'status'}>{feedback.message}</p>
+                            <button
+                                type="button"
+                                className="po-mail-control-feedback-close"
+                                aria-label={t('gmail.mailControl.dismiss')}
+                                onClick={() => {
+                                    setFeedbackDismissed(true);
+                                    actionButton.current?.focus();
+                                }}
+                            >
+                                <X size={16} aria-hidden="true" />
+                            </button>
+                        </>
+                    )}
                 </div>
-            )}
-            {checkingAuthorization && !connected && (
-                <span role="status" className="po-mail-control-feedback">
-                    {t('gmail.mailControl.authorizing')}
-                </span>
-            )}
-            {sync.data && (
-                <span role="status" className="po-mail-control-feedback">
-                    {t(`gmail.sync.outcomes.${gmailSyncOutcome(sync.data)}`, { count: sync.data.newMessages })}
-                </span>
-            )}
-            {(sync.isError || disconnect.isError || gmail.isError) && (
-                <span role="alert" className="po-mail-control-feedback">
-                    {getSafeErrorMessage(sync.error || disconnect.error || gmail.error) || t('gmail.mailControl.error')}
-                </span>
-            )}
+            </Popover.Content>
         </div>
     );
 }

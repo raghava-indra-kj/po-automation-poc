@@ -133,7 +133,7 @@ describe('Gmail management dialog', () => {
         const invalidate = vi.spyOn(client, 'invalidateQueries');
         await user.click(await screen.findByRole('button', { name: 'Sync Gmail' }));
         await waitFor(() => expect(syncGmail).toHaveBeenCalledTimes(1));
-        expect(await screen.findByText('4 new message(s) queued for processing.')).toBeInTheDocument();
+        expect(await screen.findByText('4 new emails queued for processing.')).toBeInTheDocument();
         expect(invalidate).toHaveBeenCalledWith({ queryKey: ['requests'] });
         expect(invalidate).toHaveBeenCalledWith({ queryKey: ['processing'] });
     });

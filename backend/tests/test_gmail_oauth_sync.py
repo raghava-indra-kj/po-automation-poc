@@ -275,6 +275,9 @@ def test_token_refresh_and_authorization_failure(tmp_path: Path) -> None:
 def test_app_gmail_oauth_endpoints_register_and_validate_state(tmp_path: Path, monkeypatch) -> None:
     google = MockGoogle()
     engine, factory = processing_test_database(tmp_path / "app.sqlite")
+    frontend = tmp_path / "frontend"
+    frontend.mkdir()
+    frontend.joinpath("index.html").write_text("<!doctype html><title>Requests</title>", encoding="utf-8")
 
     class FakeDatabase:
         def __init__(self, _url):
@@ -291,6 +294,7 @@ def test_app_gmail_oauth_endpoints_register_and_validate_state(tmp_path: Path, m
             database_url=SecretStr("mysql+pymysql://mocked/db"),
             processing_enabled=False,
             document_storage_dir=tmp_path / "docs",
+            frontend_dist=frontend,
             gmail_client_id="client-id",
             gmail_client_secret=SecretStr("client-secret"),
             gmail_token_encryption_key=SecretStr(Fernet.generate_key().decode()),
@@ -303,9 +307,16 @@ def test_app_gmail_oauth_endpoints_register_and_validate_state(tmp_path: Path, m
         assert start.status_code == 302
         state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
         assert client.get("/api/v1/gmail/callback", params={"state": "invalid", "code": "hello"}).status_code == 400
-        callback = client.get("/api/v1/gmail/callback", params={"state": state, "code": "hello"})
-        assert callback.status_code == 200, callback.text
-        assert callback.json()["email"] == "user@example.com"
+        callback = client.get("/api/v1/gmail/callback", params={"state": state, "code": "hello"}, follow_redirects=False)
+        assert callback.status_code == 303, callback.text
+        assert callback.headers["location"] == "/requests"
+        assert callback.headers["cache-control"] == "no-store"
+        assert 'po_gmail_oauth_state=""' in callback.headers["set-cookie"]
+        page = client.get(callback.headers["location"], headers={"accept": "text/html"})
+        assert page.status_code == 200
+        assert page.headers["content-type"].startswith("text/html")
+        assert "<title>Requests</title>" in page.text
+        assert client.get("/api/v1/gmail/status").json()["connection"]["email"] == "user@example.com"
         assert client.get("/api/v1/gmail/status").json()["connected"] is True
         sync = client.post("/api/v1/gmail/sync")
         assert sync.status_code == 202 and sync.json()["newMessages"] == 2
@@ -351,8 +362,10 @@ def test_oauth_callback_cookie_is_single_use(tmp_path: Path, monkeypatch) -> Non
         assert query["access_type"] == ["offline"]
         assert query["scope"] == [f"openid email {GMAIL_SCOPE}"]
         state = query["state"][0]
-        callback = client.get("/api/v1/gmail/callback", params={"state": state, "code": "authorized"})
-        assert callback.status_code == 200
+        callback = client.get(
+            "/api/v1/gmail/callback", params={"state": state, "code": "authorized"}, follow_redirects=False
+        )
+        assert callback.status_code == 303
         again = client.get("/api/v1/gmail/callback", params={"state": state, "code": "authorized"})
         assert again.status_code == 400
         assert again.json()["code"] == "gmail.invalid_oauth_state"
@@ -616,7 +629,9 @@ def test_status_api_reports_gmail_download_failure(tmp_path: Path, monkeypatch) 
     with TestClient(app) as client:
         start = client.get("/api/v1/gmail/connect", follow_redirects=False)
         state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
-        assert client.get("/api/v1/gmail/callback", params={"state": state, "code": "ok"}).status_code == 200
+        assert client.get(
+            "/api/v1/gmail/callback", params={"state": state, "code": "ok"}, follow_redirects=False
+        ).status_code == 303
         assert client.post("/api/v1/gmail/sync").status_code == 202
         worker = app.state.processing_worker
         assert worker.run_once() and worker.run_once() and worker.run_once()

@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import RedirectResponse
 
 from ...api.errors import ApiException
@@ -104,16 +104,14 @@ def connect(oauth: Annotated[GmailOAuth, Depends(oauth_dependency)]) -> Redirect
     return response
 
 
-@router.get("/callback", response_model=ConnectionSummary)
+@router.get("/callback")
 def callback(
     request: Request,
-    response: Response,
     oauth: Annotated[GmailOAuth, Depends(oauth_dependency)],
     state: Annotated[str | None, Query(max_length=200)] = None,
     code: Annotated[str | None, Query(max_length=4096)] = None,
     error: Annotated[str | None, Query(max_length=100)] = None,
-) -> ConnectionSummary:
-    response.delete_cookie(STATE_COOKIE, path="/api/v1/gmail")
+) -> RedirectResponse:
     if not state or not oauth.verify_state(state, request.cookies.get(STATE_COOKIE)):
         raise ApiException(
             400, "Invalid OAuth state", "Restart Gmail connection from this browser.", "gmail.invalid_oauth_state"
@@ -125,11 +123,13 @@ def callback(
     if not code:
         raise ApiException(400, "Invalid OAuth callback", "Authorization code is missing.", "gmail.invalid_callback")
     try:
-        account = oauth.complete_authorization(code)
+        oauth.complete_authorization(code)
     except GoogleGatewayError as exc:
         raise _google_api_error(exc) from exc
+    response = RedirectResponse("/requests", status_code=303)
+    response.delete_cookie(STATE_COOKIE, path="/api/v1/gmail")
     response.headers["Cache-Control"] = "no-store"
-    return ConnectionSummary.model_validate(asdict(account), by_name=True)
+    return response
 
 
 @router.delete("/connection", response_model=DisconnectResponse)

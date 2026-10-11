@@ -545,7 +545,7 @@
             "reauthHint": "Your Gmail authorization needs to be renewed before synchronization.",
             "connect": "Connect Gmail",
             "reconnect": "Reconnect Gmail",
-            "oauthNote": "Google authorization opens in a new tab. After approval the backend shows a confirmation there; close that tab and return here. The connection status refreshes automatically.",
+            "oauthNote": "Google authorization opens in a new tab and returns you to Requests. Connection status updates automatically.",
             "checking": "Waiting for Google authorization…",
             "refresh": "Check status",
             "disconnect": "Disconnect Gmail",
@@ -577,7 +577,10 @@
             "description": "Discover eligible Gmail messages. Downloads, PO identification, and extraction continue automatically in the backend.",
             "error": "Unable to confirm synchronization. Check the latest sync status before trying again.",
             "outcomes": {
-                "success": "{{count}} new message(s) queued for processing.",
+                "success": "{{count}} new emails queued for processing.",
+                "success_zero": "No new emails found.",
+                "success_one": "{{count}} new email queued for processing.",
+                "success_other": "{{count}} new emails queued for processing.",
                 "partial": "{{count}} new message(s) discovered; synchronization stopped before completing all pages.",
                 "running": "{{count}} new message(s) discovered so far; synchronization is still running.",
                 "failed": "Gmail synchronization failed; no completion is confirmed."
@@ -597,8 +600,12 @@
             "sync": "Sync Emails",
             "syncing": "Syncing Emails…",
             "options": "Email Connection Options",
+            "connected": "Connected to Gmail",
+            "closeOptions": "Close Email Connection Options",
             "disconnect": "Disconnect",
             "authorizing": "Waiting for email authorization…",
+            "status": "Email Status",
+            "dismiss": "Dismiss Email Status",
             "error": "Unable to update the email connection. Try again."
         }
     },
