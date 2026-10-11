@@ -234,7 +234,9 @@ export default function RequestReviewPage() {
         queryKey: poQueryKeys.requests.detail(requestId),
         queryFn: () => getRequest(requestId),
         enabled: validId,
-        refetchOnWindowFocus: false,
+        refetchInterval: (query) => (query.state.data?.status === 'PROCESSING' ? 5_000 : false),
+        refetchIntervalInBackground: false,
+        refetchOnWindowFocus: (query) => query.state.data?.status === 'PROCESSING',
     });
     const [savedPO, setSavedPO] = useState<ExtractedPO | null>(null);
     const [draft, setDraft] = useState<ExtractedPO | null>(null);
@@ -262,7 +264,7 @@ export default function RequestReviewPage() {
     const [rejectionReason, setRejectionReason] = useState('');
     const [rejectionValidation, setRejectionValidation] = useState<string | null>(null);
     const [acceptPhase, setAcceptPhase] = useState<'saving' | 'accepting' | null>(null);
-    const loadedRequestId = useRef<number | null>(null);
+    const loadedRequest = useRef<{ id: number; reviewLoaded: boolean } | null>(null);
     const decisionInFlightRef = useRef(false);
     const allowDecisionNavigationRef = useRef(false);
     const editorScrollRef = useRef<HTMLDivElement>(null);
@@ -270,7 +272,8 @@ export default function RequestReviewPage() {
         const fields = editorScrollRef.current?.querySelectorAll<HTMLElement>('[data-review-path]');
         const field = fields && Array.from(fields).find((element) => element.dataset.reviewPath === path);
         const control =
-            field?.querySelector<HTMLElement>('[role="spinbutton"], input:not([type="hidden"]), textarea, button') ?? field;
+            field?.querySelector<HTMLElement>('[role="spinbutton"], input:not([type="hidden"]), textarea, button') ??
+            field;
         control?.focus({ preventScroll: true });
         control?.scrollIntoView?.({ block: 'nearest' });
     }
@@ -282,8 +285,11 @@ export default function RequestReviewPage() {
 
     useEffect(() => {
         const data = requestQuery.data;
-        if (!data || loadedRequestId.current === data.id) return;
-        loadedRequestId.current = data.id;
+        if (!data) return;
+        const previous = loadedRequest.current;
+        // Extraction may populate the same request. Once review begins, preserve the local draft.
+        if (previous?.id === data.id && previous.reviewLoaded) return;
+        loadedRequest.current = { id: data.id, reviewLoaded: data.status !== 'PROCESSING' && data.status !== 'FAILED' };
         setSavedPO(clonePO(data.po));
         setDraft(clonePO(data.po));
         setValidationErrors({});
@@ -513,13 +519,17 @@ export default function RequestReviewPage() {
                 if (warning.code === 'total_mismatch') return t('review.validation.totalsWarning');
                 if (warning.code === 'invalid_quantity') return t('review.decision.validation.positive');
                 if (warning.code === 'missing_items') return t('review.decision.validation.atLeastOne');
-                if (warning.message === 'Required information is missing.') return t('review.decision.validation.required');
+                if (warning.message === 'Required information is missing.')
+                    return t('review.decision.validation.required');
                 return warning.message;
             });
         return messages.length ? [...new Set(messages)].join(' ') : undefined;
     }
 
     const request = requestQuery.data;
+    const isProcessing = request?.status === 'PROCESSING';
+    const extractionFailed = request?.status === 'FAILED';
+    const showForm = !isProcessing && !extractionFailed;
     function sectionErrors(paths: readonly string[]): number {
         return Object.keys(validationErrors).filter((path) =>
             paths.some((prefix) => path === prefix || path.startsWith(`${prefix}.`) || path.startsWith(`${prefix}[`)),
@@ -622,7 +632,8 @@ export default function RequestReviewPage() {
                     <div className="po-review-page-title">
                         <h1>
                             {request
-                                ? request.po.buyer.name?.trim() || t('review.customerNotProvided')
+                                ? request.po.buyer.name?.trim() ||
+                                  t(showForm ? 'review.customerNotProvided' : 'pages.requestReview.title')
                                 : t('pages.requestReview.title')}
                         </h1>
                         {request && (
@@ -660,7 +671,7 @@ export default function RequestReviewPage() {
                     <Spinner size="lg" />
                     {t('review.loading')}
                 </div>
-            ) : requestQuery.isError ? (
+            ) : requestQuery.isError && !request ? (
                 <div className="po-review-center-message">
                     <ErrorState error={requestQuery.error} onRetry={() => void requestQuery.refetch()} />
                 </div>
@@ -692,10 +703,10 @@ export default function RequestReviewPage() {
                                     </div>
                                 </div>
                                 <div className="po-review-editor-heading-actions">
-                                    {!editable && (
+                                    {showForm && !editable && (
                                         <span className="po-review-readonly-badge">{t('review.editor.readOnly')}</span>
                                     )}
-                                    {summaryEntries.length > 0 && (
+                                    {showForm && summaryEntries.length > 0 && (
                                         <Button
                                             size="sm"
                                             variant="ghost"
@@ -705,18 +716,33 @@ export default function RequestReviewPage() {
                                             onPress={() => {
                                                 setWarningsExpanded(!warningsExpanded);
                                                 if (!warningsExpanded) {
-                                                    requestAnimationFrame(() => warningsSummaryRef.current?.scrollIntoView?.({ block: 'nearest' }));
+                                                    requestAnimationFrame(() =>
+                                                        warningsSummaryRef.current?.scrollIntoView?.({
+                                                            block: 'nearest',
+                                                        }),
+                                                    );
                                                 }
                                             }}
                                         >
                                             {hasValidationErrors ? (
-                                                <CircleAlert size={15} className="po-review-error-icon" aria-hidden="true" />
+                                                <CircleAlert
+                                                    size={15}
+                                                    className="po-review-error-icon"
+                                                    aria-hidden="true"
+                                                />
                                             ) : (
-                                                <AlertTriangle size={15} className="po-review-warning-icon" aria-hidden="true" />
+                                                <AlertTriangle
+                                                    size={15}
+                                                    className="po-review-warning-icon"
+                                                    aria-hidden="true"
+                                                />
                                             )}
-                                            {t(hasValidationErrors ? 'review.warnings.attention' : 'review.warnings.count', {
-                                                count: summaryEntries.length,
-                                            })}
+                                            {t(
+                                                hasValidationErrors
+                                                    ? 'review.warnings.attention'
+                                                    : 'review.warnings.count',
+                                                { count: summaryEntries.length },
+                                            )}
                                             <ChevronDown
                                                 size={13}
                                                 className={warningsExpanded ? undefined : 'is-collapsed'}
@@ -724,25 +750,27 @@ export default function RequestReviewPage() {
                                             />
                                         </Button>
                                     )}
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onPress={() =>
-                                            setSectionDisclosure({
-                                                collapsed: new Set(allSectionsExpanded ? reviewSectionIds : []),
-                                                validationCycle: validationErrors,
-                                            })
-                                        }
-                                    >
-                                        {t(
-                                            allSectionsExpanded
-                                                ? 'review.sections.collapseAll'
-                                                : 'review.sections.expandAll',
-                                        )}
-                                    </Button>
+                                    {showForm && (
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onPress={() =>
+                                                setSectionDisclosure({
+                                                    collapsed: new Set(allSectionsExpanded ? reviewSectionIds : []),
+                                                    validationCycle: validationErrors,
+                                                })
+                                            }
+                                        >
+                                            {t(
+                                                allSectionsExpanded
+                                                    ? 'review.sections.collapseAll'
+                                                    : 'review.sections.expandAll',
+                                            )}
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
-                            {summaryEntries.length > 0 && (
+                            {showForm && summaryEntries.length > 0 && (
                                 <div
                                     id={warningsSummaryId}
                                     ref={warningsSummaryRef}
@@ -789,136 +817,180 @@ export default function RequestReviewPage() {
                                 </div>
                             )}
                             <div className="po-review-editor-scroll" ref={editorScrollRef}>
-                                {request.rejectionReason && (
-                                    <section className="po-review-rejection-note" aria-labelledby={rejectionReasonId}>
-                                        <XCircle size={16} aria-hidden="true" />
-                                        <div className="po-review-rejection-content">
-                                            <h2 id={rejectionReasonId}>{t('statuses.rejected')}</h2>
-                                            <p>
-                                                <span className="po-review-rejection-label">{t('review.rejectionReason')}:</span>
-                                                <span className="po-review-rejection-text">{request.rejectionReason}</span>
-                                            </p>
-                                        </div>
-                                    </section>
+                                {!showForm ? (
+                                    <div
+                                        className="po-review-extraction-state"
+                                        role={extractionFailed ? 'alert' : 'status'}
+                                    >
+                                        {extractionFailed ? (
+                                            <CircleAlert
+                                                size={28}
+                                                className="po-review-error-icon"
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <Spinner size="lg" />
+                                        )}
+                                        <h3>
+                                            {t(
+                                                extractionFailed
+                                                    ? 'review.processing.failed'
+                                                    : 'review.processing.title',
+                                            )}
+                                        </h3>
+                                        {requestQuery.isError && <p>{t('review.processing.refreshFailed')}</p>}
+                                        {(extractionFailed || requestQuery.isError) && (
+                                            <Button
+                                                size="sm"
+                                                variant="secondary"
+                                                isDisabled={requestQuery.isFetching}
+                                                onPress={() => void requestQuery.refetch()}
+                                            >
+                                                {t('review.processing.refresh')}
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <>
+                                        {request.rejectionReason && (
+                                            <section
+                                                className="po-review-rejection-note"
+                                                aria-labelledby={rejectionReasonId}
+                                            >
+                                                <XCircle size={16} aria-hidden="true" />
+                                                <div className="po-review-rejection-content">
+                                                    <h2 id={rejectionReasonId}>{t('statuses.rejected')}</h2>
+                                                    <p>
+                                                        <span className="po-review-rejection-label">
+                                                            {t('review.rejectionReason')}:
+                                                        </span>
+                                                        <span className="po-review-rejection-text">
+                                                            {request.rejectionReason}
+                                                        </span>
+                                                    </p>
+                                                </div>
+                                            </section>
+                                        )}
+                                        <ReviewSection
+                                            collapsed={sectionDisclosure.collapsed.has('po')}
+                                            onToggle={() => toggleSection('po')}
+                                            title={t('review.sections.po')}
+                                            icon={FileText}
+                                        >
+                                            <ReviewFields
+                                                definitions={poFields}
+                                                draft={draft}
+                                                isReadOnly={isReadOnly}
+                                                displayValue={!editable}
+                                                onChange={change}
+                                                errors={fieldErrors}
+                                            />
+                                        </ReviewSection>
+                                        <ReviewSection
+                                            collapsed={sectionDisclosure.collapsed.has('parties')}
+                                            onToggle={() => toggleSection('parties')}
+                                            title={t('review.sections.parties')}
+                                            icon={Building2}
+                                        >
+                                            <div className="po-review-grouped-fields">
+                                                <div className="po-review-field-groups">
+                                                    <ReviewFields
+                                                        groupLabel={t('review.sections.buyer')}
+                                                        definitions={buyerFields}
+                                                        draft={draft}
+                                                        isReadOnly={isReadOnly}
+                                                        displayValue={!editable}
+                                                        onChange={change}
+                                                        errors={fieldErrors}
+                                                    />
+                                                    <ReviewFields
+                                                        groupLabel={t('review.sections.supplier')}
+                                                        definitions={supplierFields}
+                                                        draft={draft}
+                                                        isReadOnly={isReadOnly}
+                                                        displayValue={!editable}
+                                                        onChange={change}
+                                                        errors={fieldErrors}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </ReviewSection>
+                                        <ReviewSection
+                                            collapsed={sectionDisclosure.collapsed.has('addresses')}
+                                            onToggle={() => toggleSection('addresses')}
+                                            title={t('review.sections.billingShipping')}
+                                            icon={MapPin}
+                                        >
+                                            <div className="po-review-grouped-fields">
+                                                <div className="po-review-field-groups">
+                                                    <ReviewFields
+                                                        groupLabel={t('review.sections.billing')}
+                                                        definitions={addressFields.filter((field) =>
+                                                            field.path.startsWith('billTo.'),
+                                                        )}
+                                                        draft={draft}
+                                                        isReadOnly={isReadOnly}
+                                                        displayValue={!editable}
+                                                        onChange={change}
+                                                        errors={fieldErrors}
+                                                    />
+                                                    <ReviewFields
+                                                        groupLabel={t('review.sections.shipping')}
+                                                        definitions={addressFields.filter((field) =>
+                                                            field.path.startsWith('shipTo.'),
+                                                        )}
+                                                        draft={draft}
+                                                        isReadOnly={isReadOnly}
+                                                        displayValue={!editable}
+                                                        onChange={change}
+                                                        errors={fieldErrors}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </ReviewSection>
+                                        <ReviewSection
+                                            collapsed={sectionDisclosure.collapsed.has('items')}
+                                            onToggle={() => toggleSection('items')}
+                                            title={t('review.sections.itemsTotals')}
+                                            icon={ReceiptText}
+                                        >
+                                            <RequestItemsEditor
+                                                items={draft.items}
+                                                isReadOnly={isReadOnly}
+                                                displayValue={!editable}
+                                                onChange={changeItems}
+                                                errors={fieldErrors}
+                                                warningTarget={warningTarget}
+                                            />
+                                            <div className="po-review-totals" data-review-path="totals" tabIndex={-1}>
+                                                <ReviewFields
+                                                    totals
+                                                    definitions={totalFields}
+                                                    draft={draft}
+                                                    isReadOnly={isReadOnly}
+                                                    displayValue={!editable}
+                                                    onChange={change}
+                                                    errors={fieldErrors}
+                                                />
+                                            </div>
+                                        </ReviewSection>
+                                        <ReviewSection
+                                            collapsed={sectionDisclosure.collapsed.has('terms')}
+                                            onToggle={() => toggleSection('terms')}
+                                            title={t('review.sections.deliveryTerms')}
+                                            icon={CalendarClock}
+                                        >
+                                            <ReviewFields
+                                                definitions={termsFields}
+                                                draft={draft}
+                                                isReadOnly={isReadOnly}
+                                                displayValue={!editable}
+                                                onChange={change}
+                                                errors={fieldErrors}
+                                            />
+                                        </ReviewSection>
+                                    </>
                                 )}
-                                <ReviewSection
-                                    collapsed={sectionDisclosure.collapsed.has('po')}
-                                    onToggle={() => toggleSection('po')}
-                                    title={t('review.sections.po')}
-                                    icon={FileText}
-                                >
-                                    <ReviewFields
-                                        definitions={poFields}
-                                        draft={draft}
-                                        isReadOnly={isReadOnly}
-                                        displayValue={!editable}
-                                        onChange={change}
-                                        errors={fieldErrors}
-                                    />
-                                </ReviewSection>
-                                <ReviewSection
-                                    collapsed={sectionDisclosure.collapsed.has('parties')}
-                                    onToggle={() => toggleSection('parties')}
-                                    title={t('review.sections.parties')}
-                                    icon={Building2}
-                                >
-                                    <div className="po-review-grouped-fields">
-                                        <div className="po-review-field-groups">
-                                            <ReviewFields
-                                                groupLabel={t('review.sections.buyer')}
-                                                definitions={buyerFields}
-                                                draft={draft}
-                                                isReadOnly={isReadOnly}
-                                                displayValue={!editable}
-                                                onChange={change}
-                                                errors={fieldErrors}
-                                            />
-                                            <ReviewFields
-                                                groupLabel={t('review.sections.supplier')}
-                                                definitions={supplierFields}
-                                                draft={draft}
-                                                isReadOnly={isReadOnly}
-                                                displayValue={!editable}
-                                                onChange={change}
-                                                errors={fieldErrors}
-                                            />
-                                        </div>
-                                    </div>
-                                </ReviewSection>
-                                <ReviewSection
-                                    collapsed={sectionDisclosure.collapsed.has('addresses')}
-                                    onToggle={() => toggleSection('addresses')}
-                                    title={t('review.sections.billingShipping')}
-                                    icon={MapPin}
-                                >
-                                    <div className="po-review-grouped-fields">
-                                        <div className="po-review-field-groups">
-                                            <ReviewFields
-                                                groupLabel={t('review.sections.billing')}
-                                                definitions={addressFields.filter((field) =>
-                                                    field.path.startsWith('billTo.'),
-                                                )}
-                                                draft={draft}
-                                                isReadOnly={isReadOnly}
-                                                displayValue={!editable}
-                                                onChange={change}
-                                                errors={fieldErrors}
-                                            />
-                                            <ReviewFields
-                                                groupLabel={t('review.sections.shipping')}
-                                                definitions={addressFields.filter((field) =>
-                                                    field.path.startsWith('shipTo.'),
-                                                )}
-                                                draft={draft}
-                                                isReadOnly={isReadOnly}
-                                                displayValue={!editable}
-                                                onChange={change}
-                                                errors={fieldErrors}
-                                            />
-                                        </div>
-                                    </div>
-                                </ReviewSection>
-                                <ReviewSection
-                                    collapsed={sectionDisclosure.collapsed.has('items')}
-                                    onToggle={() => toggleSection('items')}
-                                    title={t('review.sections.itemsTotals')}
-                                    icon={ReceiptText}
-                                >
-                                    <RequestItemsEditor
-                                        items={draft.items}
-                                        isReadOnly={isReadOnly}
-                                        displayValue={!editable}
-                                        onChange={changeItems}
-                                        errors={fieldErrors}
-                                        warningTarget={warningTarget}
-                                    />
-                                    <div className="po-review-totals" data-review-path="totals" tabIndex={-1}>
-                                        <ReviewFields
-                                            totals
-                                            definitions={totalFields}
-                                            draft={draft}
-                                            isReadOnly={isReadOnly}
-                                            displayValue={!editable}
-                                            onChange={change}
-                                            errors={fieldErrors}
-                                        />
-                                    </div>
-                                </ReviewSection>
-                                <ReviewSection
-                                    collapsed={sectionDisclosure.collapsed.has('terms')}
-                                    onToggle={() => toggleSection('terms')}
-                                    title={t('review.sections.deliveryTerms')}
-                                    icon={CalendarClock}
-                                >
-                                    <ReviewFields
-                                        definitions={termsFields}
-                                        draft={draft}
-                                        isReadOnly={isReadOnly}
-                                        displayValue={!editable}
-                                        onChange={change}
-                                        errors={fieldErrors}
-                                    />
-                                </ReviewSection>
                             </div>
                             {editable && (
                                 <div className="po-review-editor-footer">

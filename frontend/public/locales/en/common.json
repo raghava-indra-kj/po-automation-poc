@@ -171,6 +171,12 @@
         "requestNumber": "Request #{{number}}",
         "customerNotProvided": "Customer not provided",
         "loading": "Loading request details…",
+        "processing": {
+            "title": "Extracting Order Details…",
+            "failed": "Unable to Extract Order Details",
+            "refresh": "Refresh",
+            "refreshFailed": "Unable to refresh. Try again."
+        },
         "invalidRequest": "This request link is invalid.",
         "rejectionReason": "Reason",
         "editor": {

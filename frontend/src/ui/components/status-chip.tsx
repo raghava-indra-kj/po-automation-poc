@@ -51,7 +51,11 @@ export function StatusChip({ status, className }: { status: StatusValue; classNa
 
     return (
         <Chip color={info.color} variant="soft" size="sm" className={cn('po-status-chip', className)}>
-            <Icon size={13} aria-hidden="true" />
+            <Icon
+                size={13}
+                aria-hidden="true"
+                className={status === 'PROCESSING' || status === 'RUNNING' ? 'po-status-chip-spinner' : undefined}
+            />
             {t(info.label)}
         </Chip>
     );

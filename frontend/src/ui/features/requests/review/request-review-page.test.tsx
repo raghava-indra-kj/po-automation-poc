@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import translations from '../../../../../public/locales/en/common.json';
 import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
 import { acceptRequest, getRequest, rejectRequest, saveRequest } from '@/infra/api/po-automation/requests';
 import RequestReviewPage from '../pages/request-review-page';
+import { poQueryKeys } from '@/ui/query/po-query-keys';
 
 vi.mock('react-pdf', () => ({
     pdfjs: { GlobalWorkerOptions: {} },
@@ -153,6 +154,146 @@ beforeEach(() => {
     });
 });
 
+describe('processing request details', () => {
+    let client: QueryClient;
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        focusManager.setFocused(true);
+        const original = fixture();
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                status: 'PROCESSING',
+                po: {
+                    ...original.po,
+                    poNumber: null,
+                    poDate: null,
+                    buyer: { name: null, address: null, gstin: null },
+                    supplier: { name: null, address: null, gstin: null },
+                    items: [],
+                },
+                extraction: { ...original.extraction!, status: 'RUNNING' },
+            }),
+        );
+    });
+
+    afterEach(() => {
+        cleanup();
+        client?.clear();
+        focusManager.setFocused(undefined);
+        vi.useRealTimers();
+    });
+
+    async function advance(milliseconds: number) {
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(milliseconds);
+        });
+    }
+
+    async function openProcessing() {
+        const view = renderReview();
+        client = view.client;
+        await advance(10);
+        await act(async () => {
+            await vi.dynamicImportSettled();
+        });
+        await advance(10);
+        return view;
+    }
+
+    it('keeps the PDF visible and fills the same request after polling, then stops polling', async () => {
+        const { unmount } = await openProcessing();
+        expect(screen.getByText('Extracting Order Details…')).toBeInTheDocument();
+        expect(screen.getByTestId('pdf-document')).toBeInTheDocument();
+        expect(screen.getByText('Processing').parentElement?.querySelector('svg')).toHaveClass(
+            'po-status-chip-spinner',
+        );
+        expect(screen.queryByText('Not provided')).not.toBeInTheDocument();
+        expect(screen.queryByText('Customer not provided')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Collapse All' })).not.toBeInTheDocument();
+
+        vi.mocked(getRequest).mockResolvedValue(fixture());
+        await advance(5_010);
+        expect(screen.queryByText('Extracting Order Details…')).not.toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: /^PO Number/ })).toHaveValue('VRB-PO-1047');
+        expect(screen.getByRole('textbox', { name: /^Customer Name/ })).toHaveValue('Velvet Roots');
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
+        expect(screen.getByTestId('pdf-document')).toBeInTheDocument();
+        const calls = vi.mocked(getRequest).mock.calls.length;
+        await advance(20_000);
+        expect(getRequest).toHaveBeenCalledTimes(calls);
+        unmount();
+        await advance(10_000);
+        expect(getRequest).toHaveBeenCalledTimes(calls);
+    });
+
+    it('does not overlap slow polling or poll a hidden tab, and refreshes on focus', async () => {
+        await openProcessing();
+        let finish!: (value: RequestDetails) => void;
+        vi.mocked(getRequest).mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                }),
+        );
+        await advance(15_000);
+        expect(getRequest).toHaveBeenCalledTimes(2);
+        act(() => focusManager.setFocused(false));
+        await act(async () => {
+            finish(fixture({ status: 'PROCESSING' }));
+        });
+        await advance(10);
+        const calls = vi.mocked(getRequest).mock.calls.length;
+        await advance(20_000);
+        expect(getRequest).toHaveBeenCalledTimes(calls);
+        vi.mocked(getRequest).mockResolvedValue(fixture());
+        act(() => focusManager.setFocused(true));
+        await advance(10);
+        expect(getRequest).toHaveBeenCalledTimes(calls + 1);
+        expect(screen.getByRole('textbox', { name: /^Customer Name/ })).toHaveValue('Velvet Roots');
+    });
+
+    it('keeps the PDF through a refresh error, stops on extraction failure, and allows manual refresh', async () => {
+        await openProcessing();
+        vi.mocked(getRequest).mockRejectedValueOnce(new Error('Temporary network failure'));
+        await advance(5_010);
+        expect(screen.getByText('Unable to refresh. Try again.')).toBeInTheDocument();
+        expect(screen.getByTestId('pdf-document')).toBeInTheDocument();
+        vi.mocked(getRequest).mockResolvedValue(fixture({ status: 'FAILED' }));
+        await advance(5_010);
+        expect(screen.getByText('Unable to Extract Order Details')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
+        const calls = vi.mocked(getRequest).mock.calls.length;
+        await advance(20_000);
+        expect(getRequest).toHaveBeenCalledTimes(calls);
+        vi.mocked(getRequest).mockResolvedValue(fixture());
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+        await advance(10);
+        expect(screen.getByRole('textbox', { name: /^PO Number/ })).toHaveValue('VRB-PO-1047');
+        expect(screen.getByTestId('pdf-document')).toBeInTheDocument();
+    });
+
+    it('preserves review corrections when the query is refreshed after extraction', async () => {
+        await openProcessing();
+        vi.mocked(getRequest).mockResolvedValue(fixture());
+        await advance(5_010);
+        fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Keep my correction' } });
+        vi.mocked(getRequest).mockResolvedValue(fixture({ po: { ...fixture().po, notes: 'Server note' } }));
+        await act(async () => {
+            await client.refetchQueries({ queryKey: poQueryKeys.requests.detail('REQ-7K9M2X8P4Q6D') });
+        });
+        await advance(10);
+        expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('Keep my correction');
+        const calls = vi.mocked(getRequest).mock.calls.length;
+        act(() => focusManager.setFocused(false));
+        act(() => focusManager.setFocused(true));
+        await advance(20_000);
+        expect(getRequest).toHaveBeenCalledTimes(calls);
+        expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('Keep my correction');
+    });
+});
+
 describe('request review workspace', () => {
     it('redirects an older numeric link to the stable reference URL', async () => {
         const { router } = renderReview('/requests/11');
@@ -211,10 +352,7 @@ describe('request review workspace', () => {
         fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } });
         await user.click(screen.getByRole('button', { name: 'Collapse All' }));
         await user.click(screen.getByRole('button', { name: 'Save Changes' }));
-        expect(screen.getByRole('button', { name: section })).toHaveAttribute(
-            'aria-expanded',
-            'true',
-        );
+        expect(screen.getByRole('button', { name: section })).toHaveAttribute('aria-expanded', 'true');
         await waitFor(() => expect(screen.getByRole('textbox', { name: label })).toHaveFocus());
         expect(saveRequest).not.toHaveBeenCalled();
     });
@@ -486,7 +624,9 @@ describe('request review workspace', () => {
         await screen.findByRole('heading', { name: 'Purchase Order' });
         fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Please verify GST' } });
         await user.click(screen.getByRole('button', { name: 'Save Changes' }));
-        await waitFor(() => expect(saveRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', { notes: 'Please verify GST' }));
+        await waitFor(() =>
+            expect(saveRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', { notes: 'Please verify GST' }),
+        );
         expect(await screen.findByText('Changes saved.')).toBeInTheDocument();
         expect(screen.getByText('Changes saved.').closest('[data-slot="toast"]')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
@@ -601,13 +741,18 @@ describe('Request decision workflow', () => {
         const summary = screen.getByRole('region', { name: 'Review warnings' });
         expect(summary).toBeVisible();
         expect(within(summary).getAllByRole('img', { name: 'Error' })).toHaveLength(2);
-        expect(screen.getByRole('button', { name: '2 fields need attention' })).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('button', { name: '2 fields need attention' })).toHaveAttribute(
+            'aria-expanded',
+            'true',
+        );
         const details = await screen.findByRole('region', { name: 'Details for line 1' });
         const quantity = within(details).getByRole('textbox', { name: /^Quantity/ });
         await waitFor(() => expect(quantity).toHaveFocus());
         expect(quantity).toHaveAttribute('aria-invalid', 'true');
         expect(quantity).toHaveAccessibleDescription('Enter a quantity greater than zero.');
-        expect(within(details).getByText('Enter a quantity greater than zero.')).toHaveClass('po-review-field-error-description');
+        expect(within(details).getByText('Enter a quantity greater than zero.')).toHaveClass(
+            'po-review-field-error-description',
+        );
         fireEvent.change(quantity, { target: { value: '5' } });
         expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
         await user.click(within(summary).getByRole('button', { name: /Line 2 · Quantity/ }));
@@ -728,8 +873,14 @@ describe('Request decision workflow', () => {
         await user.click(screen.getByRole('button', { name: 'Accept' }));
         expect(screen.queryByRole('dialog', { name: 'Accept Purchase Order' })).not.toBeInTheDocument();
         expect(acceptRequest).not.toHaveBeenCalled();
-        expect(within(screen.getByRole('region', { name: 'Review warnings' })).getByText('Enter the customer name.')).toBeVisible();
-        expect(within(screen.getByRole('region', { name: 'Review warnings' })).getByText('Enter a quantity greater than zero.')).toBeVisible();
+        expect(
+            within(screen.getByRole('region', { name: 'Review warnings' })).getByText('Enter the customer name.'),
+        ).toBeVisible();
+        expect(
+            within(screen.getByRole('region', { name: 'Review warnings' })).getByText(
+                'Enter a quantity greater than zero.',
+            ),
+        ).toBeVisible();
     });
 
     it('requires a meaningful rejection reason before invoking the API', async () => {
@@ -740,11 +891,19 @@ describe('Request decision workflow', () => {
         const dialog = await screen.findByRole('dialog', { name: 'Reject Purchase Order' });
         expect(within(dialog).queryByText('Velvet Roots')).not.toBeInTheDocument();
         expect(within(dialog).queryByText('VRB-PO-1047')).not.toBeInTheDocument();
-        await user.click(within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', { name: 'Reject' }));
+        await user.click(
+            within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', {
+                name: 'Reject',
+            }),
+        );
         expect(rejectRequest).not.toHaveBeenCalled();
         expect(screen.getByText('Enter a reason before rejecting the Request.')).toBeInTheDocument();
         await user.type(screen.getByRole('textbox', { name: 'Reason for rejection' }), '  Not our purchase order  ');
-        await user.click(within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', { name: 'Reject' }));
+        await user.click(
+            within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', {
+                name: 'Reject',
+            }),
+        );
         await waitFor(() => expect(rejectRequest).toHaveBeenCalledTimes(1));
         expect(rejectRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 'Not our purchase order');
         expect(saveRequest).not.toHaveBeenCalled();
@@ -760,9 +919,15 @@ describe('Request decision workflow', () => {
         await user.click(screen.getByRole('button', { name: 'Reject' }));
         expect(await screen.findByText('Unsaved changes will be discarded.')).toBeInTheDocument();
         await user.type(screen.getByRole('textbox', { name: 'Reason for rejection' }), 'Wrong supplier');
-        await user.click(within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', { name: 'Reject' }));
+        await user.click(
+            within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', {
+                name: 'Reject',
+            }),
+        );
         await screen.findByText('Incorrect PO');
-        const notes = within(screen.getByRole('region', { name: 'Delivery & Terms' })).getByText('Notes').parentElement!;
+        const notes = within(screen.getByRole('region', { name: 'Delivery & Terms' })).getByText(
+            'Notes',
+        ).parentElement!;
         expect(within(notes).getByText('Not provided')).toBeInTheDocument();
         expect(saveRequest).not.toHaveBeenCalled();
     });
@@ -775,7 +940,11 @@ describe('Request decision workflow', () => {
         fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Important correction' } });
         await user.click(screen.getByRole('button', { name: 'Reject' }));
         await user.type(screen.getByRole('textbox', { name: 'Reason for rejection' }), 'Invalid file');
-        await user.click(within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', { name: 'Reject' }));
+        await user.click(
+            within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', {
+                name: 'Reject',
+            }),
+        );
         expect(
             await screen.findByText('Unable to reject the Request. Your reason has not been submitted.'),
         ).toBeInTheDocument();

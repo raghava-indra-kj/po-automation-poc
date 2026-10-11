@@ -177,6 +177,21 @@
 .po-status-chip svg {
     flex: 0 0 auto;
 }
+.po-status-chip-spinner {
+    animation: po-status-chip-spin 1.2s linear infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+@keyframes po-status-chip-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .po-status-chip-spinner {
+        animation: none;
+    }
+}
 
 .po-detail-field {
     display: flex;
