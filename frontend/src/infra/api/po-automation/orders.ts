@@ -26,6 +26,17 @@ export function exportOrderExcel(orderId: number, signal?: AbortSignal) {
     );
 }
 
+export function exportAllOrdersExcel(signal?: AbortSignal) {
+    return requestPOApi(
+        { method: 'GET', url: '/purchase-orders/export/excel', responseType: 'blob', signal, timeout: 120_000 },
+        excelFileSchema,
+    );
+}
+
+export function allOrdersExcelFilename(date = new Date()) {
+    return `Purchase-Orders-${date.toISOString().slice(0, 10)}.xlsx`;
+}
+
 export function orderExcelFilename(poNumber: string, orderId: number) {
     const reference = poNumber.replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._-]+|[._-]+$/g, '');
     return `Purchase-Order-${reference || orderId}.xlsx`;

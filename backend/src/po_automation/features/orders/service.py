@@ -1,9 +1,11 @@
 """Transaction-safe Request review and immutable accepted Purchase Order snapshots."""
 
+from collections import defaultdict
+from collections.abc import Generator
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from ...api.errors import ApiException
@@ -33,6 +35,9 @@ from .contracts import (
     RequestSummary,
     ReviewPatch,
 )
+from .excel_export import validate_export_size
+
+EXPORT_BATCH_SIZE = 100
 
 
 class PurchaseOrderService:
@@ -493,6 +498,57 @@ class PurchaseOrderService:
             total=total,
             total_pages=(total + page_size - 1) // page_size,
         )
+
+    def iter_orders_for_export(self) -> Generator[OrderDetails]:
+        """Use one read transaction and bounded batches, independent of list filters."""
+        with self.factory() as session:
+            order_count, newest_id = session.execute(
+                select(func.count(PurchaseOrder.id), func.max(PurchaseOrder.id))
+            ).one()
+            item_count = session.scalar(select(func.count(PurchaseOrderItem.id))) or 0
+            validate_export_size(order_count, item_count)
+            if newest_id is None:
+                return
+            cursor: tuple[datetime, int] | None = None
+            while True:
+                conditions = [PurchaseOrder.id <= newest_id]
+                if cursor is not None:
+                    created_at, order_id = cursor
+                    conditions.append(
+                        or_(
+                            PurchaseOrder.created_at < created_at,
+                            and_(PurchaseOrder.created_at == created_at, PurchaseOrder.id < order_id),
+                        )
+                    )
+                rows = session.execute(
+                    select(PurchaseOrder, PORequest.reference)
+                    .join(PORequest, PurchaseOrder.source_request_id == PORequest.id)
+                    .where(*conditions)
+                    .order_by(PurchaseOrder.created_at.desc(), PurchaseOrder.id.desc())
+                    .limit(EXPORT_BATCH_SIZE)
+                ).all()
+                if not rows:
+                    return
+                grouped: dict[int, list[PurchaseOrderItem]] = defaultdict(list)
+                for item in session.scalars(
+                    select(PurchaseOrderItem)
+                    .where(PurchaseOrderItem.purchase_order_id.in_([order.id for order, _reference in rows]))
+                    .order_by(PurchaseOrderItem.purchase_order_id, PurchaseOrderItem.line_number)
+                ):
+                    grouped[item.purchase_order_id].append(item)
+                for order, reference in rows:
+                    yield self._dto(
+                        OrderDetails,
+                        id=order.id,
+                        source_request_id=order.source_request_id,
+                        source_request_reference=reference,
+                        po=self._po_data(order, grouped[order.id]),
+                        accepted_at=self._timestamp(order.accepted_at),
+                        created_at=self._timestamp(order.created_at),
+                        updated_at=self._timestamp(order.updated_at),
+                    )
+                last_order = rows[-1][0]
+                cursor = (last_order.created_at, last_order.id)
 
     def get_order(self, order_id: int) -> OrderDetails:
         with self.factory() as session:

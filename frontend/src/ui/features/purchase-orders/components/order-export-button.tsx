@@ -2,17 +2,28 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Popover, Spinner } from '@heroui/react';
 import { CircleAlert, FileSpreadsheet, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { exportOrderExcel, orderExcelFilename } from '@/infra/api/po-automation/orders';
+import { ApiError } from '@/infra/api/api-error';
+import {
+    allOrdersExcelFilename,
+    exportAllOrdersExcel,
+    exportOrderExcel,
+    orderExcelFilename,
+} from '@/infra/api/po-automation/orders';
 import { commonNamespace } from '@/infra/i18n/namespaces';
+import '../order-export.css';
 
-export function OrderExportButton({ orderId, poNumber }: { orderId: number; poNumber: string }) {
+type ExportProps = { orderId: number; poNumber: string } | { all: true; isDisabled: boolean };
+
+export function OrderExportButton(props: ExportProps) {
     const { t } = useTranslation(commonNamespace);
+    const all = 'all' in props;
     const button = useRef<HTMLButtonElement>(null);
     const container = useRef<HTMLDivElement>(null);
     const feedbackPanel = useRef<HTMLElement>(null);
     const pending = useRef<AbortController | null>(null);
     const [exporting, setExporting] = useState(false);
     const [errorOpen, setErrorOpen] = useState(false);
+    const [tooLarge, setTooLarge] = useState(false);
 
     useEffect(() => () => pending.current?.abort(), []);
 
@@ -39,19 +50,21 @@ export function OrderExportButton({ orderId, poNumber }: { orderId: number; poNu
     }, [errorOpen]);
 
     async function download() {
-        if (pending.current) return;
+        if (pending.current || (all && props.isDisabled)) return;
         const controller = new AbortController();
         pending.current = controller;
         setErrorOpen(false);
         setExporting(true);
         try {
-            const file = await exportOrderExcel(orderId, controller.signal);
+            const file = all
+                ? await exportAllOrdersExcel(controller.signal)
+                : await exportOrderExcel(props.orderId, controller.signal);
             if (controller.signal.aborted) return;
             const url = URL.createObjectURL(file);
             const link = document.createElement('a');
             try {
                 link.href = url;
-                link.download = orderExcelFilename(poNumber, orderId);
+                link.download = all ? allOrdersExcelFilename() : orderExcelFilename(props.poNumber, props.orderId);
                 document.body.append(link);
                 link.click();
             } finally {
@@ -59,24 +72,30 @@ export function OrderExportButton({ orderId, poNumber }: { orderId: number; poNu
                 // Allow the browser to begin the download before releasing the blob.
                 window.setTimeout(() => URL.revokeObjectURL(url), 1000);
             }
-        } catch {
-            if (!controller.signal.aborted) setErrorOpen(true);
+        } catch (error) {
+            if (!controller.signal.aborted) {
+                setTooLarge(all && error instanceof ApiError && error.status === 413);
+                setErrorOpen(true);
+            }
         } finally {
             pending.current = null;
             if (!controller.signal.aborted) setExporting(false);
         }
     }
 
-    const label = t(exporting ? 'orders.detail.exporting' : 'orders.detail.exportExcel');
+    const label = t(
+        exporting ? 'orders.detail.exporting' : all ? 'orders.exportAll.label' : 'orders.detail.exportExcel',
+    );
     return (
         <div className="po-order-export" ref={container} aria-busy={exporting}>
             <Button
                 ref={button}
                 size="sm"
                 variant="secondary"
+                className={all ? 'po-list-new-order' : undefined}
                 aria-label={label}
                 isPending={exporting}
-                isDisabled={exporting}
+                isDisabled={exporting || (all && props.isDisabled)}
                 onPress={() => void download()}
             >
                 {exporting ? <Spinner size="sm" /> : <FileSpreadsheet size={16} aria-hidden="true" />}
@@ -95,7 +114,15 @@ export function OrderExportButton({ orderId, poNumber }: { orderId: number; poNu
                 <Popover.Arrow />
                 <div className="po-order-export-feedback-body">
                     <CircleAlert size={18} aria-hidden="true" />
-                    <p role="alert">{t('orders.detail.exportFailed')}</p>
+                    <p role="alert">
+                        {t(
+                            tooLarge
+                                ? 'orders.exportAll.tooLarge'
+                                : all
+                                  ? 'orders.exportAll.failed'
+                                  : 'orders.detail.exportFailed',
+                        )}
+                    </p>
                     <button
                         type="button"
                         className="po-order-export-close"

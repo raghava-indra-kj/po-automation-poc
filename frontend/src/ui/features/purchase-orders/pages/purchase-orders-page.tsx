@@ -7,6 +7,7 @@ import { ErrorState } from '@/ui/components/error-state';
 import { ListPage } from '@/ui/components/list/list-page';
 import { OrdersTable } from '../components/orders-table';
 import { OrdersToolbar } from '../components/orders-toolbar';
+import { OrderExportButton } from '../components/order-export-button';
 import { ORDERS_SEARCH_DELAY_MS, parseOrderListFilters, withOrderListFilters } from '../orders-filters';
 import { useOrdersList } from '../orders-list-queries';
 import { NewPurchaseOrderButton } from '@/ui/features/requests/components/new-purchase-order-button';
@@ -20,6 +21,8 @@ export default function PurchaseOrdersPage() {
     const filters = parseOrderListFilters(searchParams);
     const [searchInput, setSearchInput] = useState(filters.search);
     const results = useOrdersList(filters);
+    const allOrders = useOrdersList({ page: 1, pageSize: 1, search: '' }, Boolean(filters.search));
+    const exportTotal = filters.search ? allOrders.data?.total : results.data?.total;
 
     useEffect(() => {
         setSearchInput(filters.search);
@@ -61,7 +64,10 @@ export default function PurchaseOrdersPage() {
                         search: (
                             <div className="po-list-toolbar-search-actions">
                                 <OrdersToolbar search={searchInput} onSearchChange={setSearchInput} />
-                                <NewPurchaseOrderButton onPress={() => navigate('/requests?upload=new')} />
+                                <div className="po-list-toolbar-actions">
+                                    <OrderExportButton all isDisabled={!exportTotal} />
+                                    <NewPurchaseOrderButton onPress={() => navigate('/requests?upload=new')} />
+                                </div>
                             </div>
                         ),
                     }}

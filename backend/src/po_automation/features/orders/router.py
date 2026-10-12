@@ -1,10 +1,15 @@
 """Request review, immutable Purchase Order and original-file HTTP APIs."""
 
+from collections.abc import Iterator
+from contextlib import closing
+from datetime import UTC, datetime
+from tempfile import SpooledTemporaryFile
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi import Path as APIPath
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
+from starlette.background import BackgroundTask
 
 from ...api.errors import ApiException
 from ...core.request_references import REQUEST_REFERENCE_PATTERN
@@ -21,7 +26,13 @@ from .contracts import (
     ReviewPatch,
     SortDirection,
 )
-from .excel_export import XLSX_MEDIA_TYPE, build_order_excel, order_export_filename
+from .excel_export import (
+    XLSX_MEDIA_TYPE,
+    ExcelExportTooLarge,
+    build_order_excel,
+    order_export_filename,
+    write_orders_excel,
+)
 from .service import PurchaseOrderService
 
 request_router = APIRouter(prefix="/requests", tags=["requests"])
@@ -119,6 +130,46 @@ def list_orders(
 ) -> OrderList:
     return service.list_orders(
         page=page, page_size=page_size, search=search, sort_by=sort_by, sort_direction=sort_direction
+    )
+
+
+@order_router.get("/export/excel", response_class=StreamingResponse)
+def export_all_orders_excel(
+    service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+) -> StreamingResponse:
+    output = SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b")
+    try:
+        with closing(service.iter_orders_for_export()) as orders:
+            write_orders_excel(orders, output)
+        size = output.tell()
+        output.seek(0)
+    except ExcelExportTooLarge as exc:
+        output.close()
+        raise ApiException(
+            413, "Export too large", "The export exceeds Excel's worksheet row limit.", "orders.export_too_large"
+        ) from exc
+    except BaseException:
+        output.close()
+        raise
+
+    def chunks() -> Iterator[bytes]:
+        try:
+            while chunk := output.read(64 * 1024):
+                yield chunk
+        finally:
+            output.close()
+
+    filename = f"Purchase-Orders-{datetime.now(UTC):%Y-%m-%d}.xlsx"
+    return StreamingResponse(
+        chunks(),
+        media_type=XLSX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Length": str(size),
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+        background=BackgroundTask(output.close),
     )
 
 

@@ -5,12 +5,17 @@ import i18next from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getOrder, listOrders } from '@/infra/api/po-automation/orders';
+import { exportAllOrdersExcel, getOrder, listOrders } from '@/infra/api/po-automation/orders';
 import type { OrderDetails, OrderList, OrdersQuery } from '@/infra/api/po-automation/contracts/orders';
 import translations from '../../../../public/locales/en/common.json';
 import PurchaseOrdersPage from './pages/purchase-orders-page';
 
-vi.mock('@/infra/api/po-automation/orders', () => ({ listOrders: vi.fn(), getOrder: vi.fn() }));
+vi.mock('@/infra/api/po-automation/orders', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/infra/api/po-automation/orders')>()),
+    listOrders: vi.fn(),
+    getOrder: vi.fn(),
+    exportAllOrdersExcel: vi.fn(),
+}));
 
 const testI18n = i18next.createInstance();
 
@@ -167,6 +172,8 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.clearAllMocks();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
 });
 
 describe('Purchase Orders page backed by the accepted-orders API', () => {
@@ -255,7 +262,7 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         expect(listOrders).toHaveBeenCalledWith({ page: 2, pageSize: 10 });
     });
 
-    it('keeps only search and creation controls in the card and sorts through the server', async () => {
+    it('keeps search, export and creation controls in the card and sorts through the server', async () => {
         const user = userEvent.setup();
         renderPage('/purchase-orders?page=2&pageSize=10&search=Beauty');
         await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
@@ -263,6 +270,7 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Export All to Excel' })).toBeEnabled();
         const customer = screen.getByRole('columnheader', { name: /Customer/ });
         await user.click(customer);
         await waitFor(() =>
@@ -392,18 +400,58 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         renderPage();
         expect(await screen.findByText('No Purchase Orders Yet')).toBeInTheDocument();
         expect(screen.getByText('No purchase orders')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Export All to Excel' })).toBeDisabled();
         expect(screen.queryByRole('link', { name: 'Velvet Roots Beauty' })).not.toBeInTheDocument();
     });
 
     it('shows a distinct empty state when search has no matches', async () => {
         renderPage('/purchase-orders?search=DoesNotExist');
         expect(await screen.findByText('No Matching Purchase Orders')).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Export All to Excel' })).toBeEnabled());
+        expect(listOrders).toHaveBeenCalledWith({ page: 1, pageSize: 1 });
+    });
+
+    it('keeps export disabled for an empty application even when a search is present', async () => {
+        records = [];
+        renderPage('/purchase-orders?search=Anything');
+        expect(await screen.findByText('No Matching Purchase Orders')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Export All to Excel' })).toBeDisabled();
+    });
+
+    it('exports all orders from a search with no matches without passing search or page filters', async () => {
+        const user = userEvent.setup();
+        const createUrl = vi.fn(() => 'blob:all-orders');
+        const revokeUrl = vi.fn();
+        vi.stubGlobal(
+            'URL',
+            class extends URL {
+                static createObjectURL = createUrl;
+                static revokeObjectURL = revokeUrl;
+            },
+        );
+        const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+        vi.mocked(exportAllOrdersExcel).mockResolvedValue(
+            new Blob(['xlsx'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        );
+        renderPage('/purchase-orders?search=DoesNotExist');
+        expect(await screen.findByText('No Matching Purchase Orders')).toBeInTheDocument();
+        const exportButton = screen.getByRole('button', { name: 'Export All to Excel' });
+        await waitFor(() => expect(exportButton).toBeEnabled());
+        expect(exportButton.closest('.po-list-toolbar-actions')).toContainElement(
+            screen.getByRole('button', { name: 'New Purchase Order' }),
+        );
+        await user.click(exportButton);
+        await waitFor(() => expect(download).toHaveBeenCalledOnce());
+        expect(exportAllOrdersExcel).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
+        expect(screen.getByTestId('orders-location')).toHaveTextContent('search=DoesNotExist');
+        await waitFor(() => expect(revokeUrl).toHaveBeenCalledWith('blob:all-orders'), { timeout: 2000 });
     });
 
     it('shows a loading state while the API is pending', () => {
         vi.mocked(listOrders).mockImplementation(() => new Promise<OrderList>(() => undefined));
         renderPage();
         expect(screen.getByText('Loading purchase orders…')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Export All to Excel' })).toBeDisabled();
     });
 
     it('shows a recoverable error with a working retry action', async () => {

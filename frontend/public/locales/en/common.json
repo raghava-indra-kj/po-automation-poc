@@ -421,6 +421,11 @@
             "next": "Next page",
             "page": "Page {{number}}"
         },
+        "exportAll": {
+            "label": "Export All to Excel",
+            "failed": "Unable to export purchase orders. Please try again.",
+            "tooLarge": "Too many orders or line items for one Excel workbook. Export individual orders instead."
+        },
         "detail": {
             "loading": "Loading purchase order details…",
             "invalidId": "This Purchase Order ID is invalid.",

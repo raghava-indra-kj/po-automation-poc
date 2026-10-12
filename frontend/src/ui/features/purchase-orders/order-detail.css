@@ -447,44 +447,6 @@
 .po-order-screen {
     container: order-screen / inline-size;
 }
-.po-order-export {
-    display: inline-flex;
-    align-items: center;
-}
-.po-order-export-feedback {
-    max-width: min(340px, calc(100vw - 24px));
-}
-.po-order-export-feedback-body {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 12px;
-}
-.po-order-export-feedback-body > svg {
-    flex-shrink: 0;
-    color: var(--danger);
-}
-.po-order-export-feedback-body p {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.5;
-}
-.po-order-export-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 26px;
-    height: 26px;
-    border-radius: 5px;
-    cursor: pointer;
-}
-.po-order-export-close:hover {
-    background: var(--surface-secondary);
-}
-.po-order-export-close:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-}
 @container order-screen (max-width: 560px) {
     .po-order-screen .po-review-page-top {
         flex-basis: 72px;
