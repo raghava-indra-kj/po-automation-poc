@@ -127,6 +127,7 @@ describe('accepted Purchase Order detail', () => {
         renderDetail();
         expect(await screen.findByRole('heading', { name: 'Velvet Roots Beauty' })).toBeInTheDocument();
         expect(getOrder).toHaveBeenCalledWith(35);
+        expect(screen.getByRole('button', { name: 'Export to Excel' })).toBeInTheDocument();
         expect(screen.getAllByText('VRB-PO-1047', { exact: false }).length).toBeGreaterThan(0);
         expect(screen.getByText('Chromatica Labs')).toBeInTheDocument();
         expect(screen.getByText('Buyer industrial estate')).toBeInTheDocument();

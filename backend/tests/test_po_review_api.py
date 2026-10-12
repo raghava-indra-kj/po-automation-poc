@@ -4,11 +4,13 @@ import json
 import re
 from datetime import UTC, datetime
 from decimal import Decimal
+from io import BytesIO
 from pathlib import Path
 
 import pytest
 from document_fixtures import docx_bytes, pdf_bytes, xlsx_bytes
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 from processing_fixtures import processing_test_database
 from pydantic import SecretStr
 from sqlalchemy import func, select
@@ -18,6 +20,8 @@ import po_automation.app as app_module
 import po_automation.features.orders.service as orders_module
 import po_automation.features.po_processing.service as pipeline_module
 from po_automation.config import Settings
+from po_automation.features.orders.contracts import OrderDetails
+from po_automation.features.orders.excel_export import build_order_excel
 from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 
@@ -72,6 +76,99 @@ def assert_problem(response, code: str, status_code: int) -> None:
     assert body["code"] == code
     assert body["status"] == status_code
     assert response.headers["content-type"].startswith("application/problem+json")
+
+
+def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
+    client, factory, _app, _ai = application
+    data = sample_po()
+    data["items"][0].update(productCode="000123", hsnCode="003505", description="=SUM(1,2)")
+    request_id, _ = create_request(application, data=data)
+    corrected = client.patch(
+        f"/api/v1/requests/{request_id}",
+        json={
+            "poNumber": "PO/2026:001",
+            "notes": "Reviewed ✓\nSpecial delivery",
+            "requestedDeliveryDate": "2026-10-20",
+            "deliveryInstructions": "Receiving bay\nCall first",
+            "paymentTerms": "Net 30 days",
+            "totals": {"grandTotal": "999.12"},
+        },
+    )
+    assert corrected.status_code == 200
+    order_id = client.post(f"/api/v1/requests/{request_id}/accept").json()["purchaseOrderId"]
+    other_request, _ = create_request(application)
+    client.post(f"/api/v1/requests/{other_request}/accept")
+    with factory.begin() as session:
+        session.get(PORequest, request_id).notes = "Changed draft"
+    before = client.get(f"/api/v1/purchase-orders/{order_id}").json()
+    response = client.get(f"/api/v1/purchase-orders/{order_id}/export/excel")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    assert response.headers["content-disposition"] == 'attachment; filename="Purchase-Order-PO_2026_001.xlsx"'
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    with BytesIO(response.content) as file:
+        workbook = load_workbook(file)
+        assert workbook.sheetnames == ["Order Details", "Line Items"]
+        fields = {row[0].value: row[1] for row in workbook["Order Details"].iter_rows() if row[1].value is not None}
+        assert fields["PO Number"].value == "PO/2026:001"
+        assert fields["PO Date"].value.date().isoformat() == before["po"]["poDate"]
+        assert fields["Delivery Date"].value.date().isoformat() == "2026-10-20"
+        assert fields["Notes"].value == "Reviewed ✓\nSpecial delivery"
+        assert fields["Delivery Instructions"].value == "Receiving bay\nCall first"
+        assert fields["Payment Terms"].value == "Net 30 days"
+        assert fields["Customer Name"].value == "Demo Salons"
+        assert fields["Grand Total (INR)"].value == 999.12  # Do not recalculate the accepted total.
+        assert workbook["Order Details"]["B9"].value is None  # Optional Customer GSTIN remains empty.
+        items = workbook["Line Items"]
+        assert items.max_row == 3  # Only this order's two lines, not the other order.
+        assert items["B2"].value == "000123" and items["B2"].data_type == "s"
+        assert items["D2"].value == "003505" and items["D2"].data_type == "s"
+        assert items["C2"].value == "=SUM(1,2)" and items["C2"].data_type == "s"
+        assert items["E2"].value == 25
+        assert items["H2"].value == 245
+        assert items["I2"].value == 18
+        assert items["I2"].number_format == '0.####"%"'
+        assert items.freeze_panes == "A2" and items.auto_filter.ref == "A1:J3"
+        workbook.close()
+    assert client.get(f"/api/v1/purchase-orders/{order_id}").json() == before
+
+
+def test_excel_export_handles_long_content_and_full_item_capacity() -> None:
+    data = sample_po()
+    data["notes"] = "Multiline résumé ✓\n" * 400
+    first = data["items"][0]
+    data["items"] = [{**first, "lineNumber": line} for line in range(1, 501)]
+    data["items"][0]["description"] = "Long product description " * 400
+    data["items"][0]["unitPrice"] = "12345678901234.1234"
+    now = datetime(2026, 10, 12, 10, tzinfo=UTC)
+    order = OrderDetails.model_validate(
+        {
+            "id": 1,
+            "sourceRequestId": 1,
+            "sourceRequestReference": "REQ-222222222222",
+            "po": data,
+            "acceptedAt": now,
+            "createdAt": now,
+            "updatedAt": now,
+        }
+    )
+    workbook = load_workbook(BytesIO(build_order_excel(order)))
+    assert workbook["Line Items"].max_row == 501
+    assert workbook["Line Items"]["C2"].value == data["items"][0]["description"].strip()
+    assert workbook["Line Items"]["H2"].value == "12345678901234.1234"
+    assert workbook["Line Items"]["H2"].data_type == "s"
+    assert workbook["Line Items"]["A501"].value == 500
+    fields = {row[0].value: row[1].value for row in workbook["Order Details"].iter_rows()}
+    assert fields["Notes"] == data["notes"].strip()
+    workbook.close()
+
+
+def test_excel_export_unknown_and_invalid_order_remain_api_errors(application) -> None:
+    client, _factory, _app, _ai = application
+    assert_problem(client.get("/api/v1/purchase-orders/999/export/excel"), "orders.not_found", 404)
+    assert client.get("/api/v1/purchase-orders/0/export/excel").status_code == 422
+    assert client.get("/api/v1/purchase-orders/invalid/export/excel").status_code == 422
 
 
 def test_random_reference_is_stable_across_review_acceptance_and_document_links(application) -> None:

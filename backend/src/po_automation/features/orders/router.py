@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi import Path as APIPath
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from ...api.errors import ApiException
 from ...core.request_references import REQUEST_REFERENCE_PATTERN
@@ -21,6 +21,7 @@ from .contracts import (
     ReviewPatch,
     SortDirection,
 )
+from .excel_export import XLSX_MEDIA_TYPE, build_order_excel, order_export_filename
 from .service import PurchaseOrderService
 
 request_router = APIRouter(prefix="/requests", tags=["requests"])
@@ -127,3 +128,20 @@ def get_order(
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> OrderDetails:
     return service.get_order(order_id)
+
+
+@order_router.get("/{order_id}/export/excel", response_class=Response)
+def export_order_excel(
+    order_id: Annotated[int, APIPath(ge=1)],
+    service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+) -> Response:
+    order = service.get_order(order_id)
+    return Response(
+        content=build_order_excel(order),
+        media_type=XLSX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": f'attachment; filename="{order_export_filename(order)}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
