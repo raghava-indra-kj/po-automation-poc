@@ -177,6 +177,29 @@ afterEach(() => {
 });
 
 describe('Purchase Orders page backed by the accepted-orders API', () => {
+    it('applies drawer filters through the API while preserving search and sorting and resetting the page', async () => {
+        const user = userEvent.setup();
+        records = Array.from({ length: 22 }, (_, index) =>
+            order(index + 1, { buyerName: `Buyer Beauty ${index + 1}` }),
+        );
+        renderPage('/purchase-orders?page=2&pageSize=10&search=Beauty&sortBy=buyerName&sortDirection=desc');
+        await screen.findByText('11–20 of 22 purchase orders');
+        await user.click(screen.getByRole('button', { name: 'Filters' }));
+        await user.type(screen.getByLabelText('Minimum'), '10000');
+        await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+        await waitFor(() =>
+            expect(listOrders).toHaveBeenCalledWith({
+                page: 1,
+                pageSize: 10,
+                search: 'Beauty',
+                sortBy: 'buyerName',
+                sortDirection: 'desc',
+                minAmount: '10000',
+            }),
+        );
+        expect(screen.getByTestId('orders-location')).toHaveTextContent('minAmount=10000');
+        expect(screen.getByTestId('orders-location')).not.toHaveTextContent('page=2');
+    });
     it('renders real customer/PO identity, dates, amounts, and view links', async () => {
         renderPage();
         expect(await screen.findByRole('link', { name: 'Velvet Roots Beauty' })).toHaveAttribute(
@@ -267,7 +290,7 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         renderPage('/purchase-orders?page=2&pageSize=10&search=Beauty');
         await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
         expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Export All to Excel' })).toBeEnabled();

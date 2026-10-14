@@ -7,6 +7,7 @@ from pathlib import Path
 
 from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.sql.elements import ColumnElement
 
 from ...api.errors import ApiException
 from ...api.schema import ApiSchema
@@ -23,11 +24,16 @@ from ..po_processing.contracts import (
 from ..processing.service import utc_database_now
 from .contracts import (
     AcceptedOrder,
+    CustomerList,
+    CustomerOption,
     DocumentInfo,
+    DuplicateCheckResult,
+    DuplicateOrder,
     ExtractionStatus,
     OrderDetails,
     OrderList,
     OrderSummary,
+    POListFilters,
     RejectBody,
     RejectedRequest,
     RequestDetails,
@@ -46,6 +52,50 @@ class PurchaseOrderService:
     def __init__(self, factory: sessionmaker[Session], storage: LocalDocumentStorage) -> None:
         self.factory = factory
         self.storage = storage
+
+    @staticmethod
+    def _list_conditions(
+        header: type[PORequest] | type[PurchaseOrder], filters: POListFilters | None
+    ) -> list[ColumnElement[bool]]:
+        conditions = []
+        if filters is None:
+            return conditions
+        if filters.date_from is not None:
+            conditions.append(header.po_date >= filters.date_from)
+        if filters.date_to is not None:
+            conditions.append(header.po_date <= filters.date_to)
+        if filters.customer:
+            conditions.append(func.lower(func.trim(header.buyer_name)) == filters.customer.lower())
+        if filters.min_amount is not None:
+            conditions.append(header.grand_total >= filters.min_amount)
+        if filters.max_amount is not None:
+            conditions.append(header.grand_total <= filters.max_amount)
+        return conditions
+
+    def lookup_customers(self, *, scope: str, search: str | None, page: int, page_size: int) -> CustomerList:
+        header = PORequest if scope == "requests" else PurchaseOrder
+        name = func.trim(header.buyer_name)
+        conditions = [header.buyer_name.is_not(None), name != ""]
+        if search and search.strip():
+            escaped = search.strip().replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
+            conditions.append(name.ilike(f"%{escaped}%", escape="\\"))
+        distinct = select(func.min(name).label("name")).where(*conditions).group_by(func.lower(name)).subquery()
+        with self.factory() as session:
+            total = session.scalar(select(func.count()).select_from(distinct)) or 0
+            names = session.scalars(
+                select(distinct.c.name)
+                .order_by(func.lower(distinct.c.name), distinct.c.name)
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            ).all()
+            return self._dto(
+                CustomerList,
+                items=[self._dto(CustomerOption, name=name) for name in names],
+                page=page,
+                page_size=page_size,
+                total=total,
+                total_pages=(total + page_size - 1) // page_size,
+            )
 
     @staticmethod
     def _dto[T: ApiSchema](schema: type[T], **data: object) -> T:
@@ -148,9 +198,10 @@ class PurchaseOrderService:
         search: str | None,
         sort_by: str | None = None,
         sort_direction: str = "asc",
+        filters: POListFilters | None = None,
     ) -> RequestList:
         with self.factory() as session:
-            conditions = []
+            conditions = self._list_conditions(PORequest, filters)
             if status is not None:
                 conditions.append(PORequest.status == status)
             if source is not None:
@@ -350,7 +401,47 @@ class PurchaseOrderService:
                 issues.append(f"items[{index}].quantity")
         return issues
 
-    def accept_request(self, request_id: int | str) -> AcceptedOrder:
+    def _matching_order(
+        self, session: Session, request_id: int, *, customer_name: str, po_number: str
+    ) -> DuplicateOrder | None:
+        customer_name = customer_name.strip().lower()
+        po_number = po_number.strip().lower()
+        if not customer_name or not po_number:
+            return None
+        existing = session.scalar(
+            select(PurchaseOrder)
+            .where(
+                PurchaseOrder.source_request_id != request_id,
+                func.lower(func.trim(PurchaseOrder.po_number)) == po_number,
+                func.lower(func.trim(PurchaseOrder.buyer_name)) == customer_name,
+            )
+            .order_by(PurchaseOrder.accepted_at.desc(), PurchaseOrder.id.desc())
+            .limit(1)
+        )
+        if existing is None:
+            return None
+        return self._dto(
+            DuplicateOrder,
+            id=existing.id,
+            po_number=existing.po_number,
+            customer_name=existing.buyer_name,
+            accepted_at=self._timestamp(existing.accepted_at),
+        )
+
+    def check_request_duplicate(
+        self, request_id: int | str, *, customer_name: str, po_number: str
+    ) -> DuplicateCheckResult:
+        """Check the current form identity without saving any draft fields."""
+        with self.factory() as session:
+            request = self._request(session, request_id)
+            return self._dto(
+                DuplicateCheckResult,
+                existing_order=self._matching_order(
+                    session, request.id, customer_name=customer_name, po_number=po_number
+                ),
+            )
+
+    def accept_request(self, request_id: int | str, *, allow_duplicate: bool = False) -> AcceptedOrder:
         with self.factory.begin() as session:
             request = self._request(session, request_id, lock=True)
             if request.status == "ACCEPTED":
@@ -375,6 +466,18 @@ class PurchaseOrderService:
                     "Complete the required PO fields and valid line items before acceptance.",
                     "requests.invalid_po",
                 )
+            if not allow_duplicate:
+                existing = self._matching_order(
+                    session, request.id, customer_name=request.buyer_name, po_number=request.po_number
+                )
+                if existing is not None:
+                    raise ApiException(
+                        409,
+                        "Purchase Order Already Exists",
+                        "A purchase order with this PO number already exists for this customer.",
+                        "orders.duplicate_po",
+                        data=existing.model_dump(mode="json", by_alias=True),
+                    )
             now = utc_database_now()
             order = PurchaseOrder(
                 source_request_id=request.id,
@@ -419,10 +522,17 @@ class PurchaseOrderService:
         return result
 
     def list_orders(
-        self, *, page: int, page_size: int, search: str | None, sort_by: str | None = None, sort_direction: str = "asc"
+        self,
+        *,
+        page: int,
+        page_size: int,
+        search: str | None,
+        sort_by: str | None = None,
+        sort_direction: str = "asc",
+        filters: POListFilters | None = None,
     ) -> OrderList:
         with self.factory() as session:
-            conditions = []
+            conditions = self._list_conditions(PurchaseOrder, filters)
             if search:
                 escaped = search.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
                 pattern = f"%{escaped}%"

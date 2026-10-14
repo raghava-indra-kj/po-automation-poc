@@ -16,6 +16,7 @@ import { appRouteObjects } from './app-routes';
 vi.mock('@/infra/api/po-automation/requests', () => ({
     listRequests: vi.fn(),
     getRequest: vi.fn(),
+    checkRequestDuplicate: vi.fn().mockResolvedValue({ existingOrder: null }),
     saveRequest: vi.fn(),
     acceptRequest: vi.fn(),
     rejectRequest: vi.fn(),

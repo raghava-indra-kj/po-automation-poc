@@ -1,6 +1,11 @@
 import type { RequestStatus, DocumentSource } from '@/infra/api/po-automation/contracts/common';
 import { documentSourceSchema, requestStatusSchema } from '@/infra/api/po-automation/contracts/common';
 import { requestSortColumnSchema, type RequestsQuery } from '@/infra/api/po-automation/contracts/requests';
+import {
+    readPOListFilters,
+    writePOListFilters,
+    type POListFilters,
+} from '@/infra/api/po-automation/contracts/list-filters';
 
 export const REQUESTS_PAGE_SIZE = 20;
 export const REQUESTS_SEARCH_DELAY_MS = 350;
@@ -11,7 +16,8 @@ export type RequestListFilters = {
     search: string;
     status: RequestStatus | undefined;
     source: DocumentSource | undefined;
-} & Pick<RequestsQuery, 'sortBy' | 'sortDirection'>;
+} & Pick<RequestsQuery, 'sortBy' | 'sortDirection'> &
+    POListFilters;
 
 /** Only supported backend filters are read from the URL; invalid values cannot reach the API. */
 export function parseRequestListFilters(params: URLSearchParams): RequestListFilters {
@@ -25,6 +31,7 @@ export function parseRequestListFilters(params: URLSearchParams): RequestListFil
     const sortBy = requestSortColumnSchema.safeParse(params.get('sortBy'));
 
     return {
+        ...readPOListFilters(params),
         page,
         ...([10, 50, 100].includes(Number(params.get('pageSize'))) ? { pageSize: Number(params.get('pageSize')) } : {}),
         search: (params.get('search') ?? '').trim().slice(0, 200),
@@ -80,6 +87,7 @@ export function withRequestListFilters(
         }
         next.delete('page');
     }
+    writePOListFilters(next, changes);
     return next;
 }
 

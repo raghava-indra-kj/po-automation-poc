@@ -165,7 +165,11 @@ def test_bulk_empty_workbook_and_row_limit_error_are_complete(application, monke
     order_ids = []
     for _index in range(2):
         request_id, _ = create_request(application)
-        order_ids.append(client.post(f"/api/v1/requests/{request_id}/accept").json()["purchaseOrderId"])
+        order_ids.append(
+            client.post(f"/api/v1/requests/{request_id}/accept", json={"allowDuplicate": True}).json()[
+                "purchaseOrderId"
+            ]
+        )
     monkeypatch.setattr(excel_module, "EXCEL_MAX_DATA_ROWS", 3)
     tempfiles = set(ALL_TEMP_FILES)
     assert_problem(client.get("/api/v1/purchase-orders/export/excel"), "orders.export_too_large", 413)

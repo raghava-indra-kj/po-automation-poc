@@ -129,6 +129,40 @@ afterEach(() => {
 });
 
 describe('Requests page backed by the paginated API', () => {
+    it('combines amount filters with bookmarked request status, source, search and sorting', async () => {
+        const user = userEvent.setup();
+        renderPage('/requests?search=Velvet&source=GMAIL&status=PENDING_REVIEW&sortBy=receivedAt&sortDirection=desc');
+        await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
+        await user.click(screen.getByRole('button', { name: /Filters, \d active/ }));
+        await user.type(screen.getByLabelText('Minimum'), '10000');
+        await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+        await waitFor(() =>
+            expect(listRequests).toHaveBeenCalledWith({
+                page: 1,
+                pageSize: 20,
+                search: 'Velvet',
+                source: 'GMAIL',
+                status: 'PENDING_REVIEW',
+                sortBy: 'receivedAt',
+                sortDirection: 'desc',
+                minAmount: '10000',
+            }),
+        );
+        await user.click(screen.getByRole('button', { name: /Filters, \d active/ }));
+        await user.click(screen.getByRole('button', { name: 'Clear Filters' }));
+        await waitFor(() =>
+            expect(listRequests).toHaveBeenCalledWith({
+                page: 1,
+                pageSize: 20,
+                search: 'Velvet',
+                source: 'GMAIL',
+                sortBy: 'receivedAt',
+                sortDirection: 'desc',
+            }),
+        );
+        expect(screen.getByTestId('requests-location')).toHaveTextContent('search=Velvet');
+        expect(screen.getByTestId('requests-location')).not.toHaveTextContent('minAmount');
+    });
     it('displays actual server rows, status totals, source icons, and currency-aware amounts', async () => {
         renderPage();
         expect(await screen.findByRole('link', { name: 'Velvet Roots Beauty' })).toHaveAttribute(
@@ -136,7 +170,10 @@ describe('Requests page backed by the paginated API', () => {
             '/requests/REQ-7K9M2X8P4Q6D',
         );
         expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'incoming.xlsx' })).toHaveAttribute('href', '/requests/REQ-8M3P6K9X2D7Q');
+        expect(screen.getByRole('link', { name: 'incoming.xlsx' })).toHaveAttribute(
+            'href',
+            '/requests/REQ-8M3P6K9X2D7Q',
+        );
         expect(screen.getAllByText('Mail').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Upload').length).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('source.pdf')).not.toBeInTheDocument();
@@ -168,7 +205,7 @@ describe('Requests page backed by the paginated API', () => {
     it('preserves supported bookmarked filters with the status filter', async () => {
         renderPage('/requests?status=PROCESSING&source=UPLOAD');
         expect(await screen.findByRole('link', { name: 'incoming.xlsx' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Filters, \d active/ })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { poListFilterShape, refinePOListFilters } from './list-filters';
 import {
     currencySchema,
     dateSchema,
@@ -27,13 +28,16 @@ export const requestSortColumnSchema = z.enum([
     'grandTotal',
     'status',
 ]);
-export const requestsQuerySchema = pageParamsSchema.extend({
-    status: requestStatusSchema.optional(),
-    source: documentSourceSchema.optional(),
-    search: z.string().max(200).optional(),
-    sortBy: requestSortColumnSchema.optional(),
-    sortDirection: sortDirectionSchema.optional(),
-});
+export const requestsQuerySchema = pageParamsSchema
+    .extend({
+        ...poListFilterShape,
+        status: requestStatusSchema.optional(),
+        source: documentSourceSchema.optional(),
+        search: z.string().max(200).optional(),
+        sortBy: requestSortColumnSchema.optional(),
+        sortDirection: sortDirectionSchema.optional(),
+    })
+    .superRefine(refinePOListFilters);
 
 export const requestSummarySchema = z.strictObject({
     id: z.number().int(),
@@ -165,6 +169,27 @@ export const acceptResponseSchema = z.strictObject({
     acceptedAt: timestampSchema,
 });
 
+export const acceptBodySchema = z.strictObject({ allowDuplicate: z.boolean().optional() });
+
+export const duplicateOrderSchema = z.strictObject({
+    id: z.number().int().positive().refine(Number.isSafeInteger),
+    poNumber: z.string().min(1).max(100),
+    customerName: z.string().min(1).max(255),
+    acceptedAt: timestampSchema,
+});
+
+export const duplicateCheckBodySchema = z.strictObject({
+    customerName: z.string().trim().max(255),
+    poNumber: z.string().trim().max(100),
+});
+export const duplicateCheckResultSchema = z.strictObject({ existingOrder: duplicateOrderSchema.nullable() });
+
+export const duplicateAcceptanceProblemSchema = z.object({
+    status: z.literal(409),
+    code: z.literal('orders.duplicate_po'),
+    data: duplicateOrderSchema,
+});
+
 export const rejectResponseSchema = z.strictObject({
     requestId: z.number().int(),
     status: z.literal('REJECTED'),
@@ -177,3 +202,6 @@ export type RequestSummary = z.infer<typeof requestSummarySchema>;
 export type RequestList = z.infer<typeof requestListSchema>;
 export type RequestDetails = z.infer<typeof requestDetailsSchema>;
 export type ReviewPatch = z.infer<typeof reviewPatchSchema>;
+export type AcceptBody = z.infer<typeof acceptBodySchema>;
+export type DuplicateOrder = z.infer<typeof duplicateOrderSchema>;
+export type DuplicateCheckBody = z.infer<typeof duplicateCheckBodySchema>;

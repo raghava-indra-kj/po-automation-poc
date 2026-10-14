@@ -53,6 +53,8 @@ class ApiException(Exception):
         detail: str,
         code: str,
         headers: Mapping[str, str] | None = None,
+        *,
+        data: Mapping[str, object] | None = None,
     ) -> None:
         if not 400 <= status_code <= 599:
             raise ValueError("API errors require a 4xx or 5xx HTTP status.")
@@ -65,6 +67,7 @@ class ApiException(Exception):
         self.detail = detail
         self.code = code
         self.headers = headers
+        self.data = data
 
 
 def problem_response(
@@ -76,6 +79,7 @@ def problem_response(
     request_id: str | None = None,
     errors: list[dict[str, str]] | None = None,
     headers: Mapping[str, str] | None = None,
+    data: Mapping[str, object] | None = None,
 ) -> JSONResponse:
     """Generate a Problem Details response without an application success wrapper."""
     content: dict[str, object] = {
@@ -90,6 +94,8 @@ def problem_response(
         content["requestId"] = request_id
     if errors is not None:
         content["errors"] = errors
+    if data is not None:
+        content["data"] = dict(data)
 
     response_headers = dict(headers or {})
     if request_id is not None:
@@ -193,6 +199,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             code=exc.code,
             request_id=_request_id_from_request(request),
             headers=exc.headers,
+            data=exc.data,
         )
 
     @app.exception_handler(StarletteHTTPException)

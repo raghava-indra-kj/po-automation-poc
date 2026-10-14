@@ -300,6 +300,17 @@
             "leave": "Discard and leave"
         },
         "decision": {
+            "duplicate": {
+                "title": "Purchase Order Already Exists",
+                "description": "This customer already has an accepted order with the same PO number.",
+                "existingOrder": "Existing Order",
+                "consequence": "Accepting will create another purchase order.",
+                "view": "View Existing Order",
+                "confirm": "Accept Anyway",
+                "checking": "Checking for Existing Orders…",
+                "checkFailed": "Unable to Check for Duplicates",
+                "retry": "Retry"
+            },
             "cancel": "Cancel",
             "accept": {
                 "action": "Accept",
@@ -426,6 +437,7 @@
             "failed": "Unable to export purchase orders. Please try again.",
             "tooLarge": "Too many orders or line items for one Excel workbook. Export individual orders instead."
         },
+        "erpSync": { "label": "Sync with ERP", "syncing": "Syncing…", "complete": "Sync Completed" },
         "detail": {
             "loading": "Loading purchase order details…",
             "invalidId": "This Purchase Order ID is invalid.",
@@ -474,6 +486,35 @@
                 "count_other": "{{count}} items",
                 "empty": "No Line Items"
             }
+        }
+    },
+    "listFilters": {
+        "active": "Filters, {{count}} active",
+        "title": "Filters",
+        "customer": "Customer",
+        "allCustomers": "All Customers",
+        "chooseCustomer": "Choose Customer",
+        "searchCustomers": "Search customers",
+        "loadingCustomers": "Loading customers…",
+        "noCustomers": "No Matching Customers",
+        "customerError": "Unable to load customers.",
+        "retry": "Try Again",
+        "moreCustomers": "Load More",
+        "poDate": "PO Date",
+        "fromDate": "From Date",
+        "toDate": "To Date",
+        "amount": "Amount (₹)",
+        "minimum": "Minimum",
+        "maximum": "Maximum",
+        "noMinimum": "No minimum",
+        "noMaximum": "No maximum",
+        "clear": "Clear Filters",
+        "cancel": "Cancel",
+        "apply": "Apply Filters",
+        "errors": {
+            "invalidInput": "Enter a valid date and non-negative amounts with up to two decimal places.",
+            "dateRange": "From Date must not be after To Date.",
+            "amountRange": "Minimum must not exceed Maximum."
         }
     },
     "processing": {

@@ -1084,3 +1084,105 @@
         grid-column: 1 / -1;
     }
 }
+.po-review-duplicate-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.po-review-duplicate-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: color-mix(in oklch, var(--warning) 12%, var(--surface));
+    color: color-mix(in oklch, var(--warning) 65%, var(--foreground));
+}
+.po-review-duplicate-dialog .po-review-decision-header {
+    padding-block: 14px;
+}
+.po-review-duplicate-dialog .po-review-decision-body {
+    gap: 14px;
+    padding-block: 18px;
+}
+.po-review-duplicate-description {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 1.6;
+}
+.po-review-duplicate-order {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: color-mix(in oklch, var(--surface-secondary) 55%, var(--surface));
+    overflow-wrap: anywhere;
+}
+.po-review-duplicate-label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.po-review-duplicate-identity {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    color: var(--foreground);
+}
+.po-review-duplicate-identity > svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--muted);
+}
+.po-review-duplicate-identity > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    line-height: 1.5;
+}
+.po-review-duplicate-identity strong {
+    font-size: 14px;
+    font-weight: 650;
+}
+.po-review-duplicate-identity span {
+    font-size: 13px;
+    color: var(--muted);
+}
+.po-review-duplicate-view {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    min-height: 28px;
+    margin-left: 27px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 3px;
+}
+.po-review-duplicate-view:hover {
+    text-decoration: underline;
+}
+.po-review-duplicate-view:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+.po-review-duplicate-consequence {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.po-review-duplicate-dialog .po-review-decision-footer {
+    background: var(--surface);
+}
+.po-review-duplicate-dialog .po-review-decision-error {
+    color: var(--danger);
+}

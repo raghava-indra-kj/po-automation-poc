@@ -462,7 +462,8 @@
     .po-order-view-request-label {
         display: none;
     }
-    .po-order-export-label {
+    .po-order-export-label,
+    .po-order-erp-sync-label {
         display: none;
     }
 }

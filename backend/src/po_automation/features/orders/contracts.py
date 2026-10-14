@@ -27,6 +27,26 @@ RequestSortColumn = Literal[
 SortDirection = Literal["asc", "desc"]
 
 
+class POListFilters(ApiSchema):
+    date_from: date | None = None
+    date_to: date | None = None
+    customer: str | None = None
+    min_amount: Decimal | None = None
+    max_amount: Decimal | None = None
+
+
+class CustomerOption(ApiSchema):
+    name: str
+
+
+class CustomerList(ApiSchema):
+    items: list[CustomerOption]
+    page: int
+    page_size: int
+    total: int
+    total_pages: int
+
+
 class TextPatch(ApiSchema):
     name: str | None = Field(default=None, max_length=255)
     address: str | None = Field(default=None, max_length=500)
@@ -185,6 +205,31 @@ class AcceptedOrder(ApiSchema):
     purchase_order_id: int
     status: str
     accepted_at: datetime
+
+
+class AcceptBody(ApiSchema):
+    allow_duplicate: bool = Field(default=False, strict=True)
+
+
+class DuplicateOrder(ApiSchema):
+    id: int
+    po_number: str
+    customer_name: str
+    accepted_at: datetime
+
+
+class DuplicateCheckBody(ApiSchema):
+    customer_name: str = Field(max_length=255)
+    po_number: str = Field(max_length=100)
+
+    @field_validator("customer_name", "po_number")
+    @classmethod
+    def strip_identity(cls, value: str) -> str:
+        return value.strip()
+
+
+class DuplicateCheckResult(ApiSchema):
+    existing_order: DuplicateOrder | None
 
 
 class RejectedRequest(ApiSchema):

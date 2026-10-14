@@ -1,0 +1,35 @@
+.po-review-duplicate-banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 16px;
+    padding: 8px 12px;
+    border: 1px solid #f2d59b;
+    border-radius: 6px;
+    background: #fffbf2;
+    color: #775013;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.po-review-duplicate-banner > svg {
+    flex-shrink: 0;
+}
+
+.po-review-duplicate-banner > span {
+    flex: 1;
+    font-weight: 500;
+}
+
+.po-review-duplicate-banner > a {
+    color: #005bd9;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.po-review-duplicate-banner.is-checking {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    color: #64748b;
+}

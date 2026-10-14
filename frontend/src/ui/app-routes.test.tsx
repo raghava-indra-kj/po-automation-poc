@@ -24,6 +24,7 @@ vi.mock('@/infra/api/po-automation/demo', () => ({ resetDemo: vi.fn() }));
 vi.mock('@/infra/api/po-automation/requests', () => ({
     listRequests: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 }),
     getRequest: vi.fn().mockImplementation(() => new Promise(() => {})),
+    checkRequestDuplicate: vi.fn().mockResolvedValue({ existingOrder: null }),
     saveRequest: vi.fn(),
     acceptRequest: vi.fn(),
     rejectRequest: vi.fn(),

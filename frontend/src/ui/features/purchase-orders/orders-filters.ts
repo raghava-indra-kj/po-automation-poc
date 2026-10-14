@@ -1,10 +1,16 @@
 export const ORDERS_PAGE_SIZE = 20;
 export const ORDERS_SEARCH_DELAY_MS = 350;
+import {
+    readPOListFilters,
+    writePOListFilters,
+    type POListFilters,
+} from '@/infra/api/po-automation/contracts/list-filters';
 
 export type OrderListFilters = { page: number; pageSize?: number; search: string } & Pick<
     OrdersQuery,
     'sortBy' | 'sortDirection'
->;
+> &
+    POListFilters;
 
 /** Accept only the backend-supported search and page parameters from bookmarked URLs. */
 export function parseOrderListFilters(params: URLSearchParams): OrderListFilters {
@@ -14,6 +20,7 @@ export function parseOrderListFilters(params: URLSearchParams): OrderListFilters
     const sortBy = orderSortColumnSchema.safeParse(params.get('sortBy'));
 
     return {
+        ...readPOListFilters(params),
         ...([10, 50, 100].includes(Number(params.get('pageSize'))) ? { pageSize: Number(params.get('pageSize')) } : {}),
         page: validPage ? Number(rawPage) : 1,
         search: (params.get('search') ?? '').trim().slice(0, 200),
@@ -58,6 +65,7 @@ export function withOrderListFilters(current: URLSearchParams, changes: Partial<
         }
         next.delete('page');
     }
+    writePOListFilters(next, changes);
     return next;
 }
 

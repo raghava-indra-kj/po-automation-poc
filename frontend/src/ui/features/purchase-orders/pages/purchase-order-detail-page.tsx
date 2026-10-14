@@ -15,6 +15,7 @@ import { StatusChip } from '@/ui/components/status-chip';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
 import { ResizableReviewWorkspace } from '../../requests/review/resizable-review-workspace';
 import { OrderDetailContent } from '../components/order-detail-content';
+import { OrderErpSyncButton } from '../components/order-erp-sync-button';
 import { OrderExportButton } from '../components/order-export-button';
 import { useOrderDetails } from '../order-detail-queries';
 import '../../requests/review/request-review.css';
@@ -145,6 +146,7 @@ export default function PurchaseOrderDetailPage() {
                 </div>
                 {order && (
                     <div className="po-review-page-meta">
+                        <OrderErpSyncButton key={`erp-${order.id}`} />
                         <OrderExportButton key={order.id} orderId={order.id} poNumber={order.po.poNumber || ''} />
                         <Link
                             className="po-review-confirmed-link"

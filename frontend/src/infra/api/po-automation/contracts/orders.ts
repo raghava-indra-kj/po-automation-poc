@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { poListFilterShape, refinePOListFilters } from './list-filters';
 import {
     currencySchema,
     dateSchema,
@@ -20,11 +21,14 @@ export const orderSortColumnSchema = z.enum([
     'itemCount',
     'grandTotal',
 ]);
-export const ordersQuerySchema = pageParamsSchema.extend({
-    search: z.string().max(200).optional(),
-    sortBy: orderSortColumnSchema.optional(),
-    sortDirection: sortDirectionSchema.optional(),
-});
+export const ordersQuerySchema = pageParamsSchema
+    .extend({
+        ...poListFilterShape,
+        search: z.string().max(200).optional(),
+        sortBy: orderSortColumnSchema.optional(),
+        sortDirection: sortDirectionSchema.optional(),
+    })
+    .superRefine(refinePOListFilters);
 
 export const orderSummarySchema = z.strictObject({
     id: z.number().int(),

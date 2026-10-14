@@ -23,7 +23,8 @@ import { Link, useBeforeUnload, useBlocker, useNavigate, useParams } from 'react
 import type { ExtractedPO } from '@/infra/api/po-automation/contracts/common';
 import { requestReferenceSchema } from '@/infra/api/po-automation/contracts/common';
 import type commonMessages from '../../../../../public/locales/en/common.json';
-import type { RequestDetails, ReviewPatch } from '@/infra/api/po-automation/contracts/requests';
+import type { DuplicateOrder, RequestDetails, ReviewPatch } from '@/infra/api/po-automation/contracts/requests';
+import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
 import { acceptRequest, getRequest, rejectRequest, saveRequest } from '@/infra/api/po-automation/requests';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { CustomerAvatar } from '@/ui/components/customer-avatar';
@@ -33,12 +34,13 @@ import { ReviewSection } from '../review/review-section';
 import { ResizableReviewWorkspace } from '../review/resizable-review-workspace';
 import { StatusChip } from '@/ui/components/status-chip';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
-import { RejectRequestDialog } from '../review/request-decision-dialogs';
+import { DuplicateOrderDialog, RejectRequestDialog } from '../review/request-decision-dialogs';
 import { acceptanceIssues, rejectionReasonIssue } from '../review/review-decision';
 import { itemFieldConfig, RequestItemsEditor } from '../review/request-items-editor';
 import { activeReviewWarnings, type WarningTarget } from '../review/review-warnings';
 import { clonePO, isReviewDirty, poValueAtPath, validateReviewPatch } from '../review/review-draft';
 import { ReviewField } from '../review/review-field';
+import { RequestDuplicateBanner } from '../review/request-duplicate-banner';
 import '../review/request-review.css';
 
 const RequestDocumentViewer = lazy(() =>
@@ -240,6 +242,7 @@ export default function RequestReviewPage() {
     });
     const [savedPO, setSavedPO] = useState<ExtractedPO | null>(null);
     const [draft, setDraft] = useState<ExtractedPO | null>(null);
+    const [draftRequestId, setDraftRequestId] = useState<number | null>(null);
     const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
     const [warningsExpanded, setWarningsExpanded] = useState(false);
     const [warningTarget, setWarningTarget] = useState<WarningTarget | null>(null);
@@ -261,6 +264,7 @@ export default function RequestReviewPage() {
     const [saveToasts] = useState(() => new Toast.Queue({ maxVisibleToasts: 1 }));
     useEffect(() => () => saveToasts.clear(), [saveToasts]);
     const [rejectOpen, setRejectOpen] = useState(false);
+    const [duplicateOrder, setDuplicateOrder] = useState<DuplicateOrder | null>(null);
     const [rejectionReason, setRejectionReason] = useState('');
     const [rejectionValidation, setRejectionValidation] = useState<string | null>(null);
     const [acceptPhase, setAcceptPhase] = useState<'saving' | 'accepting' | null>(null);
@@ -292,9 +296,11 @@ export default function RequestReviewPage() {
         loadedRequest.current = { id: data.id, reviewLoaded: data.status !== 'PROCESSING' && data.status !== 'FAILED' };
         setSavedPO(clonePO(data.po));
         setDraft(clonePO(data.po));
+        setDraftRequestId(data.id);
         setValidationErrors({});
         setWarningsExpanded(false);
         setWarningTarget(null);
+        setDuplicateOrder(null);
     }, [requestQuery.data]);
 
     useEffect(() => {
@@ -319,7 +325,7 @@ export default function RequestReviewPage() {
     });
 
     const accepting = useMutation({
-        mutationFn: async () => {
+        mutationFn: async (allowDuplicate: boolean) => {
             if (!savedPO || !draft) throw new Error('Missing Request draft.');
             // Save changes before accepting. A failed PATCH never proceeds to acceptance.
             if (isReviewDirty(savedPO, draft)) {
@@ -329,13 +335,19 @@ export default function RequestReviewPage() {
                 await saving.mutateAsync(result.patch);
             }
             setAcceptPhase('accepting');
-            const result = await acceptRequest(requestId);
+            const result = allowDuplicate
+                ? await acceptRequest(requestId, { allowDuplicate: true })
+                : await acceptRequest(requestId);
             if (!Number.isSafeInteger(result.purchaseOrderId) || result.purchaseOrderId <= 0) {
                 throw new Error('The server returned an invalid Purchase Order ID.');
             }
             return result;
         },
+        onError: (error) => {
+            if (error instanceof DuplicatePurchaseOrderError) setDuplicateOrder(error.order);
+        },
         onSuccess: (result) => {
+            setDuplicateOrder(null);
             queryClient.setQueryData<RequestDetails>(poQueryKeys.requests.detail(requestId), (current) =>
                 current
                     ? {
@@ -380,7 +392,7 @@ export default function RequestReviewPage() {
     const isDirty = isReviewDirty(savedPO, draft);
     const editable = requestQuery.data?.status === 'PENDING_REVIEW';
     const deciding = accepting.isPending || rejecting.isPending;
-    const isReadOnly = !editable || saving.isPending || deciding || rejectOpen;
+    const isReadOnly = !editable || saving.isPending || deciding || rejectOpen || duplicateOrder !== null;
     const blocker = useBlocker(
         ({ currentLocation, nextLocation }) =>
             !allowDecisionNavigationRef.current && isDirty && currentLocation.pathname !== nextLocation.pathname,
@@ -398,7 +410,7 @@ export default function RequestReviewPage() {
     );
 
     /** Validate, save corrections and accept directly; backend validation remains authoritative. */
-    function accept() {
+    function accept(allowDuplicate = false) {
         if (
             !editable ||
             !savedPO ||
@@ -406,6 +418,7 @@ export default function RequestReviewPage() {
             saving.isPending ||
             deciding ||
             rejectOpen ||
+            (allowDuplicate ? !duplicateOrder : duplicateOrder !== null) ||
             decisionInFlightRef.current
         ) {
             return;
@@ -436,7 +449,7 @@ export default function RequestReviewPage() {
         accepting.reset();
         setAcceptPhase(isDirty ? 'saving' : 'accepting');
         decisionInFlightRef.current = true;
-        accepting.mutate(undefined, {
+        accepting.mutate(allowDuplicate, {
             onSettled: () => {
                 decisionInFlightRef.current = false;
             },
@@ -444,7 +457,7 @@ export default function RequestReviewPage() {
     }
 
     function openRejection() {
-        if (!editable || saving.isPending || deciding || decisionInFlightRef.current) return;
+        if (!editable || saving.isPending || deciding || duplicateOrder || decisionInFlightRef.current) return;
         setRejectionReason('');
         setRejectionValidation(null);
         rejecting.reset();
@@ -852,6 +865,14 @@ export default function RequestReviewPage() {
                                     </div>
                                 ) : (
                                     <>
+                                        {draftRequestId === request.id && (
+                                            <RequestDuplicateBanner
+                                                key={request.id}
+                                                requestId={request.reference}
+                                                customerName={draft.buyer.name}
+                                                poNumber={draft.poNumber}
+                                            />
+                                        )}
                                         {request.rejectionReason && (
                                             <section
                                                 className="po-review-rejection-note"
@@ -994,7 +1015,7 @@ export default function RequestReviewPage() {
                             </div>
                             {editable && (
                                 <div className="po-review-editor-footer">
-                                    {(accepting.isError || saving.isError) && (
+                                    {((accepting.isError && !duplicateOrder) || saving.isError) && (
                                         <div className="po-review-save-feedback" role="alert">
                                             <p className="po-review-decision-error">
                                                 <CircleAlert size={16} aria-hidden="true" />
@@ -1043,7 +1064,7 @@ export default function RequestReviewPage() {
                                                     variant="primary"
                                                     isDisabled={saving.isPending || deciding}
                                                     isPending={accepting.isPending}
-                                                    onPress={accept}
+                                                    onPress={() => accept()}
                                                 >
                                                     {accepting.isPending ? (
                                                         <Spinner size="sm" />
@@ -1069,6 +1090,22 @@ export default function RequestReviewPage() {
             )}
             <Toast.Provider queue={saveToasts} placement="bottom end" />
             <DiscardChangesDialog blocker={blocker} isSaving={saving.isPending || deciding} />
+            <DuplicateOrderDialog
+                order={duplicateOrder}
+                isPending={accepting.isPending}
+                error={
+                    accepting.isError && !(accepting.error instanceof DuplicatePurchaseOrderError)
+                        ? getSafeErrorMessage(accepting.error) || t('review.decision.accept.failed')
+                        : null
+                }
+                onClose={() => {
+                    if (!accepting.isPending) {
+                        setDuplicateOrder(null);
+                        accepting.reset();
+                    }
+                }}
+                onConfirm={() => accept(true)}
+            />
             <RejectRequestDialog
                 isOpen={rejectOpen}
                 isPending={rejecting.isPending}

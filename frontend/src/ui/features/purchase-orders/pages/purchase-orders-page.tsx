@@ -5,9 +5,12 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { QueryRefreshNotice } from '@/ui/components/query-refresh-notice';
 import { ErrorState } from '@/ui/components/error-state';
 import { ListPage } from '@/ui/components/list/list-page';
+import { POListFiltersButton } from '@/ui/components/list/po-list-filters';
+import { hasPOListFilters } from '@/infra/api/po-automation/contracts/list-filters';
 import { OrdersTable } from '../components/orders-table';
 import { OrdersToolbar } from '../components/orders-toolbar';
 import { OrderExportButton } from '../components/order-export-button';
+import { OrderErpSyncButton } from '../components/order-erp-sync-button';
 import { ORDERS_SEARCH_DELAY_MS, parseOrderListFilters, withOrderListFilters } from '../orders-filters';
 import { useOrdersList } from '../orders-list-queries';
 import { NewPurchaseOrderButton } from '@/ui/features/requests/components/new-purchase-order-button';
@@ -21,8 +24,9 @@ export default function PurchaseOrdersPage() {
     const filters = parseOrderListFilters(searchParams);
     const [searchInput, setSearchInput] = useState(filters.search);
     const results = useOrdersList(filters);
-    const allOrders = useOrdersList({ page: 1, pageSize: 1, search: '' }, Boolean(filters.search));
-    const exportTotal = filters.search ? allOrders.data?.total : results.data?.total;
+    const hasFilters = Boolean(filters.search) || hasPOListFilters(filters);
+    const allOrders = useOrdersList({ page: 1, pageSize: 1, search: '' }, hasFilters);
+    const exportTotal = hasFilters ? allOrders.data?.total : results.data?.total;
 
     useEffect(() => {
         setSearchInput(filters.search);
@@ -63,8 +67,18 @@ export default function PurchaseOrdersPage() {
                     toolbar={{
                         search: (
                             <div className="po-list-toolbar-search-actions">
-                                <OrdersToolbar search={searchInput} onSearchChange={setSearchInput} />
+                                <div className="po-list-toolbar-search-filters">
+                                    <OrdersToolbar search={searchInput} onSearchChange={setSearchInput} />
+                                    <POListFiltersButton
+                                        scope="purchase-orders"
+                                        filters={filters}
+                                        onApply={(changes) =>
+                                            setSearchParams((params) => withOrderListFilters(params, changes))
+                                        }
+                                    />
+                                </div>
                                 <div className="po-list-toolbar-actions">
+                                    <OrderErpSyncButton list />
                                     <OrderExportButton all isDisabled={!exportTotal} />
                                     <NewPurchaseOrderButton onPress={() => navigate('/requests?upload=new')} />
                                 </div>
@@ -73,7 +87,7 @@ export default function PurchaseOrdersPage() {
                     }}
                     data={results.data}
                     isLoading={results.isPending}
-                    hasSearch={Boolean(filters.search)}
+                    hasSearch={hasFilters}
                     onPageChange={changePage}
                     sort={
                         filters.sortBy

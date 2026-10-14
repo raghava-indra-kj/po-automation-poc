@@ -8,7 +8,14 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import translations from '../../../../../public/locales/en/common.json';
 import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
-import { acceptRequest, getRequest, rejectRequest, saveRequest } from '@/infra/api/po-automation/requests';
+import {
+    acceptRequest,
+    checkRequestDuplicate,
+    getRequest,
+    rejectRequest,
+    saveRequest,
+} from '@/infra/api/po-automation/requests';
+import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
 import RequestReviewPage from '../pages/request-review-page';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
 
@@ -24,6 +31,7 @@ vi.mock('react-pdf', () => ({
 
 vi.mock('@/infra/api/po-automation/requests', () => ({
     getRequest: vi.fn(),
+    checkRequestDuplicate: vi.fn(),
     saveRequest: vi.fn(),
     acceptRequest: vi.fn(),
     rejectRequest: vi.fn(),
@@ -138,6 +146,7 @@ function renderReview(route = '/requests/REQ-7K9M2X8P4Q6D') {
 
 beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(checkRequestDuplicate).mockResolvedValue({ existingOrder: null });
     vi.mocked(getRequest).mockResolvedValue(fixture());
     vi.mocked(saveRequest).mockResolvedValue(fixture());
     vi.mocked(acceptRequest).mockResolvedValue({
@@ -295,6 +304,33 @@ describe('processing request details', () => {
 });
 
 describe('request review workspace', () => {
+    it('shows duplicate information on opening and rechecks unsaved identity edits without saving', async () => {
+        vi.mocked(checkRequestDuplicate).mockResolvedValueOnce({
+            existingOrder: {
+                id: 9,
+                poNumber: 'VRB-PO-1047',
+                customerName: 'Velvet Roots',
+                acceptedAt: '2026-10-08T12:00:00Z',
+            },
+        });
+        renderReview();
+        const banner = await screen.findByRole('status', { name: 'Purchase Order Already Exists' });
+        expect(within(banner).getByRole('link')).toHaveAttribute('href', '/purchase-orders/9');
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
+        fireEvent.change(screen.getByRole('textbox', { name: /^Customer Name/ }), {
+            target: { value: 'Corrected Customer' },
+        });
+        expect(screen.queryByRole('status', { name: 'Purchase Order Already Exists' })).not.toBeInTheDocument();
+        fireEvent.change(screen.getByRole('textbox', { name: /^PO Number/ }), { target: { value: 'CORRECTED-PO' } });
+        await waitFor(() => expect(checkRequestDuplicate).toHaveBeenCalledTimes(2));
+        expect(checkRequestDuplicate).toHaveBeenLastCalledWith(
+            'REQ-7K9M2X8P4Q6D',
+            { customerName: 'corrected customer', poNumber: 'corrected-po' },
+            expect.any(AbortSignal),
+        );
+        expect(saveRequest).not.toHaveBeenCalled();
+        expect(acceptRequest).not.toHaveBeenCalled();
+    });
     it('redirects an older numeric link to the stable reference URL', async () => {
         const { router } = renderReview('/requests/11');
         await waitFor(() => expect(router.state.location.pathname).toBe('/requests/REQ-7K9M2X8P4Q6D'));
@@ -771,6 +807,113 @@ describe('Request decision workflow', () => {
         const root = date.closest('[data-review-path="poDate"]');
         expect(root).toHaveAttribute('data-required', 'true');
         expect(root?.querySelector('.po-review-field-label')?.textContent).toBe('PO Date');
+    });
+
+    it('shows the duplicate confirmation and leaves the request editable after cancellation', async () => {
+        vi.mocked(acceptRequest).mockRejectedValueOnce(
+            new DuplicatePurchaseOrderError({
+                id: 9,
+                poNumber: 'VRB-PO-1047',
+                customerName: 'Velvet Roots',
+                acceptedAt: '2026-10-08T12:00:00Z',
+            }),
+        );
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Purchase Order Already Exists' });
+        expect(within(dialog).getByText('Velvet Roots')).toBeInTheDocument();
+        const view = within(dialog).getByRole('link', { name: 'View Existing Order' });
+        expect(view).toHaveAttribute('href', '/purchase-orders/9');
+        expect(view).toHaveAttribute('target', '_blank');
+        expect(view).toHaveAttribute('rel', 'noopener noreferrer');
+        expect(saveRequest).not.toHaveBeenCalled();
+        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog', { name: 'Purchase Order Already Exists' })).not.toBeInTheDocument(),
+        );
+        expect(acceptRequest).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('textbox', { name: /^PO Number/ })).not.toHaveAttribute('readonly');
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
+        expect(screen.queryByText('Unable to accept the Request. Please try again.')).not.toBeInTheDocument();
+        fireEvent.change(screen.getByRole('textbox', { name: /^PO Number/ }), { target: { value: 'CORRECTED-PO' } });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        await waitFor(() => expect(acceptRequest).toHaveBeenCalledTimes(2));
+        expect(acceptRequest).toHaveBeenLastCalledWith('REQ-7K9M2X8P4Q6D');
+        expect(saveRequest).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', { poNumber: 'CORRECTED-PO' });
+        expect(await screen.findByText('Confirmed order detail reached')).toBeInTheDocument();
+    });
+
+    it('saves edits before checking duplicates and sends a single explicit override when confirmed', async () => {
+        vi.mocked(saveRequest).mockImplementation(async (_, patch) => ({
+            ...fixture(),
+            po: { ...fixture().po, notes: patch.notes ?? null },
+        }));
+        let resolveAccept: ((value: Awaited<ReturnType<typeof acceptRequest>>) => void) | undefined;
+        vi.mocked(acceptRequest)
+            .mockRejectedValueOnce(
+                new DuplicatePurchaseOrderError({
+                    id: 9,
+                    poNumber: 'VRB-PO-1047',
+                    customerName: 'Velvet Roots',
+                    acceptedAt: '2026-10-08T12:00:00Z',
+                }),
+            )
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveAccept = resolve;
+                    }),
+            );
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), {
+            target: { value: 'Saved before checking' },
+        });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Purchase Order Already Exists' });
+        expect(saveRequest).toHaveBeenCalledExactlyOnceWith('REQ-7K9M2X8P4Q6D', { notes: 'Saved before checking' });
+        await user.click(within(dialog).getByRole('button', { name: 'Accept Anyway' }));
+        await waitFor(() => expect(acceptRequest).toHaveBeenCalledTimes(2));
+        expect(acceptRequest).toHaveBeenLastCalledWith('REQ-7K9M2X8P4Q6D', { allowDuplicate: true });
+        expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+        const pending = within(dialog).getByRole('button', { name: /Accepting/ });
+        expect(pending).toBeDisabled();
+        await user.click(pending);
+        expect(acceptRequest).toHaveBeenCalledTimes(2);
+        expect(saveRequest).toHaveBeenCalledTimes(1);
+        resolveAccept?.({ requestId: 11, purchaseOrderId: 42, status: 'ACCEPTED', acceptedAt: '2026-10-09T12:00:00Z' });
+        expect(await screen.findByText('Confirmed order detail reached')).toBeInTheDocument();
+    });
+
+    it('keeps the duplicate dialog available for retry after an override fails', async () => {
+        vi.mocked(acceptRequest)
+            .mockRejectedValueOnce(
+                new DuplicatePurchaseOrderError({
+                    id: 9,
+                    poNumber: 'VRB-PO-1047',
+                    customerName: 'Velvet Roots',
+                    acceptedAt: '2026-10-08T12:00:00Z',
+                }),
+            )
+            .mockRejectedValueOnce(new Error('offline'));
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Purchase Order Already Exists' });
+        await user.click(within(dialog).getByRole('button', { name: 'Accept Anyway' }));
+        expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+            'Unable to accept the Request. Please try again.',
+        );
+        expect(within(dialog).getByRole('button', { name: 'Accept Anyway' })).toBeEnabled();
+        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog', { name: 'Purchase Order Already Exists' })).not.toBeInTheDocument(),
+        );
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
     });
 
     it('accepts a clean valid Request directly and navigates to the returned confirmed PO', async () => {

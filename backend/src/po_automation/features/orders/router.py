@@ -2,7 +2,8 @@
 
 from collections.abc import Iterator
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from tempfile import SpooledTemporaryFile
 from typing import Annotated, Literal
 
@@ -14,10 +15,15 @@ from starlette.background import BackgroundTask
 from ...api.errors import ApiException
 from ...core.request_references import REQUEST_REFERENCE_PATTERN
 from .contracts import (
+    AcceptBody,
     AcceptedOrder,
+    CustomerList,
+    DuplicateCheckBody,
+    DuplicateCheckResult,
     OrderDetails,
     OrderList,
     OrderSortColumn,
+    POListFilters,
     RejectBody,
     RejectedRequest,
     RequestDetails,
@@ -37,6 +43,7 @@ from .service import PurchaseOrderService
 
 request_router = APIRouter(prefix="/requests", tags=["requests"])
 order_router = APIRouter(prefix="/purchase-orders", tags=["purchase-orders"])
+customer_router = APIRouter(prefix="/customers", tags=["customers"])
 RequestIdentifier = Annotated[str, APIPath(pattern=rf"^(?:{REQUEST_REFERENCE_PATTERN}|[1-9][0-9]{{0,19}})$")]
 
 
@@ -47,9 +54,48 @@ def get_order_service(request: Request) -> PurchaseOrderService:
     return service
 
 
+def get_list_filters(
+    date_from: Annotated[date | None, Query(alias="dateFrom")] = None,
+    date_to: Annotated[date | None, Query(alias="dateTo")] = None,
+    customer: Annotated[str | None, Query(max_length=255)] = None,
+    min_amount: Annotated[Decimal | None, Query(alias="minAmount", ge=0, max_digits=18, decimal_places=2)] = None,
+    max_amount: Annotated[Decimal | None, Query(alias="maxAmount", ge=0, max_digits=18, decimal_places=2)] = None,
+) -> POListFilters:
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise ApiException(
+            422, "Invalid date range", "From Date must not be after To Date.", "orders.invalid_date_range"
+        )
+    if min_amount is not None and max_amount is not None and min_amount > max_amount:
+        raise ApiException(
+            422, "Invalid amount range", "Minimum must not exceed Maximum.", "orders.invalid_amount_range"
+        )
+    return POListFilters.model_validate(
+        {
+            "date_from": date_from,
+            "date_to": date_to,
+            "customer": customer.strip() or None if customer else None,
+            "min_amount": min_amount,
+            "max_amount": max_amount,
+        },
+        by_name=True,
+    )
+
+
+@customer_router.get("", response_model=CustomerList)
+def lookup_customers(
+    service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+    scope: Literal["purchase-orders", "requests"] = "purchase-orders",
+    search: Annotated[str | None, Query(max_length=200)] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100, alias="pageSize")] = 20,
+) -> CustomerList:
+    return service.lookup_customers(scope=scope, search=search, page=page, page_size=page_size)
+
+
 @request_router.get("", response_model=RequestList)
 def list_requests(
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+    filters: Annotated[POListFilters, Depends(get_list_filters)],
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, alias="pageSize")] = 20,
     status: Literal["PROCESSING", "PENDING_REVIEW", "ACCEPTED", "REJECTED", "FAILED"] | None = None,
@@ -66,6 +112,7 @@ def list_requests(
         search=search,
         sort_by=sort_by,
         sort_direction=sort_direction,
+        filters=filters,
     )
 
 
@@ -86,12 +133,24 @@ def correct_request(
     return service.update_request(request_id, body)
 
 
+@request_router.post("/{request_id}/duplicate-check", response_model=DuplicateCheckResult)
+def check_request_duplicate(
+    request_id: RequestIdentifier,
+    body: DuplicateCheckBody,
+    response: Response,
+    service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+) -> DuplicateCheckResult:
+    response.headers["Cache-Control"] = "no-store"
+    return service.check_request_duplicate(request_id, customer_name=body.customer_name, po_number=body.po_number)
+
+
 @request_router.post("/{request_id}/accept", response_model=AcceptedOrder)
 def accept_request(
     request_id: RequestIdentifier,
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+    body: AcceptBody | None = None,
 ) -> AcceptedOrder:
-    return service.accept_request(request_id)
+    return service.accept_request(request_id, allow_duplicate=body.allow_duplicate if body else False)
 
 
 @request_router.post("/{request_id}/reject", response_model=RejectedRequest)
@@ -122,6 +181,7 @@ def download_source_document(
 @order_router.get("", response_model=OrderList)
 def list_orders(
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+    filters: Annotated[POListFilters, Depends(get_list_filters)],
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, alias="pageSize")] = 20,
     search: Annotated[str | None, Query(max_length=200)] = None,
@@ -129,7 +189,7 @@ def list_orders(
     sort_direction: Annotated[SortDirection, Query(alias="sortDirection")] = "asc",
 ) -> OrderList:
     return service.list_orders(
-        page=page, page_size=page_size, search=search, sort_by=sort_by, sort_direction=sort_direction
+        page=page, page_size=page_size, search=search, sort_by=sort_by, sort_direction=sort_direction, filters=filters
     )
 
 
