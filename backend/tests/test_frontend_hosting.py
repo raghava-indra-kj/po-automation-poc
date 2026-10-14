@@ -32,7 +32,7 @@ def client(frontend: Path):
 
 @pytest.mark.parametrize(
     "path",
-    ["/", "/requests", "/requests/REQ-7K9M2X8P4Q6D", "/purchase-orders", "/purchase-orders/3", "/processing-issues"],
+    ["/", "/requests", "/requests/REQ-7K9M2X8P4Q6D", "/purchase-orders", "/purchase-orders/3", "/processing-issues", "/order-request"],
 )
 def test_frontend_navigation_and_refresh(client, path: str) -> None:
     response = client.get(path, headers={"Accept": "text/html"})
@@ -43,7 +43,7 @@ def test_frontend_navigation_and_refresh(client, path: str) -> None:
     assert client.head(path, headers={"Accept": "text/html"}).content == b""
 
 
-@pytest.mark.parametrize("path", ["/requests", "/purchase-orders", "/processing-issues"])
+@pytest.mark.parametrize("path", ["/requests", "/purchase-orders", "/processing-issues", "/order-request"])
 @pytest.mark.parametrize("trailing_slash", [False, True])
 def test_page_refresh_behind_proxy_does_not_redirect_to_internal_host(client, path, trailing_slash):
     url = path + ("/" if trailing_slash else "")

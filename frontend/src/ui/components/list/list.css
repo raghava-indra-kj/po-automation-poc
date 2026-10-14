@@ -263,7 +263,7 @@
     width: 16%;
 }
 .po-list-source-column {
-    width: 100px;
+    width: 130px;
     text-align: center;
 }
 .po-list-table .po-list-date-column {
@@ -625,6 +625,8 @@
 .po-request-source-badge {
     gap: 4px;
     font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 .po-list-table--requests .po-list-date-column {
     width: 150px;

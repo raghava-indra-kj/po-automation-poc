@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Avatar, Tooltip } from '@heroui/react';
-import { DatabaseBackup, Download } from 'lucide-react';
+import { DatabaseBackup, Download, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { DemoResetDialog } from '@/ui/features/demo/demo-reset-dialog';
 
@@ -17,6 +17,16 @@ export function AppHeaderActions() {
     return (
         <>
             <div className="po-header-actions">
+                <Link
+                    to="/order-request"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Contact Page"
+                    className="po-header-contact-link"
+                >
+                    <ExternalLink size={15} aria-hidden="true" />
+                    <span>Contact Page</span>
+                </Link>
                 <Tooltip delay={250} closeDelay={0}>
                     <Tooltip.Trigger<'a'>
                         render={(props) => <a {...props} />}

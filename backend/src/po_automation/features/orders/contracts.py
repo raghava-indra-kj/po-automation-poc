@@ -8,6 +8,7 @@ from pydantic import Field, field_validator, model_validator
 
 from ...api.schema import ApiSchema
 from ...core.currency import APP_CURRENCY
+from ..contact.contracts import ContactDetails
 from ..po_processing.contracts import ExtractedPO
 
 OrderSortColumn = Literal[
@@ -184,6 +185,7 @@ class RequestList(ApiSchema):
 
 
 class RequestDetails(ApiSchema):
+    contact_submission: ContactDetails | None = None
     id: int
     reference: str
     status: str
@@ -265,6 +267,7 @@ class OrderList(ApiSchema):
 
 
 class OrderDetails(ApiSchema):
+    contact_submission: ContactDetails | None = None
     id: int
     source_request_id: int
     source_request_reference: str

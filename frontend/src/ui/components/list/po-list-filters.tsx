@@ -10,6 +10,8 @@ import {
     Popover,
     Spinner,
     TextField,
+    Select,
+    ListBox,
 } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -24,11 +26,15 @@ import {
     poListFiltersSchema,
     type POListFilters,
 } from '@/infra/api/po-automation/contracts/list-filters';
-import type { RequestStatus } from '@/infra/api/po-automation/contracts/common';
+import {
+    documentSourceSchema,
+    type DocumentSource,
+    type RequestStatus,
+} from '@/infra/api/po-automation/contracts/common';
 import { RequestStatusFilter } from '@/ui/features/requests/components/request-status-filter';
 import './po-list-filters.css';
 
-type DrawerFilters = POListFilters & { status?: RequestStatus };
+type DrawerFilters = POListFilters & { status?: RequestStatus; source?: DocumentSource };
 const filterMinDate = parseDate('0001-01-01');
 const filterMaxDate = parseDate('9999-12-31');
 
@@ -224,14 +230,14 @@ function FilterFields({
         }
         onApply({
             ...Object.fromEntries(poFilterKeys.map((key) => [key, parsed.data[key]])),
-            ...(scope === 'requests' ? { status: draft.status } : {}),
+            ...(scope === 'requests' ? { status: draft.status, source: draft.source } : {}),
         });
         onClose();
     }
     function clear() {
         onApply({
             ...Object.fromEntries(poFilterKeys.map((key) => [key, undefined])),
-            ...(scope === 'requests' ? { status: undefined } : {}),
+            ...(scope === 'requests' ? { status: undefined, source: undefined } : {}),
         });
         onClose();
     }
@@ -302,6 +308,39 @@ function FilterFields({
                         <RequestStatusFilter status={draft.status} onChange={(status) => change('status', status)} />
                     </div>
                 )}
+                {scope === 'requests' && (
+                    <div className="po-filter-field">
+                        <span>Source</span>
+                        <Select
+                            aria-label="Source"
+                            value={draft.source || 'ALL'}
+                            onChange={(value) => {
+                                const selected = documentSourceSchema.safeParse(value);
+                                change('source', selected.success ? selected.data : undefined);
+                            }}
+                        >
+                            <Select.Trigger className="po-filter-control">
+                                <Select.Value />
+                                <Select.Indicator />
+                            </Select.Trigger>
+                            <Select.Popover>
+                                <ListBox>
+                                    {[
+                                        ['ALL', 'All Sources'],
+                                        ['GMAIL', 'Gmail'],
+                                        ['UPLOAD', 'Upload'],
+                                        ['CONTACT_FORM', 'Contact Page'],
+                                    ].map(([id, label]) => (
+                                        <ListBox.Item id={id} key={id} textValue={label}>
+                                            <Label>{label}</Label>
+                                            <ListBox.ItemIndicator />
+                                        </ListBox.Item>
+                                    ))}
+                                </ListBox>
+                            </Select.Popover>
+                        </Select>
+                    </div>
+                )}
                 {error && (
                     <p role="alert" className="po-filter-error">
                         {t(`listFilters.errors.${error}`)}
@@ -338,7 +377,8 @@ export function POListFiltersButton({
         Number(!!filters.customer) +
         Number(!!(filters.dateFrom || filters.dateTo)) +
         Number(!!(filters.minAmount || filters.maxAmount)) +
-        Number(scope === 'requests' && !!filters.status);
+        Number(scope === 'requests' && !!filters.status) +
+        Number(scope === 'requests' && !!filters.source);
     return (
         <Modal>
             <Button

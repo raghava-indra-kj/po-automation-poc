@@ -128,6 +128,26 @@
     gap: 8px;
     padding-right: 16px;
 }
+.po-header-contact-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid #ffffff40;
+    border-radius: 8px;
+    color: white;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.po-header-contact-link:hover {
+    background: #ffffff15;
+}
+@media (max-width: 640px) {
+    .po-header-contact-link span {
+        display: none;
+    }
+}
 .po-header-gmail,
 .po-header-icon-button {
     display: inline-flex;

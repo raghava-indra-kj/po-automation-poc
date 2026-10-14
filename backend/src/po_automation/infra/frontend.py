@@ -18,7 +18,7 @@ def register_frontend(app: FastAPI, directory: Path) -> None:
     async def frontend_index() -> FileResponse:
         return FileResponse(directory / "index.html", media_type="text/html")
 
-    for path in ("/requests", "/purchase-orders", "/processing-issues"):
+    for path in ("/requests", "/purchase-orders", "/processing-issues", "/order-request"):
         # Serve mount roots directly to avoid an absolute trailing-slash redirect
         # exposing the internal proxy host when a browser refreshes a page.
         app.add_api_route(path, frontend_index, methods=["GET", "HEAD"], include_in_schema=False)

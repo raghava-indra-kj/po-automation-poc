@@ -1,0 +1,2404 @@
+{
+  "version": "2026-10-14.v1",
+  "groups": [
+    {
+      "key": "department",
+      "label": "Department",
+      "parentKey": null,
+      "options": [
+        {
+          "value": "5d2dfbdbc9e8",
+          "label": "Business development",
+          "parentValue": null
+        },
+        {
+          "value": "2cf68797f2ba",
+          "label": "Customer service",
+          "parentValue": null
+        },
+        {
+          "value": "fc587c84ffc6",
+          "label": "Engineering",
+          "parentValue": null
+        },
+        {
+          "value": "0d2361c9c11b",
+          "label": "Maintenance",
+          "parentValue": null
+        },
+        {
+          "value": "5aac7eaf73dc",
+          "label": "Marketing",
+          "parentValue": null
+        },
+        {
+          "value": "b61ad6d199be",
+          "label": "Operations",
+          "parentValue": null
+        },
+        {
+          "value": "8720f1896a55",
+          "label": "Production",
+          "parentValue": null
+        },
+        {
+          "value": "fa9951e27436",
+          "label": "Purchasing / Procurement",
+          "parentValue": null
+        },
+        {
+          "value": "97e4f1cb267c",
+          "label": "Quality management",
+          "parentValue": null
+        },
+        {
+          "value": "06e3158d9efb",
+          "label": "Research and development",
+          "parentValue": null
+        },
+        {
+          "value": "db96958ce086",
+          "label": "Sales",
+          "parentValue": null
+        },
+        {
+          "value": "4d34072b2109",
+          "label": "Supply chain",
+          "parentValue": null
+        },
+        {
+          "value": "673d58b8cbb2",
+          "label": "Technical service",
+          "parentValue": null
+        },
+        {
+          "value": "f5ca5826e763",
+          "label": "Other",
+          "parentValue": null
+        }
+      ]
+    },
+    {
+      "key": "jobTitle",
+      "label": "Job Title",
+      "parentKey": "department",
+      "options": [
+        {
+          "value": "18dafb5f12e9",
+          "label": "Director",
+          "parentValue": "5d2dfbdbc9e8"
+        },
+        {
+          "value": "bb28ad701205",
+          "label": "Manager",
+          "parentValue": "5d2dfbdbc9e8"
+        },
+        {
+          "value": "67e0b9735c70",
+          "label": "Specialist",
+          "parentValue": "5d2dfbdbc9e8"
+        },
+        {
+          "value": "d2c83778be73",
+          "label": "Other",
+          "parentValue": "5d2dfbdbc9e8"
+        },
+        {
+          "value": "bc61f0edc15c",
+          "label": "Director",
+          "parentValue": "2cf68797f2ba"
+        },
+        {
+          "value": "4ae1293837ae",
+          "label": "Manager",
+          "parentValue": "2cf68797f2ba"
+        },
+        {
+          "value": "f9d6efe7ff74",
+          "label": "Specialist",
+          "parentValue": "2cf68797f2ba"
+        },
+        {
+          "value": "38c985407e10",
+          "label": "Other",
+          "parentValue": "2cf68797f2ba"
+        },
+        {
+          "value": "4123b7d5ccbd",
+          "label": "Director",
+          "parentValue": "fc587c84ffc6"
+        },
+        {
+          "value": "7bd58415820b",
+          "label": "Manager",
+          "parentValue": "fc587c84ffc6"
+        },
+        {
+          "value": "00f930f53ae4",
+          "label": "Specialist",
+          "parentValue": "fc587c84ffc6"
+        },
+        {
+          "value": "bc12b819114f",
+          "label": "Design engineer",
+          "parentValue": "fc587c84ffc6"
+        },
+        {
+          "value": "142fa734f42e",
+          "label": "Reliability engineer",
+          "parentValue": "fc587c84ffc6"
+        },
+        {
+          "value": "cf18d48fa366",
+          "label": "Mechanical engineer",
+          "parentValue": "fc587c84ffc6"
+        },
+        {
+          "value": "e1b572474663",
+          "label": "Thermal engineer",
+          "parentValue": "fc587c84ffc6"
+        },
+        {
+          "value": "5d74cbc7db0d",
+          "label": "Other",
+          "parentValue": "fc587c84ffc6"
+        },
+        {
+          "value": "f65d8caa2f30",
+          "label": "Director",
+          "parentValue": "0d2361c9c11b"
+        },
+        {
+          "value": "05226410f7ff",
+          "label": "Manager",
+          "parentValue": "0d2361c9c11b"
+        },
+        {
+          "value": "a0f4a311acd8",
+          "label": "Specialist",
+          "parentValue": "0d2361c9c11b"
+        },
+        {
+          "value": "9a364dc614f1",
+          "label": "Operator",
+          "parentValue": "0d2361c9c11b"
+        },
+        {
+          "value": "03f0f7f91522",
+          "label": "Other",
+          "parentValue": "0d2361c9c11b"
+        },
+        {
+          "value": "547fb9ff20f3",
+          "label": "Director",
+          "parentValue": "5aac7eaf73dc"
+        },
+        {
+          "value": "0caa5eb76920",
+          "label": "Manager",
+          "parentValue": "5aac7eaf73dc"
+        },
+        {
+          "value": "c82630905a22",
+          "label": "Specialist",
+          "parentValue": "5aac7eaf73dc"
+        },
+        {
+          "value": "e1b58fa469e7",
+          "label": "Other",
+          "parentValue": "5aac7eaf73dc"
+        },
+        {
+          "value": "988562d33431",
+          "label": "Director",
+          "parentValue": "b61ad6d199be"
+        },
+        {
+          "value": "340e5e33b716",
+          "label": "Manager",
+          "parentValue": "b61ad6d199be"
+        },
+        {
+          "value": "39967a19166c",
+          "label": "Specialist",
+          "parentValue": "b61ad6d199be"
+        },
+        {
+          "value": "a2a6b1eba859",
+          "label": "Other",
+          "parentValue": "b61ad6d199be"
+        },
+        {
+          "value": "6f7ccedd4ff1",
+          "label": "Director",
+          "parentValue": "8720f1896a55"
+        },
+        {
+          "value": "d465b0a05a22",
+          "label": "Manager",
+          "parentValue": "8720f1896a55"
+        },
+        {
+          "value": "16a517711ba9",
+          "label": "Specialist",
+          "parentValue": "8720f1896a55"
+        },
+        {
+          "value": "d43f31c0f706",
+          "label": "Engineer",
+          "parentValue": "8720f1896a55"
+        },
+        {
+          "value": "710fd196cffb",
+          "label": "Other",
+          "parentValue": "8720f1896a55"
+        },
+        {
+          "value": "994ef0fd23c4",
+          "label": "Director",
+          "parentValue": "fa9951e27436"
+        },
+        {
+          "value": "579d71f546d7",
+          "label": "Manager",
+          "parentValue": "fa9951e27436"
+        },
+        {
+          "value": "6c7a47ae585a",
+          "label": "Specialist",
+          "parentValue": "fa9951e27436"
+        },
+        {
+          "value": "d5bf748facf7",
+          "label": "Other",
+          "parentValue": "fa9951e27436"
+        },
+        {
+          "value": "404df6d53a60",
+          "label": "Director",
+          "parentValue": "97e4f1cb267c"
+        },
+        {
+          "value": "f9b83eeae3ff",
+          "label": "Manager",
+          "parentValue": "97e4f1cb267c"
+        },
+        {
+          "value": "7e56d0fec41f",
+          "label": "Specialist",
+          "parentValue": "97e4f1cb267c"
+        },
+        {
+          "value": "19b14cd93315",
+          "label": "Other",
+          "parentValue": "97e4f1cb267c"
+        },
+        {
+          "value": "e11a98d7114b",
+          "label": "Director",
+          "parentValue": "06e3158d9efb"
+        },
+        {
+          "value": "bb5b6784c93c",
+          "label": "Manager",
+          "parentValue": "06e3158d9efb"
+        },
+        {
+          "value": "bb69fedda772",
+          "label": "Specialist",
+          "parentValue": "06e3158d9efb"
+        },
+        {
+          "value": "f8402bf6c19a",
+          "label": "Other",
+          "parentValue": "06e3158d9efb"
+        },
+        {
+          "value": "1c3e5da1e076",
+          "label": "Director",
+          "parentValue": "db96958ce086"
+        },
+        {
+          "value": "d381f06ea09f",
+          "label": "Manager",
+          "parentValue": "db96958ce086"
+        },
+        {
+          "value": "3f8dd15ada73",
+          "label": "Specialist",
+          "parentValue": "db96958ce086"
+        },
+        {
+          "value": "a873f848a8c0",
+          "label": "Other",
+          "parentValue": "db96958ce086"
+        },
+        {
+          "value": "fd55e50892ce",
+          "label": "Director",
+          "parentValue": "4d34072b2109"
+        },
+        {
+          "value": "1fc72023c834",
+          "label": "Manager",
+          "parentValue": "4d34072b2109"
+        },
+        {
+          "value": "636317ac401d",
+          "label": "Specialist",
+          "parentValue": "4d34072b2109"
+        },
+        {
+          "value": "b8ea856edbe4",
+          "label": "Other",
+          "parentValue": "4d34072b2109"
+        },
+        {
+          "value": "5fb1a2cd287c",
+          "label": "Director",
+          "parentValue": "673d58b8cbb2"
+        },
+        {
+          "value": "4717fb6d2e95",
+          "label": "Manager",
+          "parentValue": "673d58b8cbb2"
+        },
+        {
+          "value": "dcb4e33c193e",
+          "label": "Specialist",
+          "parentValue": "673d58b8cbb2"
+        },
+        {
+          "value": "8f5687a1d6e9",
+          "label": "Other",
+          "parentValue": "673d58b8cbb2"
+        },
+        {
+          "value": "2d404f5e0d80",
+          "label": "Owner",
+          "parentValue": "f5ca5826e763"
+        },
+        {
+          "value": "cf0b8776d750",
+          "label": "CXO",
+          "parentValue": "f5ca5826e763"
+        },
+        {
+          "value": "96bbe052430d",
+          "label": "Director",
+          "parentValue": "f5ca5826e763"
+        },
+        {
+          "value": "80aef83ca947",
+          "label": "Manager",
+          "parentValue": "f5ca5826e763"
+        },
+        {
+          "value": "24b6463e0905",
+          "label": "Specialist",
+          "parentValue": "f5ca5826e763"
+        }
+      ]
+    },
+    {
+      "key": "organisationSize",
+      "label": "Organisation Size",
+      "parentKey": null,
+      "options": [
+        {
+          "value": "564b9035a3bd",
+          "label": "1 to 9",
+          "parentValue": null
+        },
+        {
+          "value": "e93a7c5e5c96",
+          "label": "10 to 19",
+          "parentValue": null
+        },
+        {
+          "value": "b73c162b913d",
+          "label": "20 to 49",
+          "parentValue": null
+        },
+        {
+          "value": "7489c869cce8",
+          "label": "50 to 249",
+          "parentValue": null
+        },
+        {
+          "value": "7d5c92a5c044",
+          "label": "250 to 499",
+          "parentValue": null
+        },
+        {
+          "value": "bb7936c5e973",
+          "label": "500 to 999",
+          "parentValue": null
+        },
+        {
+          "value": "0c185a69491e",
+          "label": "1000-9999",
+          "parentValue": null
+        },
+        {
+          "value": "6a946fcb53c8",
+          "label": "10000+",
+          "parentValue": null
+        }
+      ]
+    },
+    {
+      "key": "industry",
+      "label": "Industry",
+      "parentKey": null,
+      "options": [
+        {
+          "value": "e86faeab2b5a",
+          "label": "Aerospace",
+          "parentValue": null
+        },
+        {
+          "value": "76d5ad8fc66b",
+          "label": "Automotive",
+          "parentValue": null
+        },
+        {
+          "value": "86949bc87fc5",
+          "label": "Building and construction components",
+          "parentValue": null
+        },
+        {
+          "value": "4fa249ec66b8",
+          "label": "Consumer electronics",
+          "parentValue": null
+        },
+        {
+          "value": "31d079adf9cc",
+          "label": "Data and telecommunications",
+          "parentValue": null
+        },
+        {
+          "value": "fa090e73674c",
+          "label": "Furniture and interiors",
+          "parentValue": null
+        },
+        {
+          "value": "224b2e226fb4",
+          "label": "Industrial maintenance and repair",
+          "parentValue": null
+        },
+        {
+          "value": "c10b71c94857",
+          "label": "Industrial manufacturing",
+          "parentValue": null
+        },
+        {
+          "value": "e1f78692fcfe",
+          "label": "Medical",
+          "parentValue": null
+        },
+        {
+          "value": "97b161d09a78",
+          "label": "Metals",
+          "parentValue": null
+        },
+        {
+          "value": "97ca15eb7ff8",
+          "label": "Packaging and converting",
+          "parentValue": null
+        },
+        {
+          "value": "3e5d31055e28",
+          "label": "Personal hygiene",
+          "parentValue": null
+        },
+        {
+          "value": "077dc0285416",
+          "label": "Power",
+          "parentValue": null
+        },
+        {
+          "value": "b868df75eb14",
+          "label": "Semiconductor",
+          "parentValue": null
+        },
+        {
+          "value": "877120458444",
+          "label": "Sports and fashion",
+          "parentValue": null
+        },
+        {
+          "value": "5299cb7a11e7",
+          "label": "Transportation",
+          "parentValue": null
+        },
+        {
+          "value": "fab8cedbd66c",
+          "label": "Other",
+          "parentValue": null
+        }
+      ]
+    },
+    {
+      "key": "marketSegment",
+      "label": "Market Segment",
+      "parentKey": "industry",
+      "options": [
+        {
+          "value": "7576518f9d84",
+          "label": "Aviation",
+          "parentValue": "e86faeab2b5a"
+        },
+        {
+          "value": "579177f21cc8",
+          "label": "Maintenance (MRO)",
+          "parentValue": "e86faeab2b5a"
+        },
+        {
+          "value": "2d08a2e643c1",
+          "label": "Space",
+          "parentValue": "e86faeab2b5a"
+        },
+        {
+          "value": "72be578e78a0",
+          "label": "Urban air mobility",
+          "parentValue": "e86faeab2b5a"
+        },
+        {
+          "value": "bdbc8c1ed32b",
+          "label": "Others",
+          "parentValue": "e86faeab2b5a"
+        },
+        {
+          "value": "818b7771f18b",
+          "label": "Aftermarket",
+          "parentValue": "76d5ad8fc66b"
+        },
+        {
+          "value": "6fe46c1173e7",
+          "label": "Automotive electronics",
+          "parentValue": "76d5ad8fc66b"
+        },
+        {
+          "value": "3f3427b947e1",
+          "label": "E-mobility",
+          "parentValue": "76d5ad8fc66b"
+        },
+        {
+          "value": "cbbe792a7606",
+          "label": "Interior and exterior",
+          "parentValue": "76d5ad8fc66b"
+        },
+        {
+          "value": "f2f4055e5ce1",
+          "label": "Maintenance (MRO)",
+          "parentValue": "76d5ad8fc66b"
+        },
+        {
+          "value": "f79f5113b529",
+          "label": "Powertrain and chassis",
+          "parentValue": "76d5ad8fc66b"
+        },
+        {
+          "value": "52a077ff13dc",
+          "label": "Vehicle body",
+          "parentValue": "76d5ad8fc66b"
+        },
+        {
+          "value": "b1fafd7d6a2f",
+          "label": "Automotive components metal processing solutions",
+          "parentValue": "76d5ad8fc66b"
+        },
+        {
+          "value": "2be8a2057a74",
+          "label": "Others",
+          "parentValue": "76d5ad8fc66b"
+        },
+        {
+          "value": "63eed7bee97d",
+          "label": "Building components",
+          "parentValue": "86949bc87fc5"
+        },
+        {
+          "value": "3fd5d7b7582c",
+          "label": "Building construction",
+          "parentValue": "86949bc87fc5"
+        },
+        {
+          "value": "f5c187bb89d2",
+          "label": "Engineered wood",
+          "parentValue": "86949bc87fc5"
+        },
+        {
+          "value": "39407d75ae6a",
+          "label": "Maintenance (MRO)",
+          "parentValue": "86949bc87fc5"
+        },
+        {
+          "value": "521e17c86ae8",
+          "label": "Prefabrication",
+          "parentValue": "86949bc87fc5"
+        },
+        {
+          "value": "846c0bda14a0",
+          "label": "Others",
+          "parentValue": "86949bc87fc5"
+        },
+        {
+          "value": "7cd9be76e6f8",
+          "label": "Cameras, sensors and modules",
+          "parentValue": "4fa249ec66b8"
+        },
+        {
+          "value": "41375fff116b",
+          "label": "Maintenance (MRO)",
+          "parentValue": "4fa249ec66b8"
+        },
+        {
+          "value": "a51bdffd09ff",
+          "label": "Mobile devices",
+          "parentValue": "4fa249ec66b8"
+        },
+        {
+          "value": "aad02b3fbe9b",
+          "label": "Smart home devices",
+          "parentValue": "4fa249ec66b8"
+        },
+        {
+          "value": "76f9890bcf2e",
+          "label": "Storage and processors",
+          "parentValue": "4fa249ec66b8"
+        },
+        {
+          "value": "45b62acfcee9",
+          "label": "Wearable devices",
+          "parentValue": "4fa249ec66b8"
+        },
+        {
+          "value": "2e4f69ecff47",
+          "label": "Others",
+          "parentValue": "4fa249ec66b8"
+        },
+        {
+          "value": "6a278b0f6e9b",
+          "label": "Broadband connectivity",
+          "parentValue": "31d079adf9cc"
+        },
+        {
+          "value": "19622e032ccd",
+          "label": "Data center",
+          "parentValue": "31d079adf9cc"
+        },
+        {
+          "value": "66b0d22dbb12",
+          "label": "Maintenance (MRO)",
+          "parentValue": "31d079adf9cc"
+        },
+        {
+          "value": "139d54c0efce",
+          "label": "Optical",
+          "parentValue": "31d079adf9cc"
+        },
+        {
+          "value": "d9ba8fefedf5",
+          "label": "Others",
+          "parentValue": "31d079adf9cc"
+        },
+        {
+          "value": "57a9ee156fdc",
+          "label": "Furniture and interiors",
+          "parentValue": "fa090e73674c"
+        },
+        {
+          "value": "855295d772d8",
+          "label": "Maintenance (MRO)",
+          "parentValue": "fa090e73674c"
+        },
+        {
+          "value": "185cfcb77d47",
+          "label": "Others",
+          "parentValue": "fa090e73674c"
+        },
+        {
+          "value": "1bb42f6f6ea2",
+          "label": "Cement plants",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "c35d978922bf",
+          "label": "Facility maintenance",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "a45b7786d8e9",
+          "label": "Food and beverage plants",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "847478c1f720",
+          "label": "Mines and quarries",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "6f8ad9581ec4",
+          "label": "Oil and gas",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "f99edc5b03e6",
+          "label": "Paper and pulp",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "2d63f3270b9d",
+          "label": "Plumbing",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "f9bce20d656d",
+          "label": "Power generation",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "30218957ab45",
+          "label": "Pump repair",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "4e46822de5d5",
+          "label": "Steel plant",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "18bb889c8692",
+          "label": "Wastewater treatment plants",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "4fc65d423785",
+          "label": "Others",
+          "parentValue": "224b2e226fb4"
+        },
+        {
+          "value": "1a4c27e8c993",
+          "label": "3d printing",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "b1270e7df794",
+          "label": "Cable components",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "da75d999596b",
+          "label": "Capital goods",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "ddefb85690ad",
+          "label": "Durable goods",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "ea224b31b47a",
+          "label": "Electric motors",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "743dbc0c2b4e",
+          "label": "Electrical machinery",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "7f4b3830bd4d",
+          "label": "Elevators",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "bb980aa298a8",
+          "label": "Filtration",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "85a085d77709",
+          "label": "Fluid power",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "e3913bfad417",
+          "label": "Fluid processing",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "a706c7fa392b",
+          "label": "Heavy equipment",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "6bf905a54f8b",
+          "label": "Home appliances",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "0cd40a87c64a",
+          "label": "HVAC",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "5110a5cb34f0",
+          "label": "Industrial automation",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "a28a22eb423b",
+          "label": "Lighting solutions",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "82e5eeb641a6",
+          "label": "Loud speaker manufacturers",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "aad9f70bb497",
+          "label": "Power tools",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "e99babff575a",
+          "label": "Printed electronics",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "cc5afebcc90d",
+          "label": "Remanufacturing",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "0b9e8d85c428",
+          "label": "Signs and board manufacturers",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "8fa8b0c5f0a6",
+          "label": "Work truck trailers",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "2187902d01d8",
+          "label": "Others",
+          "parentValue": "c10b71c94857"
+        },
+        {
+          "value": "07016873b702",
+          "label": "Maintenance (MRO)",
+          "parentValue": "e1f78692fcfe"
+        },
+        {
+          "value": "3461bf9447a9",
+          "label": "Medical disposables",
+          "parentValue": "e1f78692fcfe"
+        },
+        {
+          "value": "0f54094fa00f",
+          "label": "Medical equipment",
+          "parentValue": "e1f78692fcfe"
+        },
+        {
+          "value": "9f9ef28ca29d",
+          "label": "Medical filtration",
+          "parentValue": "e1f78692fcfe"
+        },
+        {
+          "value": "0a97fee36773",
+          "label": "Medical wearables",
+          "parentValue": "e1f78692fcfe"
+        },
+        {
+          "value": "0046c34e9f63",
+          "label": "Others",
+          "parentValue": "e1f78692fcfe"
+        },
+        {
+          "value": "22a09f467059",
+          "label": "Aluminum coil",
+          "parentValue": "97b161d09a78"
+        },
+        {
+          "value": "eacf1c8d5fb2",
+          "label": "Aluminum components",
+          "parentValue": "97b161d09a78"
+        },
+        {
+          "value": "f43d3caa52da",
+          "label": "Maintenance (MRO)",
+          "parentValue": "97b161d09a78"
+        },
+        {
+          "value": "b8079bf3c433",
+          "label": "Process equipment",
+          "parentValue": "97b161d09a78"
+        },
+        {
+          "value": "88fb9dca2b21",
+          "label": "Stainless steel coil",
+          "parentValue": "97b161d09a78"
+        },
+        {
+          "value": "e9bf2e91473c",
+          "label": "Steel coil",
+          "parentValue": "97b161d09a78"
+        },
+        {
+          "value": "851076841394",
+          "label": "Steel components",
+          "parentValue": "97b161d09a78"
+        },
+        {
+          "value": "36647c54f6d2",
+          "label": "Others",
+          "parentValue": "97b161d09a78"
+        },
+        {
+          "value": "9d2db2659ed0",
+          "label": "Beverage and container labelling",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "4fdf6c127be2",
+          "label": "Consumer goods",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "204962d130d5",
+          "label": "E-commerce",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "cc0c97d9fa8b",
+          "label": "Flexible packaging",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "2046d4cecf25",
+          "label": "Maintenance (MRO)",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "809cbfb50554",
+          "label": "Metal packaging",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "b5fe4e5303c5",
+          "label": "Packaging coatings",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "9e93e98c777e",
+          "label": "Paper solutions",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "8b1ee6c7d693",
+          "label": "Tapes, labels and self-adhesive graphic film",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "e01f7b24e55f",
+          "label": "Others",
+          "parentValue": "97ca15eb7ff8"
+        },
+        {
+          "value": "402feb5c336f",
+          "label": "Adult incontinence",
+          "parentValue": "3e5d31055e28"
+        },
+        {
+          "value": "964d7f54697e",
+          "label": "Baby diapers",
+          "parentValue": "3e5d31055e28"
+        },
+        {
+          "value": "8dfba8f25037",
+          "label": "Feminine care",
+          "parentValue": "3e5d31055e28"
+        },
+        {
+          "value": "86a962d9cf28",
+          "label": "Maintenance (MRO)",
+          "parentValue": "3e5d31055e28"
+        },
+        {
+          "value": "1c19445c8279",
+          "label": "Medical protective wear",
+          "parentValue": "3e5d31055e28"
+        },
+        {
+          "value": "9a6ef73f79ac",
+          "label": "Tissues and towels",
+          "parentValue": "3e5d31055e28"
+        },
+        {
+          "value": "e74af3709691",
+          "label": "Others",
+          "parentValue": "3e5d31055e28"
+        },
+        {
+          "value": "23714fad0b8d",
+          "label": "Alternative energy conversion and storage",
+          "parentValue": "077dc0285416"
+        },
+        {
+          "value": "9bb3ca3ed7a4",
+          "label": "EV charging infrastructure",
+          "parentValue": "077dc0285416"
+        },
+        {
+          "value": "b42c3d7d45a0",
+          "label": "Maintenance (MRO)",
+          "parentValue": "077dc0285416"
+        },
+        {
+          "value": "8536a20ec4a2",
+          "label": "Power supplies",
+          "parentValue": "077dc0285416"
+        },
+        {
+          "value": "37f6921c7ba3",
+          "label": "Solar",
+          "parentValue": "077dc0285416"
+        },
+        {
+          "value": "b34d8afbcd52",
+          "label": "Wind",
+          "parentValue": "077dc0285416"
+        },
+        {
+          "value": "004e90805276",
+          "label": "Others",
+          "parentValue": "077dc0285416"
+        },
+        {
+          "value": "a22a308a0837",
+          "label": "Semiconductor packaging",
+          "parentValue": "b868df75eb14"
+        },
+        {
+          "value": "8b80ac4d5ade",
+          "label": "Maintenance (MRO)",
+          "parentValue": "b868df75eb14"
+        },
+        {
+          "value": "a34c1c527435",
+          "label": "Others",
+          "parentValue": "b868df75eb14"
+        },
+        {
+          "value": "65e360fcc757",
+          "label": "Dress shoes",
+          "parentValue": "877120458444"
+        },
+        {
+          "value": "812233db0365",
+          "label": "Fashion",
+          "parentValue": "877120458444"
+        },
+        {
+          "value": "80841fadf006",
+          "label": "Maintenance (MRO)",
+          "parentValue": "877120458444"
+        },
+        {
+          "value": "f68dd88e2b45",
+          "label": "Sports shoes",
+          "parentValue": "877120458444"
+        },
+        {
+          "value": "406709cd2ad6",
+          "label": "Others",
+          "parentValue": "877120458444"
+        },
+        {
+          "value": "034bcfa7e2d0",
+          "label": "Maintenance (MRO)",
+          "parentValue": "5299cb7a11e7"
+        },
+        {
+          "value": "c8350b263778",
+          "label": "Mass transit",
+          "parentValue": "5299cb7a11e7"
+        },
+        {
+          "value": "2b4401f88207",
+          "label": "Specialty vehicles",
+          "parentValue": "5299cb7a11e7"
+        },
+        {
+          "value": "a689c7a72f54",
+          "label": "Others",
+          "parentValue": "5299cb7a11e7"
+        },
+        {
+          "value": "6e0cc072b6fd",
+          "label": "Others",
+          "parentValue": "fab8cedbd66c"
+        }
+      ]
+    },
+    {
+      "key": "productCategory",
+      "label": "Product Category",
+      "parentKey": null,
+      "options": [
+        {
+          "value": "62e61e1ca3d1",
+          "label": "Automatic robotic systems",
+          "parentValue": null
+        },
+        {
+          "value": "1e4dc830a0b8",
+          "label": "Consumables and suppliers",
+          "parentValue": null
+        },
+        {
+          "value": "8c6717824c14",
+          "label": "Dispense systems",
+          "parentValue": null
+        },
+        {
+          "value": "9188995c3b48",
+          "label": "Instant adhesives",
+          "parentValue": null
+        },
+        {
+          "value": "28f8e6072442",
+          "label": "Light cure systems",
+          "parentValue": null
+        },
+        {
+          "value": "e732c5d46d21",
+          "label": "Packaging adhesives",
+          "parentValue": null
+        },
+        {
+          "value": "9acd9190b9e6",
+          "label": "Phase change materials",
+          "parentValue": null
+        },
+        {
+          "value": "c4c5364ed672",
+          "label": "Protective coatings",
+          "parentValue": null
+        },
+        {
+          "value": "8712e2d5eac8",
+          "label": "Sil pads",
+          "parentValue": null
+        },
+        {
+          "value": "8682453d5d19",
+          "label": "Structural adhesives",
+          "parentValue": null
+        },
+        {
+          "value": "d2629e6afc88",
+          "label": "Thermal gap fillers",
+          "parentValue": null
+        },
+        {
+          "value": "b12cf1a001e8",
+          "label": "Thermal gap pads",
+          "parentValue": null
+        },
+        {
+          "value": "f8373abe23de",
+          "label": "Thermal gels",
+          "parentValue": null
+        },
+        {
+          "value": "2c642737f96d",
+          "label": "Thermally conductive adhesives",
+          "parentValue": null
+        },
+        {
+          "value": "a8fec394d851",
+          "label": "Threadlockers",
+          "parentValue": null
+        },
+        {
+          "value": "49efd8722fa9",
+          "label": "Wear resistant coatings",
+          "parentValue": null
+        },
+        {
+          "value": "9dd4eab3f049",
+          "label": "Other",
+          "parentValue": null
+        }
+      ]
+    },
+    {
+      "key": "product",
+      "label": "Product",
+      "parentKey": "productCategory",
+      "options": [
+        {
+          "value": "5cc802f04e0f",
+          "label": "LOCTITE RB10 Rotary Dispense System",
+          "parentValue": "62e61e1ca3d1"
+        },
+        {
+          "value": "08d51d05da2a",
+          "label": "LOCTITE RB15 200D Gantry Robot",
+          "parentValue": "62e61e1ca3d1"
+        },
+        {
+          "value": "d1ef40c32f3e",
+          "label": "LOCTITE RB20 500D Dual Robot",
+          "parentValue": "62e61e1ca3d1"
+        },
+        {
+          "value": "b75f3b2be700",
+          "label": "LOCTITE RB40 200 D-Series Benchtop Dispensing Robot",
+          "parentValue": "62e61e1ca3d1"
+        },
+        {
+          "value": "dc4b4d0f41f1",
+          "label": "LOCTITE RB40 300 D-Series Benchtop Dispensing Robot",
+          "parentValue": "62e61e1ca3d1"
+        },
+        {
+          "value": "b0f6fe14ecea",
+          "label": "LOCTITE RB40 D-Series Teach Pendant",
+          "parentValue": "62e61e1ca3d1"
+        },
+        {
+          "value": "bc550b31c790",
+          "label": "LOCTITE RB40 400 D-Series Benchtop Dispensing Robot",
+          "parentValue": "62e61e1ca3d1"
+        },
+        {
+          "value": "de38d297ab11",
+          "label": "LOCTITE RB40 500 D-Series Benchtop Dispensing Robot",
+          "parentValue": "62e61e1ca3d1"
+        },
+        {
+          "value": "00e059cbcf9b",
+          "label": "LOCTITE 10mm Rotor Disc, 2pc",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "f7ce1f56b00f",
+          "label": "LOCTITE 175 Air Hot Melt Gun Check Valve",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "de5e750d8c75",
+          "label": "LOCTITE 175 Spray Hot Melt Gun Spray Air System Kit",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "397f7d52a3d0",
+          "label": "LOCTITE 7411-S Replacement UV Curtain",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "b367593615f3",
+          "label": "LOCTITE 7411-S Time Controlled Shutter Assembly",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "1729327a4d7d",
+          "label": "LOCTITE Airline Regulator Assembly, 0-150 psi",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "317198dc25bf",
+          "label": "LOCTITE Anti-Bubbler Kit",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "619bac14962e",
+          "label": "LOCTITE Benchtop Peristaltic Feedline Tubing, PTFE 1.4x0.3, cl, 20m",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "960c491663aa",
+          "label": "LOCTITE CA Valve Head",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "920f168ea58d",
+          "label": "LOCTITE Cartridge to Needle Adapter, 1/4\" NPT Female Luer, 5pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "f70408381cee",
+          "label": "LOCTITE CL32 Mounting Kit",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "d1ea1a2bf154",
+          "label": "LOCTITE Dial A Seal Chamber Assembly",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "17cf02e0750b",
+          "label": "LOCTITE Dial-a-Seal Spare Parts Kit",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "37503a4302bc",
+          "label": "LOCTITE Dial-A-Seal Turret",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "88c06dd5dc74",
+          "label": "LOCTITE Diaphragm Replacement Kit, 25pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "3efbe59f31f0",
+          "label": "LOCTITE Dispense Needle, 14 Gauge, 1 1/4 in, White (50 pk)",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "19fbd8280c3b",
+          "label": "LOCTITE D-Series Junction Box 24V",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "c4f5ff4d9c94",
+          "label": "LOCTITE Feedline Elbow Fitting, 10pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "c69392831a91",
+          "label": "LOCTITE Fischbach Cartridge Adapter, 1/4 inch FNPT",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "a61965fe113a",
+          "label": "LOCTITE Handheld Valve Replacement Actuator Switch",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "fb488efb5325",
+          "label": "LOCTITE High Pressure Mix Nozzle, 10mm x 24E, 15.9 bell, 1000pkLOCTITE HM18 Cartridge Adapter for Standard Nozzles",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "7df532d43389",
+          "label": "LOCTITE HM18 Cartridge Adapter for Standard Nozzles",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "46f8792c2378",
+          "label": "LOCTITE Hot Melt Gun Thermostat Assembly, 383°F/195°C",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "449a43186b54",
+          "label": "LOCTITE Hot Melt Spray Nozzle, Narrow",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "3ab367fbda20",
+          "label": "LOCTITE LED Spot 365 Dosimeter Adapter",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "633d733d663f",
+          "label": "LOCTITE Mix Nozzle Adapter, 10pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "13a0f50307c6",
+          "label": "LOCTITE MM25 Fluid Kit, 1:1/2:1 Dual F-Cartridge",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "c8518c75f84a",
+          "label": "LOCTITE Needle Tip Assortment Kit",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "aa944764e7a0",
+          "label": "LOCTITE Nozzle, Luer Tip, 6in, 6.3mm ID, 20 elements, 1:1/2:1/4:1 mix ratio, 10pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "18374674c454",
+          "label": "LOCTITE Nozzle, Stepped, 6.5mm ID, 20 elements, 10:1 mix ratio, 10pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "cdd21008ffeb",
+          "label": "LOCTITE Pneumatic Syringe Barrel and Piston Kit, Clear, 55ml, 250pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "31a7e9160222",
+          "label": "LOCTITE Precision Air Regulator, 30 psi",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "36380b73b971",
+          "label": "LOCTITE Pump-a-Bead II Assembly",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "b139c4555ca0",
+          "label": "LOCTITE Reservoir Feedline Upgrade Kit, 1/4 to 3/8 inch",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "84be9c696b00",
+          "label": "LOCTITE Reservoir Tank Lid O-Ring",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "6632dc7c9a4e",
+          "label": "LOCTITE Roller Assembly, 2 inch banc",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "c473c9054a9f",
+          "label": "LOCTITE Rotor Pump Stator with Housing",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "22b8ea8956ed",
+          "label": "LOCTITE Rotorspray 9000 Actuator Assembly",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "916410aa7e06",
+          "label": "LOCTITE Rotorspray Drive Assembly",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "1e61ad0a5e35",
+          "label": "LOCTITE Rotorspray Feed Tube Assembly, 0.375-0.5 inch diameter",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "d2010850d6b0",
+          "label": "LOCTITE Semco Cartridge Dispense Tip, 1/4\" male, 10pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "280e87c6fc26",
+          "label": "LOCTITE Single Axis Dual Cartridge Mix Nozzle, 10in, 3pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "a06496309306",
+          "label": "LOCTITE Solenoid Valve Module, 24 VDC",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "339835527b8f",
+          "label": "LOCTITE SS Precision Needle, 0.25in, 32ga, 50pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "cb2cc5e0752a",
+          "label": "LOCTITE SS Precision Needle, 45Deg, 0.5in, 15ga, 50pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "d883d6bb4921",
+          "label": "LOCTITE Stationary Valve Shut-Off Assembly, 1/4in (6.3mm) feed line",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "24442eb51ea8",
+          "label": "LOCTITE Syringe Finger Switch Assembly",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "4f753a55e5ec",
+          "label": "LOCTITE Vari-Drop Applicator Brush Kit, 10pk",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "744b3c600a4e",
+          "label": "LOCTITE Vertical Syringe Stand",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "76274d962430",
+          "label": "Other",
+          "parentValue": "1e4dc830a0b8"
+        },
+        {
+          "value": "0b0d8a23c178",
+          "label": "LOCTITE 175-AIR-HT Hot Melt Applicator",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "18d185aa53e8",
+          "label": "LOCTITE 175-SPRAY Hot Melt Applicator",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "75e9b5ab13e4",
+          "label": "LOCTITE Anti-Drip Valve, 500pk",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "6dd32e53674b",
+          "label": "LOCTITE Cartridge Pusher, 300ml",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "2e584fdb6a7d",
+          "label": "LOCTITE Compact Micro Rotor Pump Dispenser 1.0",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "9c407966b9d1",
+          "label": "LOCTITE Controller Dual Rotor Pump",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "7db55586b414",
+          "label": "LOCTITE Dial-a-Seal Dispenser",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "587e66d5b104",
+          "label": "LOCTITE Diaphragm Valve, small bore, 2mm",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "136ac3e62755",
+          "label": "LOCTITE Dual Cartridge Manual Applicator, 300ml",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "36b832aadaf5",
+          "label": "LOCTITE Dual Cartridge Manual Dispenser, 75ml",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "6fa8fcd6f118",
+          "label": "LOCTITE EQ RC50 Integrated Dispenser",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "92e19b04c821",
+          "label": "LOCTITE Handheld Manual Dispense Valve, Finger Switch",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "213ab0bb82b6",
+          "label": "LOCTITE Handheld Pneumatic Dispense Valve, Foot Switch",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "9d98d5b89373",
+          "label": "LOCTITE HD14 Handheld Manual Dual Cartridge Dispenser, 200 ml",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "68ad96ef8c45",
+          "label": "LOCTITE HD14 Handheld Pneumatic Dual Cartridge Dispenser, 200 ml",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "d0b6912ecf23",
+          "label": "LOCTITE High Pressure Cartridge Dispenser, 300ml",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "c2ff96f05633",
+          "label": "LOCTITE High Pressure Dispense Valve 150bar",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "3ddb02b62adc",
+          "label": "LOCTITE HM 22 Manual Dispenser",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "e1bf5374813b",
+          "label": "LOCTITE HM18 Reactive Urethane Cartridge Gun, 110V",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "a040706b30a6",
+          "label": "LOCTITE HM20 PUR Controller",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "98a6b1729b0a",
+          "label": "LOCTITE HM20 PUR Dispense Head",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "de7bcc96f6a5",
+          "label": "LOCTITE HM20 PUR Syringe Preheater",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "328c73f94f06",
+          "label": "LOCTITE HM24 050 Hot Melt Dispenser",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "aec88c2743eb",
+          "label": "LOCTITE Manual Cartridge Applicator",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "2c5db307a1b5",
+          "label": "LOCTITE Micro Needle Valve",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "7c6fe01a1ab3",
+          "label": "LOCTITE Mix Nozzle, Fixmaster 7393, 18 elements, 6pk",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "040f13974896",
+          "label": "LOCTITE MM10 Cartridge Dispenser, 1/2:1",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "6f17e305c364",
+          "label": "LOCTITE MM25 Dual Rotor Pump 4.0 LC",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "8bf587caf021",
+          "label": "LOCTITE MM31 Dual Cartridge Pusher",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "26aa767371b9",
+          "label": "LOCTITE MX Basket Kit, 2gal",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "282a470bd658",
+          "label": "LOCTITE MX Mobile Mixer, 110V",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "2667652f7945",
+          "label": "LOCTITE Poppet Valve Dispense Assembly",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "b2e0470320fc",
+          "label": "LOCTITE Posititve Displacement Pump",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "ca942fcf14b7",
+          "label": "LOCTITE PU20 Applicator Assembly 18mm",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "5d971523612d",
+          "label": "LOCTITE PU20 Digital Peristaltic Dispenser",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "60ca582613c5",
+          "label": "LOCTITE PU20 Tip Adapter 18mm x 1.6mm",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "e92ec73edfa9",
+          "label": "LOCTITE RC30 Manual Reservoir",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "f5941cf3ac50",
+          "label": "LOCTITE RC32 Automatic Reservoir",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "a1f030c3a4e5",
+          "label": "LOCTITE RC40 Integrated Semi-Automatic Dispenser",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "2fcd5d7c41c6",
+          "label": "LOCTITE SD10 Digital Syringe Dispenser",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "0a1eb1007390",
+          "label": "LOCTITE Semi-Automatic Controller",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "2a7c798cd7a2",
+          "label": "LOCTITE Syringe Airline Adapter, 10ml, 2pk",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "e7f99670d384",
+          "label": "LOCTITE Tube Dispenser, 50ml",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "1c7042d09b49",
+          "label": "LOCTITE VA10 Micro Diaphragm Valve",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "830732bf145a",
+          "label": "LOCTITE VA15 Diaphragm Dispense Valve",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "fac2dc292400",
+          "label": "LOCTITE VA40 Cyanoacrylate Volumetric Dispense Valve",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "27bb38162163",
+          "label": "LOCTITE Vari-Drop Applicator",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "51708f069761",
+          "label": "LOCTITE Vari-Drop Applicator, with Tubing",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "97d04fb02219",
+          "label": "Other",
+          "parentValue": "8c6717824c14"
+        },
+        {
+          "value": "d56adb2f07d2",
+          "label": "LOCTITE 401 BO1LBEN/SP/FR",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "03f16c3dc17b",
+          "label": "LOCTITE 401 BO20GMEN",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "bc4091bdc8e0",
+          "label": "LOCTITE 401 TB3GMEN",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "45af2ce53436",
+          "label": "LOCTITE 402 20GM",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "0b8033ed81b0",
+          "label": "LOCTITE 402 500GM Bottle",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "b8d98188f0bc",
+          "label": "LOCTITE 404 BO0.33OZEN",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "11fdf9fae885",
+          "label": "LOCTITE 404 BO1LBEN",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "2f27ba3e3a69",
+          "label": "LOCTITE 404 BO4OZEN",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "4d795d7ddff2",
+          "label": "LOCTITE 406 BO1LBEN/SP",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "13508c0ce333",
+          "label": "LOCTITE 406 BO20GMEN",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "fec528617114",
+          "label": "LOCTITE 4902FL 1LB",
+          "parentValue": "9188995c3b48"
+        },
+        {
+          "value": "07f6ee7351f1",
+          "label": "LOCTITE 7415 UV Benchtop Conveyor",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "efde1541af48",
+          "label": "LOCTITE CL15 UV Wand System",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "03082cc45ed2",
+          "label": "LOCTITE CL28 CureJet LED Spot Curing Single Controller",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "438003adf449",
+          "label": "LOCTITE CL28 CureJet LED Spot Head 380nm",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "6cf644791e73",
+          "label": "LOCTITE CL30 LED Flood Curing Quad Controller",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "ec9c3bde14fe",
+          "label": "LOCTITE CL30 LED Flood Head 405nm",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "5ff379ecf7ee",
+          "label": "LOCTITE CL32 LED Spot Head 405nm",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "479df151b5c4",
+          "label": "LOCTITE CL40 LED Spot Curing Light Source, 405nm",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "15cf94f2f9a6",
+          "label": "LOCTITE CL40 LED Spot Curing Quad Controller",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "1292749e1b18",
+          "label": "LOCTITE CL42 LED Flood Curing Dual Controller",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "1b4d0f1eb47b",
+          "label": "LOCTITE CL42 LED Flood Head, 365nm",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "430b00b1d111",
+          "label": "LOCTITE CureJet Cable, 1m",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "04bb8b83c5c3",
+          "label": "LOCTITE CureJet LED Spot Curing Quad Controller",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "51d139d9ae4d",
+          "label": "LOCTITE Focused UV Flood System",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "072d29248425",
+          "label": "LOCTITE LED Flood Curing Chamber",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "5cfc91b7e7a7",
+          "label": "LOCTITE LED Flood Curing Single Controller",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "9e15ab1802d3",
+          "label": "LOCTITE PLC 9-Pin Male Interface to Open Wire Cable",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "deca32b5e64c",
+          "label": "LOCTITE Zeta 7411-S UV Flood System",
+          "parentValue": "28f8e6072442"
+        },
+        {
+          "value": "c2181ac0042a",
+          "label": "TECHNOMELT SUPRA 081 ECO BX 14KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "a50a034fb5c1",
+          "label": "TECHNOMELT SUPRA PS7450 EASYFLOW BX-12KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "0e6a4ab79c0b",
+          "label": "TECHNOMELT SUPRA PRO 450 COOL BX 14KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "a10d31914295",
+          "label": "TECHNOMELT SUPRA 126 BX 14KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "b6dd94ab38dd",
+          "label": "TECHNOMELT SUPRA 100 BX 13.6KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "44342aa69af6",
+          "label": "TECHNOMELT 2787 BX 11KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "719a011cf5fa",
+          "label": "TECHNOMELT EM 598RE 12KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "1864c94f4fa7",
+          "label": "TECHNOMELT EM 493A BX-EMM1KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "9c4e40148739",
+          "label": "AQUENCE XP 227 Pail 20KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "5f55e0f3fb87",
+          "label": "AQUENCE XP 7010T PA 20KG",
+          "parentValue": "e732c5d46d21"
+        },
+        {
+          "value": "7a31f4864750",
+          "label": "BERGQUIST HI FLOW THF 1500P",
+          "parentValue": "9acd9190b9e6"
+        },
+        {
+          "value": "bce401ce1d6a",
+          "label": "BERGQUIST HI FLOW THF 1600P",
+          "parentValue": "9acd9190b9e6"
+        },
+        {
+          "value": "d76ec8fc7f1c",
+          "label": "BERGQUIST HI FLOW THF 3000UT",
+          "parentValue": "9acd9190b9e6"
+        },
+        {
+          "value": "20e10309cb99",
+          "label": "LOCTITE TCP 4000 PM",
+          "parentValue": "9acd9190b9e6"
+        },
+        {
+          "value": "78c6bd3a29d0",
+          "label": "LOCTITE TCP 7000",
+          "parentValue": "9acd9190b9e6"
+        },
+        {
+          "value": "bf3b45da513a",
+          "label": "Other",
+          "parentValue": "c4c5364ed672"
+        },
+        {
+          "value": "1bb39764e889",
+          "label": "BERGQUIST SIL PAD TSP 1600",
+          "parentValue": "8712e2d5eac8"
+        },
+        {
+          "value": "dddac9351eaa",
+          "label": "BERGQUIST SIL PAD TSP 1600S",
+          "parentValue": "8712e2d5eac8"
+        },
+        {
+          "value": "bdf7a7e163a7",
+          "label": "BERGQUIST SIL PAD TSP 1800",
+          "parentValue": "8712e2d5eac8"
+        },
+        {
+          "value": "35e4bbccb178",
+          "label": "BERGQUIST SIL PAD TSP 3500",
+          "parentValue": "8712e2d5eac8"
+        },
+        {
+          "value": "b3c0f965944c",
+          "label": "BERGQUIST SIL PAD TSP K1300",
+          "parentValue": "8712e2d5eac8"
+        },
+        {
+          "value": "5429b460dd16",
+          "label": "BERGQUIST SIL PAD TSP K900",
+          "parentValue": "8712e2d5eac8"
+        },
+        {
+          "value": "620db5467650",
+          "label": "BERGQUIST SIL PAD TSP Q2000",
+          "parentValue": "8712e2d5eac8"
+        },
+        {
+          "value": "ce9809068e87",
+          "label": "BERGQUIST SIL PAD TSP Q2500",
+          "parentValue": "8712e2d5eac8"
+        },
+        {
+          "value": "e0315515479f",
+          "label": "LOCTITE® AA 3035",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "d14c5ad5812f",
+          "label": "LOCTITE® AA 312",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "950c8a1fdbaa",
+          "label": "LOCTITE® AA 326",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "78aedd281e57",
+          "label": "LOCTITE® AA 330",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "6bf1dd802f76",
+          "label": "LOCTITE® AA 332",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "b49dd1f7cd20",
+          "label": "LOCTITE® AA H8003",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "299cf1f86d05",
+          "label": "LOCTITE® AA H8600",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "dc8de8e7213e",
+          "label": "LOCTITE® EA 9460",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "f9ef672c2be6",
+          "label": "LOCTITE® EA E-00CL/100CL",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "91791e97a999",
+          "label": "LOCTITE® EA E-00NS",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "7936ef84c2f7",
+          "label": "LOCTITE® EA E-05CL",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "955fddd7e324",
+          "label": "LOCTITE® EA E-120HP",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "1a82887c237e",
+          "label": "LOCTITE® EA E-20HP",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "4fdc4dbcb564",
+          "label": "LOCTITE® EA E-214HP",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "6efdbcf2d4c9",
+          "label": "LOCTITE® EA E-30CL",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "97306ba1ae52",
+          "label": "LOCTITE® EA E-60NC",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "b23f83517f23",
+          "label": "LOCTITE® EA E-90FL",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "b73bcbf0df1c",
+          "label": "LOCTITE® HY 4070",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "2e86df211e44",
+          "label": "LOCTITE® HY 4090",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "fd858786a0fd",
+          "label": "LOCTITE SI 5699",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "53851f92cf83",
+          "label": "LOCTITE SI 5910",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "a0391cb342c0",
+          "label": "TEROSON MS 939",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "4f9690b1cabd",
+          "label": "TEROSON MS 930",
+          "parentValue": "8682453d5d19"
+        },
+        {
+          "value": "3839dbab8d9b",
+          "label": "BERGQUIST GAP FILLER TGF 1450",
+          "parentValue": "d2629e6afc88"
+        },
+        {
+          "value": "d9bb80bf794d",
+          "label": "BERGQUIST GAP FILLER TGF 1500",
+          "parentValue": "d2629e6afc88"
+        },
+        {
+          "value": "8e90cae30edd",
+          "label": "BERGQUIST GAP FILLER TGF 1500LVO",
+          "parentValue": "d2629e6afc88"
+        },
+        {
+          "value": "8cb378fe455b",
+          "label": "BERGQUIST GAP FILLER TGF 3500LVO",
+          "parentValue": "d2629e6afc88"
+        },
+        {
+          "value": "41d5d4dcadeb",
+          "label": "BERGQUIST GAP FILLER TGF 3600",
+          "parentValue": "d2629e6afc88"
+        },
+        {
+          "value": "df7ffcb8e1b2",
+          "label": "BERGQUIST GAP FILLER TGF 4000",
+          "parentValue": "d2629e6afc88"
+        },
+        {
+          "value": "9b6bc18431d1",
+          "label": "BERGQUIST GAP FILLER TGF 4500CVO",
+          "parentValue": "d2629e6afc88"
+        },
+        {
+          "value": "cd058eea186e",
+          "label": "BERGQUIST GAP PAD TGP 1000VOUS",
+          "parentValue": "b12cf1a001e8"
+        },
+        {
+          "value": "d1f716bb31fd",
+          "label": "BERGQUIST GAP PAD TGP 1500",
+          "parentValue": "b12cf1a001e8"
+        },
+        {
+          "value": "98177f9d7576",
+          "label": "BERGQUIST GAP PAD TGP 3000",
+          "parentValue": "b12cf1a001e8"
+        },
+        {
+          "value": "d757edf1f9f8",
+          "label": "BERGQUIST GAP PAD TGP 3004SF",
+          "parentValue": "b12cf1a001e8"
+        },
+        {
+          "value": "df0ace9a25ae",
+          "label": "BERGQUIST GAP PAD TGP 5000",
+          "parentValue": "b12cf1a001e8"
+        },
+        {
+          "value": "87db0c31dd49",
+          "label": "BERGQUIST GAP PAD TGP 6000ULM",
+          "parentValue": "b12cf1a001e8"
+        },
+        {
+          "value": "20528c671e04",
+          "label": "BERGQUIST GAP PAD TGP 7000ULM",
+          "parentValue": "b12cf1a001e8"
+        },
+        {
+          "value": "d7f8a9e9e2f0",
+          "label": "BERGQUIST GAP PAD TGP HC3000",
+          "parentValue": "b12cf1a001e8"
+        },
+        {
+          "value": "51cd9988749a",
+          "label": "BERGQUIST GAP PAD TGP HC5000",
+          "parentValue": "b12cf1a001e8"
+        },
+        {
+          "value": "81b74f1b2946",
+          "label": "BERGQUIST LIQUI FORM TLF LF3500",
+          "parentValue": "f8373abe23de"
+        },
+        {
+          "value": "8d44e9d7a517",
+          "label": "BERGQUIST BOND PLY TBP 1400 LMS-HD",
+          "parentValue": "2c642737f96d"
+        },
+        {
+          "value": "49f6cc77078a",
+          "label": "BERGQUIST LIQUI BOND TLB EA1800",
+          "parentValue": "2c642737f96d"
+        },
+        {
+          "value": "3962af78f744",
+          "label": "BERGQUIST LIQUI BOND TLB SA2000",
+          "parentValue": "2c642737f96d"
+        },
+        {
+          "value": "db99256414dd",
+          "label": "BERGQUIST LIQUI BOND TLB SA2005RT",
+          "parentValue": "2c642737f96d"
+        },
+        {
+          "value": "2f49ecb6a80c",
+          "label": "BERGQUIST LIQUI BOND TLB SA3500",
+          "parentValue": "2c642737f96d"
+        },
+        {
+          "value": "1f935ac65c87",
+          "label": "LOCTITE 222MS BO10MLEN",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "c53755b3d6f3",
+          "label": "LOCTITE 222MS BO250MLEN/SP",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "591950f52875",
+          "label": "LOCTITE 222MS BO50MLEN",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "244dea12d787",
+          "label": "LOCTITE 243 THREADLOCKER 0.5ML",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "f83233ed88ac",
+          "label": "LOCTITE 243 THREADLOCKER 10ML",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "882a00547834",
+          "label": "LOCTITE 243 THREADLOCKER 250 mL",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "12166f96c201",
+          "label": "LOCTITE 243 THREADLOCKER 50ML",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "be5157398ed8",
+          "label": "LOCTITE 248 STICK 19G",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "b9e522834aab",
+          "label": "LOCTITE 248 TL 9G STICK M/L",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "5d8b7e04f0bb",
+          "label": "LOCTITE 263 THREADLOCKER 250 mL",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "2895151e569e",
+          "label": "LOCTITE 263 THREADLOCKER 50ML",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "2afb94125cec",
+          "label": "LOCTITE 268 TL 19G STICK M/L",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "bb9bb9fb863a",
+          "label": "LOCTITE 268 TL 9G STICK M/L",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "82b99bbea03b",
+          "label": "LOCTITE 277 /SLNT HI STR 50ML",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "ab04360cb50d",
+          "label": "LOCTITE 277 BO250MLEN/SP",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "f9c529a38291",
+          "label": "LOCTITE 290 ADH SEAL 250ML",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "4253c512ae47",
+          "label": "LOCTITE 290 ADH SEAL 50ML",
+          "parentValue": "a8fec394d851"
+        },
+        {
+          "value": "56166b65796e",
+          "label": "LOCTITE PC 7218 CAN5LBEN",
+          "parentValue": "49efd8722fa9"
+        },
+        {
+          "value": "2cbd85fb6bcf",
+          "label": "LOCTITE PC 7218 PA25LBEN",
+          "parentValue": "49efd8722fa9"
+        },
+        {
+          "value": "0e634b404929",
+          "label": "LOCTITE PC 7222 KT3LB",
+          "parentValue": "49efd8722fa9"
+        },
+        {
+          "value": "c7ccc99d6ba3",
+          "label": "LOCTITE PC 7227 GY 2LBEN",
+          "parentValue": "49efd8722fa9"
+        },
+        {
+          "value": "4accc3cd76be",
+          "label": "LOCTITE PC 7317 KT25LBEN",
+          "parentValue": "49efd8722fa9"
+        },
+        {
+          "value": "6c562f880dbe",
+          "label": "LOCTITE PC 7317 KT3LBEN",
+          "parentValue": "49efd8722fa9"
+        },
+        {
+          "value": "2f2dc71564f0",
+          "label": "LOCTITE PC 7332 KT 10KG EN",
+          "parentValue": "49efd8722fa9"
+        },
+        {
+          "value": "7bdb46d9482b",
+          "label": "LOCTITE PC 9313 H IMP WC PA25LB",
+          "parentValue": "49efd8722fa9"
+        },
+        {
+          "value": "7a20438ffed7",
+          "label": "LOCTITE PC 9593",
+          "parentValue": "49efd8722fa9"
+        }
+      ]
+    }
+  ]
+}

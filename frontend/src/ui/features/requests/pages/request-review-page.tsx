@@ -41,6 +41,7 @@ import { activeReviewWarnings, type WarningTarget } from '../review/review-warni
 import { clonePO, isReviewDirty, poValueAtPath, validateReviewPatch } from '../review/review-draft';
 import { ReviewField } from '../review/review-field';
 import { RequestDuplicateBanner } from '../review/request-duplicate-banner';
+import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
 import '../review/request-review.css';
 
 const RequestDocumentViewer = lazy(() =>
@@ -830,6 +831,7 @@ export default function RequestReviewPage() {
                                 </div>
                             )}
                             <div className="po-review-editor-scroll" ref={editorScrollRef}>
+                                <ContactDetailsSection details={request.contactSubmission} />
                                 {!showForm ? (
                                     <div
                                         className="po-review-extraction-state"
@@ -852,6 +854,11 @@ export default function RequestReviewPage() {
                                             )}
                                         </h3>
                                         {requestQuery.isError && <p>{t('review.processing.refreshFailed')}</p>}
+                                        {extractionFailed &&
+                                            request.document.source === 'CONTACT_FORM' &&
+                                            request.extraction?.lastErrorMessage && (
+                                                <p>{request.extraction.lastErrorMessage}</p>
+                                            )}
                                         {(extractionFailed || requestQuery.isError) && (
                                             <Button
                                                 size="sm"

@@ -9,6 +9,7 @@ import { ReviewSection } from '../../requests/review/review-section';
 import { ReviewField } from '../../requests/review/review-field';
 import { RequestItemsEditor } from '../../requests/review/request-items-editor';
 import { formatAcceptedAt } from '../orders-format';
+import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
 
 type Field = {
     path: string;
@@ -89,6 +90,7 @@ export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fi
                 </div>
             </div>
             <div className="po-review-editor-scroll">
+                <ContactDetailsSection details={order.contactSubmission} />
                 {fileRow}
                 <ReviewSection
                     title={t('review.sections.po')}

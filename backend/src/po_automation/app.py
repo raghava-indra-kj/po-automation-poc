@@ -11,6 +11,8 @@ from .api.health import router as health_router
 from .api.request_id import RequestIdMiddleware
 from .api.router import router as api_router
 from .config import Settings, load_settings
+from .features.contact.service import ContactIntakeService
+from .features.contact.upload_boundary import ContactUploadBoundary
 from .features.demo.service import DemoResetService
 from .features.documents.service import DocumentIngestionService
 from .features.documents.storage import LocalDocumentStorage
@@ -170,6 +172,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.document_ingestion_service = document_ingestion_service
     app.state.order_service = order_service
     app.state.po_pipeline = po_pipeline
+    app.state.contact_intake_service = (
+        ContactIntakeService(
+            document_ingestion_service,
+            privacy_text=resolved.contact_privacy_text,
+            max_submissions=resolved.contact_max_submissions_per_minute,
+        )
+        if document_ingestion_service is not None and po_pipeline is not None
+        else None
+    )
     app.state.gmail_oauth = gmail_oauth
     app.state.gmail_sync_service = gmail_sync_service
     app.state.gmail_gateway = gmail_gateway
@@ -184,6 +195,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Registration is inner → outer. An error boundary inside CORS ensures that
     # 500 responses are sanitized and still receive CORS headers when allowed.
     app.add_middleware(UnhandledErrorMiddleware)
+    app.add_middleware(ContactUploadBoundary, max_bytes=resolved.document_max_upload_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved.cors_origins,

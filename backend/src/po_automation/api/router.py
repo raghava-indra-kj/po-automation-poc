@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from ..features.contact.router import router as contact_router
 from ..features.demo.router import router as demo_router
 from ..features.documents.router import document_router, upload_router
 from ..features.gmail.router import router as gmail_router
@@ -20,3 +21,4 @@ router.include_router(customer_router)
 router.include_router(gmail_router)
 
 router.include_router(demo_router)
+router.include_router(contact_router)

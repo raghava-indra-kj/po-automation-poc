@@ -14,6 +14,7 @@ from ...api.schema import ApiSchema
 from ...infra.database.models.documents import SourceDocument
 from ...infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from ...infra.database.models.processing import ProcessingJob
+from ..contact.service import submission_details
 from ..documents.storage import LocalDocumentStorage
 from ..po_processing.contracts import (
     PO_HEADER_COLUMNS,
@@ -306,8 +307,15 @@ class PurchaseOrderService:
                 )
             )
             order_id = session.scalar(select(PurchaseOrder.id).where(PurchaseOrder.source_request_id == request.id))
+            if extract_job is None and document.source == "CONTACT_FORM":
+                extract_job = session.scalar(
+                    select(ProcessingJob).where(
+                        ProcessingJob.source_document_id == document.id, ProcessingJob.stage == "IDENTIFY"
+                    )
+                )
             return self._dto(
                 RequestDetails,
+                contact_submission=submission_details(session, document.id),
                 id=request.id,
                 reference=request.reference,
                 status=request.status,
@@ -668,6 +676,7 @@ class PurchaseOrderService:
             po = self._po_data(order, self._order_items(session, order_id))
             return self._dto(
                 OrderDetails,
+                contact_submission=submission_details(session, order.source_request.source_document_id),
                 id=order.id,
                 source_request_id=order.source_request_id,
                 source_request_reference=order.source_request.reference,

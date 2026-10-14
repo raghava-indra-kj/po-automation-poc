@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { contactDetailsSchema } from './contact';
 import { poListFilterShape, refinePOListFilters } from './list-filters';
 import {
     currencySchema,
@@ -56,6 +57,7 @@ export const orderListSchema = z.strictObject({
 });
 
 export const orderDetailsSchema = z.strictObject({
+    contactSubmission: contactDetailsSchema.nullable().optional(),
     id: z.number().int(),
     sourceRequestId: z.number().int(),
     sourceRequestReference: requestReferenceSchema,

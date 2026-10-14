@@ -33,7 +33,7 @@ def test_initial_migration_generates_all_mysql_tables() -> None:
         check=True,
     )
     ddl = run.stdout
-    assert ddl.count("CREATE TABLE ") == 11  # 10 domain tables and Alembic's version table
+    assert ddl.count("CREATE TABLE ") == len(Base.metadata.tables) + 1
     for table_name in Base.metadata.tables:
         assert f"CREATE TABLE {table_name} (" in ddl
     assert "ON DELETE RESTRICT" in ddl
@@ -57,8 +57,9 @@ def test_initial_migration_has_reverse_downgrade() -> None:
     config = Config(str(ROOT / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
     revision = script.get_current_head()
-    assert revision == "0004_random_request_references"
-    assert script.get_revision(revision).down_revision == "0003_fixed_inr_currency"
+    assert revision == "0005_contact_intake"
+    assert script.get_revision(revision).down_revision == "0004_random_request_references"
+    assert script.get_revision("0004_random_request_references").down_revision == "0003_fixed_inr_currency"
     assert script.get_revision("0003_fixed_inr_currency").down_revision == "0002_gmail_document_metadata"
     assert script.get_revision("0002_gmail_document_metadata").down_revision == "0001_initial_schema"
     assert script.get_revision("0001_initial_schema").down_revision is None

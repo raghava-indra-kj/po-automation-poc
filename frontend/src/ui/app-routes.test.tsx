@@ -146,9 +146,9 @@ describe('application shell routes', () => {
     it('shows rail tooltips on keyboard focus and dismisses with Escape', async () => {
         const user = userEvent.setup();
         renderRoute('/requests');
-        // Skip link, brand, demo download, reset, then the first rail destination.
-        for (let index = 0; index < 5; index++) await user.tab();
-        expect(screen.getByRole('link', { name: 'Purchase Orders' })).toHaveFocus();
+        const destination = screen.getByRole('link', { name: 'Purchase Orders' });
+        for (let index = 0; index < 10 && document.activeElement !== destination; index++) await user.tab();
+        expect(destination).toHaveFocus();
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Purchase Orders');
         await user.keyboard('{Escape}');
         expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();

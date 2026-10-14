@@ -28,6 +28,15 @@ class Settings(BaseSettings):
     processing_max_attempts: int = Field(default=3, ge=1, le=100)
     document_storage_dir: Path = Path("storage/documents")
     document_max_upload_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=100 * 1024 * 1024)
+    contact_enabled: bool = True
+    contact_supplier_name: str = Field(default="Henkel India Pvt. Ltd.", min_length=1, max_length=255)
+    contact_gateway_protected: bool = False
+    contact_max_submissions_per_minute: int = Field(default=10, ge=1, le=100)
+    contact_privacy_text: str = Field(
+        default="I agree to the use of my contact details and purchase order to process this request.",
+        min_length=1,
+        max_length=1000,
+    )
 
     # AI access is optional while bootstrapping the database; missing credentials
     # leave IDENTIFY/EXTRACT jobs queued, never fabricate classification results.
@@ -63,9 +72,10 @@ class Settings(BaseSettings):
         if all(supplied):
             callback = TypeAdapter(HttpUrl).validate_python(self.gmail_redirect_uri)
             if (
-                callback.scheme != "https"
-                and callback.host not in ("127.0.0.1", "localhost", "[::1]")
-            ) or callback.username or callback.password:
+                (callback.scheme != "https" and callback.host not in ("127.0.0.1", "localhost", "[::1]"))
+                or callback.username
+                or callback.password
+            ):
                 raise ValueError("Gmail OAuth callbacks require HTTPS, or HTTP on localhost for development.")
         return self
 

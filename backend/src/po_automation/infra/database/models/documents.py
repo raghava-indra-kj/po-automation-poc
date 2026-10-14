@@ -21,11 +21,11 @@ class SourceDocument(IdentifierMixin, TimestampsMixin, Base):
         UniqueConstraint("gmail_message_record_id", "gmail_part_key", name="uq_sd_gmail_part"),
         Index("idx_sd_classification", "classification"),
         Index("idx_sd_source_received", "source", "received_at"),
-        CheckConstraint("source IN ('GMAIL', 'UPLOAD')", name="sd_source"),
+        CheckConstraint("source IN ('GMAIL', 'UPLOAD', 'CONTACT_FORM')", name="sd_source"),
         CheckConstraint("classification IS NULL OR classification IN ('PO', 'NOT_PO')", name="sd_classification"),
         CheckConstraint(
             "(source = 'GMAIL' AND gmail_message_record_id IS NOT NULL AND gmail_part_key IS NOT NULL) "
-            "OR (source = 'UPLOAD' AND gmail_message_record_id IS NULL "
+            "OR (source IN ('UPLOAD', 'CONTACT_FORM') AND gmail_message_record_id IS NULL "
             "AND gmail_part_key IS NULL AND gmail_attachment_id IS NULL)",
             name="sd_source_reference",
         ),

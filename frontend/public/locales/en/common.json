@@ -53,7 +53,7 @@
             "placeholderDescription": "Use the navigation to return to a supported workspace."
         }
     },
-    "sources": { "gmail": "Gmail", "upload": "Upload", "mail": "Mail" },
+    "sources": { "gmail": "Gmail", "upload": "Upload", "mail": "Mail", "contact": "Contact Page" },
     "statuses": {
         "processing": "Processing",
         "pendingReview": "To Review",

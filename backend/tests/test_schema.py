@@ -9,6 +9,8 @@ from sqlalchemy.sql.schema import ScalarElementColumnDefault
 from po_automation.infra.database.base import Base
 
 EXPECTED_TABLES = {
+    "contact_submissions",
+    "contact_submission_limits",
     "gmail_connections",
     "gmail_sync_runs",
     "gmail_messages",
@@ -153,6 +155,7 @@ def test_relationship_delete_policies() -> None:
         for fk in table.foreign_keys
     }
     assert actual == {
+        ("contact_submissions", "source_document_id", "source_documents"): "CASCADE",
         ("gmail_sync_runs", "connection_id", "gmail_connections"): "RESTRICT",
         ("gmail_messages", "connection_id", "gmail_connections"): "RESTRICT",
         ("gmail_messages", "first_seen_sync_run_id", "gmail_sync_runs"): "RESTRICT",

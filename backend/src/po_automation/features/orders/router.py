@@ -99,7 +99,7 @@ def list_requests(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, alias="pageSize")] = 20,
     status: Literal["PROCESSING", "PENDING_REVIEW", "ACCEPTED", "REJECTED", "FAILED"] | None = None,
-    source: Literal["GMAIL", "UPLOAD"] | None = None,
+    source: Literal["GMAIL", "UPLOAD", "CONTACT_FORM"] | None = None,
     search: Annotated[str | None, Query(max_length=200)] = None,
     sort_by: Annotated[RequestSortColumn | None, Query(alias="sortBy")] = None,
     sort_direction: Annotated[SortDirection, Query(alias="sortDirection")] = "asc",
@@ -119,9 +119,13 @@ def list_requests(
 @request_router.get("/{request_id}", response_model=RequestDetails)
 def get_request(
     request_id: RequestIdentifier,
+    response: Response,
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> RequestDetails:
-    return service.get_request(request_id)
+    details = service.get_request(request_id)
+    if details.contact_submission is not None:
+        response.headers["Cache-Control"] = "no-store"
+    return details
 
 
 @request_router.patch("/{request_id}", response_model=RequestDetails)
@@ -236,9 +240,13 @@ def export_all_orders_excel(
 @order_router.get("/{order_id}", response_model=OrderDetails)
 def get_order(
     order_id: Annotated[int, APIPath(ge=1)],
+    response: Response,
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> OrderDetails:
-    return service.get_order(order_id)
+    details = service.get_order(order_id)
+    if details.contact_submission is not None:
+        response.headers["Cache-Control"] = "no-store"
+    return details
 
 
 @order_router.get("/{order_id}/export/excel", response_class=Response)

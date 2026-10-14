@@ -155,13 +155,13 @@ describe('Requests page backed by the paginated API', () => {
                 page: 1,
                 pageSize: 20,
                 search: 'Velvet',
-                source: 'GMAIL',
                 sortBy: 'receivedAt',
                 sortDirection: 'desc',
             }),
         );
         expect(screen.getByTestId('requests-location')).toHaveTextContent('search=Velvet');
         expect(screen.getByTestId('requests-location')).not.toHaveTextContent('minAmount');
+        expect(screen.getByTestId('requests-location')).not.toHaveTextContent('source=');
     });
     it('displays actual server rows, status totals, source icons, and currency-aware amounts', async () => {
         renderPage();

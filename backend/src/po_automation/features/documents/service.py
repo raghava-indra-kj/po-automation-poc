@@ -41,6 +41,12 @@ class DocumentIngestionService:
         with self._ingestion_lock:
             return self._ingest_locked(upload)
 
+    @contextmanager
+    def ingestion_guard(self) -> Generator[None]:
+        """Coordinate another intake source with uploads and demo reset."""
+        with self._ingestion_lock:
+            yield
+
     def _ingest_locked(self, upload: UploadFile) -> IngestedDocument:
         saved = self.storage.save(upload)
         try:

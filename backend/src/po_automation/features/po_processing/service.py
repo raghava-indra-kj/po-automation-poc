@@ -60,6 +60,8 @@ class PODocumentPipeline:
                 execute=self.identify,
                 commit_success=self.commit_identification,
                 after_success=self.discard_non_po_content,
+                on_failure=self.on_contact_identification_failure,
+                on_retry=self.on_extraction_retry,
             ),
             "EXTRACT": StageHandler(
                 execute=self.extract,
@@ -121,6 +123,13 @@ class PODocumentPipeline:
             result = Classification.model_validate(response.data)
         except ValidationError as exc:
             raise self._model_schema_error(response) from exc
+        if result.classification == "NOT_PO":
+            with self.factory() as session:
+                document = session.get(SourceDocument, lease.source_document_id)
+                if document is not None and document.source == "CONTACT_FORM":
+                    raise ProcessingFailure(
+                        "contact.not_po", "The uploaded PDF is not a purchase order.", retryable=False
+                    )
         return StageResult(
             payload=IdentificationOutput(result.classification),
             provider=response.provider,
@@ -224,6 +233,14 @@ class PODocumentPipeline:
             for item in po.items
         )
         request.status = "PENDING_REVIEW"
+
+    @staticmethod
+    def on_contact_identification_failure(session: Session, job: ProcessingJob) -> None:
+        if job.source_document_id is None or job.status != "FAILED":
+            return
+        document = session.get(SourceDocument, job.source_document_id)
+        if document is not None and document.source == "CONTACT_FORM":
+            PODocumentPipeline.on_extraction_failure(session, job)
 
     @staticmethod
     def on_extraction_failure(session: Session, job: ProcessingJob) -> None:

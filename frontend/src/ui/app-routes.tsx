@@ -7,9 +7,11 @@ import RequestReviewPage from './features/requests/pages/request-review-page';
 import RequestsPage from './features/requests/pages/requests-page';
 import { AppShell } from './layout/app-shell';
 import { ReviewShell } from './layout/review-shell';
+import OrderRequestPage from './features/contact/order-request-page';
 
 /** Same routes and layouts as Step 4. Data-router registration enables reliable unsaved-edit blocking. */
 export const appRouteObjects: RouteObject[] = [
+    { path: '/order-request', element: <OrderRequestPage /> },
     { path: '/', element: <Navigate to="/purchase-orders" replace /> },
     {
         element: <AppShell />,
