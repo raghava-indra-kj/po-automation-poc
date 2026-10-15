@@ -684,7 +684,7 @@
         }
     },
     "demo": {
-        "download": "Download Demo PDFs",
+        "download": "Download Sample PDFs (20)",
         "reset": {
             "open": "Reset Demo Data",
             "title": "Reset Demo Data",
