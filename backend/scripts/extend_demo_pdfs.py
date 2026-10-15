@@ -1,11 +1,12 @@
-"""Build the 20-order sample download while preserving the original ten PDFs.
+"""Build the 30-order sample download with repeat orders for existing customers.
 
 Run from the repository root with reportlab and pypdf installed:
     uv run --with reportlab --with pypdf python backend/scripts/extend_demo_pdfs.py
 The generated PDFs also remain in output/pdf for visual review.
 """
 
-from datetime import date, timedelta
+import re
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
@@ -212,6 +213,36 @@ ORDERS = [
     ),
 ]
 
+# One repeat order for each of the original ten customers. Customer details,
+# dates and terms are read directly from the original PDFs rather than retyped.
+REPEAT_ORDERS = [
+    ("VA9R4C", [(0, 48), (1, 24), (4, 18)]),
+    ("KP7M2D", [(3, 30), (0, 20), (4, 36)]),
+    ("PE2N8F", [(5, 72), (6, 18), (10, 24)]),
+    ("HP6T3G", [(7, 650), (0, 18), (4, 24)]),
+    ("MF8C5H", [(8, 400), (9, 300), (10, 36)]),
+    ("DM4P9J", [(2, 400), (4, 60), (0, 24)]),
+    ("SH7B2K", [(10, 84), (0, 36), (5, 48)]),
+    ("NT9V6L", [(7, 450), (4, 30), (0, 20)]),
+    ("GE3D8M", [(10, 60), (6, 12), (0, 36)]),
+    ("SI6Q4N", [(0, 32), (1, 18), (3, 16), (4, 24)]),
+]
+
+
+def section_text(source, heading, following):
+    return source.split(heading + "\n", 1)[1].split("\n" + following, 1)[0]
+
+
+def paragraph_lines(value):
+    """Rejoin PDF line wraps while preserving separate bullet paragraphs."""
+    lines = []
+    for line in value.splitlines():
+        if not lines or re.match(r"(?:- |\d+\. )", line):
+            lines.append(line)
+        else:
+            lines[-1] += " " + line
+    return "<br/>".join(escape(line) for line in lines)
+
 
 def money(value):
     whole, fraction = f"{value:.2f}".split(".")
@@ -239,11 +270,14 @@ def register_fonts():
     raise RuntimeError("Install Arial or DejaVu Sans before generating the sample PDFs.")
 
 
-def make_pdf(order):
+def make_pdf(order, source=None):
     code, company, address, gst, issued, items, discount, days, receiving, use = order
     company += " Pvt. Ltd."
     po = f"PO-2026-{code}"
     issued = date.fromisoformat(issued)
+    delivery = (issued + timedelta(days=17)).strftime("%d %b %Y")
+    if source:
+        delivery = section_text(source, "Delivery Date", "Currency")
     stream = BytesIO()
     canvas = Canvas(stream, pagesize=A4, invariant=1)
     canvas.setTitle(f"Purchase Order {po}")
@@ -275,7 +309,7 @@ def make_pdf(order):
     line(68)
     for x, label, value in [
         (left, "PO Date", issued.strftime("%d %b %Y")),
-        (208, "Delivery Date", (issued + timedelta(days=17)).strftime("%d %b %Y")),
+        (208, "Delivery Date", delivery),
         (388, "Currency", "INR"),
     ]:
         text(label, x, 77, small)
@@ -301,8 +335,15 @@ def make_pdf(order):
     used = text(escape(company), left, 261, bold, 248)
     text(buyer_address, left, 266 + used, max_width=248)
     section("SHIP TO", 306, 244)
-    used = text(escape(company) + " - " + escape(receiving), 306, 261, bold, 247)
-    text(buyer_address, 306, 266 + used, max_width=247)
+    ship_name = company + " - " + receiving
+    ship_address = buyer_address
+    if source:
+        ship_lines = section_text(source, "SHIP TO", "ORDER ITEMS").splitlines()
+        address_start = next(i for i, line in enumerate(ship_lines) if re.match(r"(?:Plot|Unit|Plant|Assembly) ", line))
+        ship_name = " ".join(ship_lines[:address_start])
+        ship_address = "<br/>".join(escape(line) for line in ship_lines[address_start:])
+    used = text(escape(ship_name), 306, 261, bold, 247)
+    text(ship_address, 306, 266 + used, max_width=247)
     section("ORDER ITEMS", left, 353)
     rows = [
         [
@@ -349,7 +390,9 @@ def make_pdf(order):
     top = 371 + table_height + 12
     section("PAYMENT TERMS", left, top)
     text(
-        f"Net {days} days from delivery.<br/>Payment method: NEFT/RTGS.<br/>Quote the PO number with the payment advice.",
+        paragraph_lines(section_text(source, "PAYMENT TERMS", "Subtotal"))
+        if source
+        else f"Net {days} days from delivery.<br/>Payment method: NEFT/RTGS.<br/>Quote the PO number with the payment advice.",
         left,
         top + 17,
         max_width=320,
@@ -377,14 +420,18 @@ def make_pdf(order):
     )
     section("DELIVERY INSTRUCTIONS", left, top + 121)
     end_left = text(
-        f"- Deliver to {escape(receiving.lower())}.<br/>- Receive on weekdays between 09:00 and 16:00.<br/>- Notify procurement one day before arrival.",
+        paragraph_lines(section_text(source, "DELIVERY INSTRUCTIONS", "NOTES"))
+        if source
+        else f"- Deliver to {escape(receiving.lower())}.<br/>- Receive on weekdays between 09:00 and 16:00.<br/>- Notify procurement one day before arrival.",
         left,
         top + 139,
         max_width=252,
     )
     section("NOTES", 306, top + 121)
     end_right = text(
-        f"- Intended purchase use: {escape(use)}.<br/>- Supply sealed original packs with legible batch labels.<br/>- Include applicable safety and technical data sheets.",
+        paragraph_lines(source.split("NOTES\n", 1)[1].split("\nPO-2026-", 1)[0])
+        if source
+        else f"- Intended purchase use: {escape(use)}.<br/>- Supply sealed original packs with legible batch labels.<br/>- Include applicable safety and technical data sheets.",
         306,
         top + 139,
         max_width=247,
@@ -402,6 +449,9 @@ def main():
     register_fonts()
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with ZipFile(ARCHIVE) as source:
+        existing = {
+            name: source.read(name) for name in source.namelist() if name.endswith(".pdf") and int(name[:2]) <= 20
+        }
         originals = {
             name: source.read(name)
             for name in source.namelist()
@@ -419,7 +469,26 @@ def main():
         assert all(value in content for value in [po, company, money(total), "Henkel India Pvt. Ltd."])
         (OUTPUT / name).write_bytes(pdf)
         files[name] = pdf
-    assert len(files) == 20 and len(set(files.values())) == 20
+    # Preserve every previously downloadable file, including embedded fonts.
+    files.update(existing)
+    for index, (original_name, (code, items)) in enumerate(zip(sorted(originals), REPEAT_ORDERS, strict=True), 21):
+        source = PdfReader(BytesIO(originals[original_name])).pages[0].extract_text()
+        buyer = section_text(source, "CUSTOMER", "SUPPLIER").splitlines()
+        company = buyer[0]
+        gst = buyer[-1].removeprefix("GSTIN ")
+        address = "|".join(buyer[1:-2])
+        issued = datetime.strptime(section_text(source, "PO Date", "Delivery Date"), "%d %b %Y").date().isoformat()
+        discount = Decimal(re.search(r"Discount Amount\s+([\d,.]+)", source)[1].replace(",", ""))
+        order = (code, company.removesuffix(" Pvt. Ltd."), address, gst, issued, items, discount, 30, "", "")
+        pdf, po, _, total = make_pdf(order, source=source)
+        name = f"{index:02}_{code}_{original_name.split('_', 2)[2]}"
+        reader = PdfReader(BytesIO(pdf))
+        content = reader.pages[0].extract_text()
+        assert len(reader.pages) == 1
+        assert all(value in content for value in [po, company, gst, money(total)])
+        (OUTPUT / name).write_bytes(pdf)
+        files[name] = pdf
+    assert len(files) == 30 and len(set(files.values())) == 30
     result = BytesIO()
     with ZipFile(result, "w", ZIP_DEFLATED) as archive:
         for name, data in sorted(files.items()):
@@ -427,10 +496,10 @@ def main():
             info.compress_type = ZIP_DEFLATED
             archive.writestr(info, data)
     with ZipFile(BytesIO(result.getvalue())) as archive:
-        assert archive.testzip() is None and len(archive.namelist()) == 20
-        assert all(archive.read(name) == data for name, data in originals.items())
+        assert archive.testzip() is None and len(archive.namelist()) == 30
+        assert all(archive.read(name) == data for name, data in existing.items())
     ARCHIVE.write_bytes(result.getvalue())
-    print("Verified 20 unique PDFs; original ten preserved byte-for-byte.")
+    print("Verified 30 unique PDFs; existing twenty preserved byte-for-byte; ten repeat customers.")
 
 
 if __name__ == "__main__":
