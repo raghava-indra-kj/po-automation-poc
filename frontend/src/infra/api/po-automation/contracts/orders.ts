@@ -57,7 +57,7 @@ export const orderListSchema = z.strictObject({
 });
 
 export const orderDetailsSchema = z.strictObject({
-    contactSubmission: contactDetailsSchema.nullable().optional(),
+    contactSubmission: contactDetailsSchema.nullable(),
     id: z.number().int(),
     sourceRequestId: z.number().int(),
     sourceRequestReference: requestReferenceSchema,

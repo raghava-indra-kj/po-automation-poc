@@ -1,50 +1,47 @@
-import { ChevronDown, ContactRound } from 'lucide-react';
+import { ContactRound } from 'lucide-react';
 import type { ContactDetails } from '@/infra/api/po-automation/contracts/contact';
-import './contact-details.css';
+import { ReviewSection } from '@/ui/features/requests/review/review-section';
+import { ReviewField } from '@/ui/features/requests/review/review-field';
 
-export function ContactDetailsSection({ details }: { details: ContactDetails | null | undefined }) {
+export function ContactDetailsSection({
+    details,
+    collapsed,
+    onToggle,
+}: {
+    details: ContactDetails | null | undefined;
+    collapsed: boolean;
+    onToggle: () => void;
+}) {
     if (!details) return null;
-    const fields = [
-        ['Contact Name', `${details.firstName} ${details.lastName}`],
-        ['Company Name', details.companyName],
-        ['Business Email', details.businessEmail],
-        ['Phone', details.phone],
-        [
-            'Company Address',
-            [
-                details.streetAddress,
-                details.city,
-                details.postcode,
-                details.country === 'IN' ? 'India' : details.country,
-            ]
-                .filter(Boolean)
-                .join('\n'),
-        ],
-        ['Department', details.department],
-        ['Job Title', details.jobTitle],
-        ['Organisation Size', details.organisationSize],
-        ['Industry', details.industry],
-        ['Market Segment', details.marketSegment],
-        ['Product Category', details.productCategory],
-        ['Product', details.product],
-        ['Quantity', details.quantity],
-        ['Message', details.message],
-    ].filter(([, value]) => value);
+    const fields: [string, string, string | null][] = [
+        ['firstName', 'First Name', details.firstName],
+        ['lastName', 'Last Name', details.lastName],
+        ['email', 'Email', details.email],
+        ['phone', 'Phone', details.phone],
+        ['companyName', 'Company Name', details.companyName],
+        ['message', 'Message', details.message],
+    ];
     return (
-        <details className="po-contact-details">
-            <summary>
-                <ContactRound size={17} aria-hidden="true" />
-                <span>Contact Details</span>
-                <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            <dl>
-                {fields.map(([label, value]) => (
-                    <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{value}</dd>
-                    </div>
-                ))}
-            </dl>
-        </details>
+        <ReviewSection title="Contact Details" icon={ContactRound} collapsed={collapsed} onToggle={onToggle}>
+            <div className="po-review-fields-container">
+                <div className="po-review-field-grid">
+                    {fields
+                        .filter(([, , value]) => value)
+                        .map(([path, label, value]) => (
+                            <ReviewField
+                                key={path}
+                                path={`contact.${path}`}
+                                label={label}
+                                value={value ?? null}
+                                kind={path === 'message' ? 'multiline' : undefined}
+                                className={path === 'message' ? 'po-review-field-wide' : undefined}
+                                isReadOnly
+                                displayValue
+                                onChange={() => undefined}
+                            />
+                        ))}
+                </div>
+            </div>
+        </ReviewSection>
     );
 }

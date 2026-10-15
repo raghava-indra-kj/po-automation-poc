@@ -5,7 +5,7 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { QueryRefreshNotice } from '@/ui/components/query-refresh-notice';
 import { ErrorState } from '@/ui/components/error-state';
 import { ListPage } from '@/ui/components/list/list-page';
-import { POListFiltersButton } from '@/ui/components/list/po-list-filters';
+import { POListFilterToolbar } from '@/ui/components/list/po-list-filter-toolbar';
 import { hasPOListFilters } from '@/infra/api/po-automation/contracts/list-filters';
 import { OrdersTable } from '../components/orders-table';
 import { OrdersToolbar } from '../components/orders-toolbar';
@@ -66,23 +66,21 @@ export default function PurchaseOrdersPage() {
                     }
                     toolbar={{
                         search: (
-                            <div className="po-list-toolbar-search-actions">
-                                <div className="po-list-toolbar-search-filters">
-                                    <OrdersToolbar search={searchInput} onSearchChange={setSearchInput} />
-                                    <POListFiltersButton
-                                        scope="purchase-orders"
-                                        filters={filters}
-                                        onApply={(changes) =>
-                                            setSearchParams((params) => withOrderListFilters(params, changes))
-                                        }
-                                    />
-                                </div>
-                                <div className="po-list-toolbar-actions">
-                                    <OrderErpSyncButton list />
-                                    <OrderExportButton all isDisabled={!exportTotal} />
-                                    <NewPurchaseOrderButton onPress={() => navigate('/requests?upload=new')} />
-                                </div>
-                            </div>
+                            <POListFilterToolbar
+                                scope="purchase-orders"
+                                filters={filters}
+                                onApply={(changes) =>
+                                    setSearchParams((params) => withOrderListFilters(params, changes))
+                                }
+                                search={<OrdersToolbar search={searchInput} onSearchChange={setSearchInput} />}
+                                actions={
+                                    <>
+                                        <OrderErpSyncButton list />
+                                        <OrderExportButton all isDisabled={!exportTotal} />
+                                        <NewPurchaseOrderButton onPress={() => navigate('/requests?upload=new')} />
+                                    </>
+                                }
+                            />
                         ),
                     }}
                     data={results.data}

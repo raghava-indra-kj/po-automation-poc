@@ -165,6 +165,7 @@ describe('PO Automation server contracts', () => {
 
     it('requires complete Request details and the backend extraction warning shape', () => {
         const details = requestDetailsSchema.parse({
+            contactSubmission: null,
             id: 2,
             reference: 'REQ-7K9M2X8P4Q6D',
             status: 'PENDING_REVIEW',

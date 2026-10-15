@@ -58,7 +58,7 @@ def test_initial_migration_has_reverse_downgrade() -> None:
     script = ScriptDirectory.from_config(config)
     revision = script.get_current_head()
     assert revision == "0005_contact_intake"
-    assert script.get_revision(revision).down_revision == "0004_random_request_references"
+    assert script.get_revision("0005_contact_intake").down_revision == "0004_random_request_references"
     assert script.get_revision("0004_random_request_references").down_revision == "0003_fixed_inr_currency"
     assert script.get_revision("0003_fixed_inr_currency").down_revision == "0002_gmail_document_metadata"
     assert script.get_revision("0002_gmail_document_metadata").down_revision == "0001_initial_schema"
@@ -138,7 +138,9 @@ def test_live_mysql_upgrade_downgrade_and_constraints(monkeypatch: pytest.Monkey
         reference_column = next(c for c in inspect(engine).get_columns("po_requests") if c["name"] == "reference")
         assert not reference_column["nullable"]
         with pytest.raises(DBAPIError) as error, engine.begin() as connection:
-            connection.execute(text("UPDATE po_requests SET reference=:reference WHERE id=2"), {"reference": references[0]})
+            connection.execute(
+                text("UPDATE po_requests SET reference=:reference WHERE id=2"), {"reference": references[0]}
+            )
         assert error.value.orig is not None
         assert error.value.orig.args[0] == 1062
         for name in before:
@@ -174,7 +176,9 @@ def test_live_mysql_upgrade_downgrade_and_constraints(monkeypatch: pytest.Monkey
                 assert error.value.orig.args[0] in (1048, 3819)
         with engine.begin() as connection:
             connection.execute(documents.insert().values(id=5, source="UPLOAD", received_at=stamp))
-            connection.execute(text("INSERT INTO po_requests (id, source_document_id, reference) VALUES (5, 5, 'REQ-7K9M2X8P4Q6D')"))
+            connection.execute(
+                text("INSERT INTO po_requests (id, source_document_id, reference) VALUES (5, 5, 'REQ-7K9M2X8P4Q6D')")
+            )
             connection.execute(
                 orders.insert().values(
                     id=5,

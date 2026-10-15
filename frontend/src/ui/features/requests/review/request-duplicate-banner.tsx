@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Spinner } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { checkRequestDuplicate } from '@/infra/api/po-automation/requests';
@@ -69,6 +69,7 @@ export function RequestDuplicateBanner({ requestId, customerName, poNumber }: Pr
             <span>{t('review.decision.duplicate.title')}</span>
             <Link to={`/purchase-orders/${order.id}`} target="_blank" rel="noopener noreferrer">
                 {t('review.decision.duplicate.view')}
+                <ExternalLink size={14} aria-hidden="true" />
             </Link>
         </div>
     );

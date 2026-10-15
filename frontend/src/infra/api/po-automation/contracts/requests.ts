@@ -84,7 +84,7 @@ const extractionStatusSchema = z.strictObject({
 });
 
 export const requestDetailsSchema = z.strictObject({
-    contactSubmission: contactDetailsSchema.nullable().optional(),
+    contactSubmission: contactDetailsSchema.nullable(),
     id: z.number().int(),
     reference: requestReferenceSchema,
     status: requestStatusSchema,

@@ -36,17 +36,3 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
 }
-
-.po-list-toolbar-search-actions:has(.po-order-export) {
-    flex-wrap: wrap;
-}
-.po-list-toolbar-search-actions:has(.po-order-export) .po-list-toolbar-actions {
-    margin-inline-start: auto;
-    flex-wrap: wrap;
-}
-@media (max-width: 640px) {
-    .po-list-toolbar-search-actions:has(.po-order-export) .po-list-search {
-        min-width: 0;
-        width: 100%;
-    }
-}

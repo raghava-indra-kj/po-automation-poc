@@ -50,6 +50,7 @@ beforeAll(async () => {
 
 function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
     return {
+        contactSubmission: null,
         id: 11,
         reference: 'REQ-7K9M2X8P4Q6D',
         status: 'PENDING_REVIEW',
@@ -161,6 +162,32 @@ beforeEach(() => {
         rejectionReason: 'Incorrect PO',
         reviewedAt: '2026-10-09T12:00:00+00:00',
     });
+});
+
+it('shows contact details as a read-only order section controlled by Collapse All', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getRequest).mockResolvedValue(
+        fixture({
+            contactSubmission: {
+                firstName: 'Priya',
+                lastName: 'Nair',
+                email: 'priya@example.com',
+                phone: '+91 9876543210',
+                companyName: 'Contact Company',
+                message: 'Please call before delivery.',
+                submittedAt: '2026-10-15T12:00:00Z',
+            },
+        }),
+    );
+    renderReview();
+    const section = await screen.findByRole('region', { name: 'Contact Details' });
+    expect(within(section).getByText('Contact Company')).toBeInTheDocument();
+    expect(within(section).queryByRole('textbox')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+    expect(screen.getByRole('button', { name: 'Contact Details' })).toHaveAttribute('aria-expanded', 'false');
+    await user.click(screen.getByRole('button', { name: 'Expand All' }));
+    expect(screen.getByRole('button', { name: 'Contact Details' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(section).getByText('Please call before delivery.')).toBeVisible();
 });
 
 describe('processing request details', () => {
@@ -715,7 +742,8 @@ describe('request review workspace', () => {
     it('renders an accepted Request read-only with no Save button', async () => {
         vi.mocked(getRequest).mockResolvedValue(fixture({ status: 'ACCEPTED', purchaseOrderId: 35 }));
         renderReview();
-        expect(await screen.findByText('Read-only')).toBeInTheDocument();
+        expect(await screen.findByRole('link', { name: 'View Purchase Order' })).toBeInTheDocument();
+        expect(screen.queryByText('Read-only')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();

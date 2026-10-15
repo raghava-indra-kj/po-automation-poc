@@ -1,19 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-    Button,
-    Calendar,
-    DateField,
-    DatePicker,
-    Input,
-    Label,
-    Modal,
-    Popover,
-    Spinner,
-    TextField,
-    Select,
-    ListBox,
-} from '@heroui/react';
-import { parseDate } from '@internationalized/date';
+import { Button, Input, Label, Modal, Popover, Spinner, TextField, Select, ListBox } from '@heroui/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Check, ChevronDown, ListFilter, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -32,60 +18,11 @@ import {
     type RequestStatus,
 } from '@/infra/api/po-automation/contracts/common';
 import { RequestStatusFilter } from '@/ui/features/requests/components/request-status-filter';
+import { POFilterDateRange } from './po-filter-date-range';
 import './po-list-filters.css';
 
 type DrawerFilters = POListFilters & { status?: RequestStatus; source?: DocumentSource };
-const filterMinDate = parseDate('0001-01-01');
-const filterMaxDate = parseDate('9999-12-31');
-
-function FilterDatePicker({
-    label,
-    value,
-    onChange,
-}: {
-    label: string;
-    value?: string;
-    onChange: (value: string | undefined) => void;
-}) {
-    return (
-        <DatePicker
-            className="po-filter-field po-filter-date-picker"
-            value={value ? parseDate(value) : null}
-            onChange={(date) => onChange(date?.toString())}
-            minValue={filterMinDate}
-            maxValue={filterMaxDate}
-            granularity="day"
-            shouldForceLeadingZeros
-        >
-            <Label>{label}</Label>
-            <DateField.Group variant="primary" className="po-filter-control po-filter-date-control">
-                <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
-                <DateField.Suffix>
-                    <DatePicker.Trigger>
-                        <DatePicker.TriggerIndicator />
-                    </DatePicker.Trigger>
-                </DateField.Suffix>
-            </DateField.Group>
-            <DatePicker.Popover placement="bottom end">
-                <Calendar aria-label={label} minValue={filterMinDate} maxValue={filterMaxDate}>
-                    <Calendar.Header>
-                        <Calendar.Heading />
-                        <Calendar.NavButton slot="previous" />
-                        <Calendar.NavButton slot="next" />
-                    </Calendar.Header>
-                    <Calendar.Grid>
-                        <Calendar.GridHeader>
-                            {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
-                        </Calendar.GridHeader>
-                        <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
-                    </Calendar.Grid>
-                </Calendar>
-            </DatePicker.Popover>
-        </DatePicker>
-    );
-}
-
-function CustomerLookup({
+export function CustomerLookup({
     scope,
     value,
     onChange,
@@ -118,15 +55,13 @@ function CustomerLookup({
     }
     return (
         <Popover isOpen={open} onOpenChange={setOpen}>
-            <Popover.Trigger>
-                <Button
-                    variant="secondary"
-                    className="po-filter-control po-filter-customer-trigger"
-                    aria-label={t('listFilters.customer')}
-                >
-                    <span title={value}>{value || t('listFilters.allCustomers')}</span>
-                    <ChevronDown size={16} aria-hidden="true" />
-                </Button>
+            <Popover.Trigger<'button'>
+                className="button button--secondary po-filter-control po-filter-customer-trigger"
+                aria-label={t('listFilters.customer')}
+                render={(props) => <button {...props} type="button" />}
+            >
+                <span title={value}>{value || t('listFilters.allCustomers')}</span>
+                <ChevronDown size={16} aria-hidden="true" />
             </Popover.Trigger>
             <Popover.Content placement="bottom start" className="po-filter-customer-popover">
                 <Popover.Dialog aria-label={t('listFilters.chooseCustomer')}>
@@ -210,11 +145,16 @@ function FilterFields({
     const { t } = useTranslation(commonNamespace);
     const [draft, setDraft] = useState<DrawerFilters>({ ...applied });
     const [error, setError] = useState<'invalidInput' | 'dateRange' | 'amountRange'>();
+    const [dateValid, setDateValid] = useState(true);
     function change(key: keyof DrawerFilters, value: string | undefined) {
         setDraft((previous) => ({ ...previous, [key]: value }));
         setError(undefined);
     }
     function apply() {
+        if (!dateValid) {
+            setError('dateRange');
+            return;
+        }
         const data = Object.fromEntries(
             poFilterKeys.filter((key) => draft[key]?.trim()).map((key) => [key, draft[key]?.trim()]),
         );
@@ -256,21 +196,14 @@ function FilterFields({
                         onChange={(value) => change('customer', value)}
                     />
                 </div>
-                <fieldset className="po-filter-fieldset">
-                    <legend>{t('listFilters.poDate')}</legend>
-                    <div className="po-filter-pair">
-                        <FilterDatePicker
-                            label={t('listFilters.fromDate')}
-                            value={draft.dateFrom}
-                            onChange={(value) => change('dateFrom', value)}
-                        />
-                        <FilterDatePicker
-                            label={t('listFilters.toDate')}
-                            value={draft.dateTo}
-                            onChange={(value) => change('dateTo', value)}
-                        />
-                    </div>
-                </fieldset>
+                <POFilterDateRange
+                    dates={draft}
+                    onValidityChange={setDateValid}
+                    onChange={(dates) => {
+                        setDraft((previous) => ({ ...previous, ...dates }));
+                        setError(undefined);
+                    }}
+                />
                 <fieldset className="po-filter-fieldset">
                     <legend>{t('listFilters.amount')}</legend>
                     <div className="po-filter-pair">

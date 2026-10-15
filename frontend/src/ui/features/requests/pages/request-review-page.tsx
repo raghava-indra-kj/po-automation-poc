@@ -104,6 +104,7 @@ const termsFields: FieldDescription[] = [
 ];
 
 const reviewSectionPaths = {
+    contact: [],
     po: ['poNumber', 'poDate'],
     parties: ['buyer', 'supplier'],
     addresses: ['billTo', 'shipTo'],
@@ -717,9 +718,6 @@ export default function RequestReviewPage() {
                                     </div>
                                 </div>
                                 <div className="po-review-editor-heading-actions">
-                                    {showForm && !editable && (
-                                        <span className="po-review-readonly-badge">{t('review.editor.readOnly')}</span>
-                                    )}
                                     {showForm && summaryEntries.length > 0 && (
                                         <Button
                                             size="sm"
@@ -831,7 +829,19 @@ export default function RequestReviewPage() {
                                 </div>
                             )}
                             <div className="po-review-editor-scroll" ref={editorScrollRef}>
-                                <ContactDetailsSection details={request.contactSubmission} />
+                                {showForm && draftRequestId === request.id && (
+                                    <RequestDuplicateBanner
+                                        key={request.id}
+                                        requestId={request.reference}
+                                        customerName={draft.buyer.name}
+                                        poNumber={draft.poNumber}
+                                    />
+                                )}
+                                <ContactDetailsSection
+                                    details={request.contactSubmission}
+                                    collapsed={sectionDisclosure.collapsed.has('contact')}
+                                    onToggle={() => toggleSection('contact')}
+                                />
                                 {!showForm ? (
                                     <div
                                         className="po-review-extraction-state"
@@ -872,14 +882,6 @@ export default function RequestReviewPage() {
                                     </div>
                                 ) : (
                                     <>
-                                        {draftRequestId === request.id && (
-                                            <RequestDuplicateBanner
-                                                key={request.id}
-                                                requestId={request.reference}
-                                                customerName={draft.buyer.name}
-                                                poNumber={draft.poNumber}
-                                            />
-                                        )}
                                         {request.rejectionReason && (
                                             <section
                                                 className="po-review-rejection-note"

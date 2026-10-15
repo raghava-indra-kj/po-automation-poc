@@ -1,8 +1,8 @@
-"""One immutable, versioned contact snapshot for each uploaded contact-page document."""
+"""Contact details for each contact-page document and submission rate limits."""
 
 from datetime import datetime
 
-from sqlalchemy import JSON, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..base import ID_TYPE, UNSIGNED_INT, UTC_DATETIME, Base, IdentifierMixin
@@ -18,11 +18,13 @@ class ContactSubmission(IdentifierMixin, Base):
     source_document_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey("source_documents.id", ondelete="CASCADE"))
     idempotency_key: Mapped[str] = mapped_column(String(36, collation="ascii_bin"), nullable=False)
     payload_sha256: Mapped[str] = mapped_column(String(64, collation="ascii_bin"), nullable=False)
-    form_version: Mapped[str] = mapped_column(String(32), nullable=False)
-    privacy_version: Mapped[str] = mapped_column(String(32), nullable=False)
-    acknowledged_at: Mapped[datetime] = mapped_column(UTC_DATETIME, nullable=False)
+    first_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    last_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    phone: Mapped[str] = mapped_column(String(32), nullable=False)
+    company_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    message: Mapped[str | None] = mapped_column(Text)
     submitted_at: Mapped[datetime] = mapped_column(UTC_DATETIME, nullable=False)
-    payload: Mapped[dict] = mapped_column(JSON, nullable=False)
 
 
 class ContactSubmissionLimit(IdentifierMixin, Base):

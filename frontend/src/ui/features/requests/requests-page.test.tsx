@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { lookupCustomers } from '@/infra/api/po-automation/customers';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';
@@ -17,6 +18,8 @@ vi.mock('@/infra/api/po-automation/gmail', () => ({
     disconnectGmail: vi.fn(),
     gmailConnectUrl: vi.fn(),
 }));
+
+vi.mock('@/infra/api/po-automation/customers', () => ({ lookupCustomers: vi.fn() }));
 
 const testI18n = i18next.createInstance();
 
@@ -129,6 +132,49 @@ afterEach(() => {
 });
 
 describe('Requests page backed by the paginated API', () => {
+    it('applies a quick customer through the listRequests and keeps other bookmarked filters when clearing it', async () => {
+        const user = userEvent.setup();
+        vi.mocked(lookupCustomers).mockResolvedValue({
+            items: [{ name: 'Selected Customer' }],
+            page: 1,
+            pageSize: 20,
+            total: 1,
+            totalPages: 1,
+        });
+        renderPage(
+            '/requests?search=Velvet&dateFrom=2026-10-01&dateTo=2026-10-31&minAmount=100&sortBy=buyerName&sortDirection=asc',
+        );
+        await user.click(screen.getByRole('button', { name: 'Customer' }));
+        await user.click(await screen.findByRole('button', { name: 'Selected Customer' }));
+        await waitFor(() =>
+            expect(listRequests).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    page: 1,
+                    customer: 'Selected Customer',
+                    search: 'Velvet',
+                    dateFrom: '2026-10-01',
+                    dateTo: '2026-10-31',
+                    minAmount: '100',
+                    sortBy: 'buyerName',
+                    sortDirection: 'asc',
+                }),
+            ),
+        );
+        await user.click(screen.getByRole('button', { name: 'Customer' }));
+        await user.click(screen.getByRole('button', { name: 'All Customers' }));
+        await waitFor(() =>
+            expect(listRequests).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    page: 1,
+                    search: 'Velvet',
+                    dateFrom: '2026-10-01',
+                    dateTo: '2026-10-31',
+                    minAmount: '100',
+                }),
+            ),
+        );
+        expect(screen.getByTestId('requests-location')).not.toHaveTextContent('customer=');
+    });
     it('combines amount filters with bookmarked request status, source, search and sorting', async () => {
         const user = userEvent.setup();
         renderPage('/requests?search=Velvet&source=GMAIL&status=PENDING_REVIEW&sortBy=receivedAt&sortDirection=desc');

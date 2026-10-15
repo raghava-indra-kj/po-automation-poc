@@ -10,8 +10,6 @@ from test_po_ai_pipeline import sample_po
 from test_po_review_api import application as review_application
 
 from po_automation.api.errors import ApiException
-from po_automation.features.contact.catalog import contact_catalog
-from po_automation.features.contact.contracts import PRIVACY_VERSION
 from po_automation.features.contact.service import ContactIntakeService
 from po_automation.infra.database.models.contact import ContactSubmission
 from po_automation.infra.database.models.documents import SourceDocument
@@ -31,13 +29,9 @@ def form(**changes):
     return {
         "firstName": "Priya",
         "lastName": "Nair",
-        "businessEmail": "priya@example.com",
+        "email": "priya@example.com",
         "phone": "+91 98765 43210",
         "companyName": "Vardhan Components",
-        "country": "IN",
-        "privacyAccepted": True,
-        "formVersion": contact_catalog()["version"],
-        "privacyVersion": PRIVACY_VERSION,
         **changes,
     }
 
@@ -56,29 +50,15 @@ def count(factory, model):
         return session.scalar(select(func.count()).select_from(model))
 
 
-def test_catalogue_is_public_static_and_has_complete_dependencies(application):
-    response = application[0].get("/api/v1/contact-form/options")
-    assert response.status_code == 200 and response.json()["available"]
-    groups = {group["key"]: group for group in response.json()["groups"]}
-    assert {key: len(group["options"]) for key, group in groups.items()} == {
-        "department": 14,
-        "jobTitle": 63,
-        "organisationSize": 8,
-        "industry": 17,
-        "marketSegment": 120,
-        "productCategory": 17,
-        "product": 231,
-    }
-    for group in groups.values():
-        if group["parentKey"]:
-            parent_values = {option["value"] for option in groups[group["parentKey"]]["options"]}
-            assert all(option["parentValue"] in parent_values for option in group["options"])
-    assert "apiKey" not in response.text and "gmail" not in response.text
+def test_public_configuration_contains_only_current_upload_settings(application):
+    response = application[0].get("/api/v1/contact-form/config")
+    assert response.status_code == 200
+    assert response.json() == {"available": True, "maxUploadBytes": 20971520}
 
 
 def test_intake_is_immediate_and_metadata_survives_review_and_acceptance(application):
     client, factory, app, ai = application
-    receipt = submit(application, form(message="Call before delivery", streetAddress="Example Street")).json()
+    receipt = submit(application, form(message="Call before delivery")).json()
     reference = receipt["requestReference"]
     request = client.get(f"/api/v1/requests/{reference}").json()
     assert request["status"] == "PROCESSING" and request["document"]["source"] == "CONTACT_FORM"
@@ -114,15 +94,9 @@ def test_repeated_submission_key_returns_same_receipt_and_cleans_unused_file(app
     "changes",
     [
         {"firstName": " "},
-        {"businessEmail": "bad email"},
+        {"email": "bad email"},
         {"phone": "hello"},
         {"companyName": "x" * 256},
-        {"privacyAccepted": False},
-        {"privacyAccepted": 1},
-        {"formVersion": "old"},
-        {"privacyVersion": "old"},
-        {"industry": "invented"},
-        {"jobTitle": "invented"},
         {"unexpected": "field"},
     ],
 )
@@ -133,15 +107,16 @@ def test_invalid_form_never_creates_data_or_files(application, changes):
     assert not list(app.state.document_ingestion_service.storage.root.glob("uploads/*.pdf"))
 
 
-def test_dependent_options_are_validated_and_labels_are_snapshotted(application):
-    groups = {group["key"]: group for group in contact_catalog()["groups"]}
-    job = groups["jobTitle"]["options"][0]
-    assert submit(application, form(jobTitle=job["value"])).status_code == 422
-    valid = form(department=job["parentValue"], jobTitle=job["value"])
-    response = submit(application, valid)
+def test_only_simple_contact_fields_are_stored(application):
+    response = submit(application, form(message="  Please call before delivery.  "))
     assert response.status_code == 202
-    reference = response.json()["requestReference"]
-    assert application[0].get(f"/api/v1/requests/{reference}").json()["contactSubmission"]["jobTitle"] == job["label"]
+    with application[1]() as session:
+        snapshot = session.scalar(select(ContactSubmission))
+        assert snapshot.first_name == "Priya"
+        assert snapshot.last_name == "Nair"
+        assert snapshot.email == "priya@example.com"
+        assert snapshot.company_name == "Vardhan Components"
+        assert snapshot.message == "Please call before delivery."
 
 
 def test_non_po_and_terminal_identification_failure_show_failed_request(application):
@@ -151,7 +126,7 @@ def test_non_po_and_terminal_identification_failure_show_failed_request(applicat
     assert app.state.processing_worker.run_once()
     failed = client.get(f"/api/v1/requests/{reference}").json()
     assert failed["status"] == "FAILED" and failed["extraction"]["lastErrorCode"] == "contact.not_po"
-    assert failed["contactSubmission"]["businessEmail"] == "priya@example.com"
+    assert failed["contactSubmission"]["email"] == "priya@example.com"
     assert client.get(f"/api/v1/requests/{reference}/document").status_code == 200
 
 
@@ -178,7 +153,7 @@ def test_production_intake_requires_protected_staff_gateway(application):
     client, _, app, _ = application
     app.state.settings.environment = "production"
     app.state.settings.processing_enabled = True
-    assert not client.get("/api/v1/contact-form/options").json()["available"]
+    assert not client.get("/api/v1/contact-form/config").json()["available"]
     assert submit(application).status_code == 503
     app.state.settings.contact_gateway_protected = True
     assert submit(application).status_code == 202
@@ -199,9 +174,7 @@ def test_rate_limit_is_persisted_across_service_instances_and_returns_retry_head
     assert submit(application).status_code == 202
     limited = submit(application)
     assert limited.status_code == 429 and limited.headers["retry-after"] == "60"
-    peer = ContactIntakeService(
-        app.state.document_ingestion_service, privacy_text=app.state.settings.contact_privacy_text, max_submissions=1
-    )
+    peer = ContactIntakeService(app.state.document_ingestion_service, max_submissions=1)
     with pytest.raises(ApiException) as error:
         peer.check_rate_limit("testclient")
     assert error.value.status_code == 429
@@ -235,12 +208,17 @@ def test_upload_body_limit_counts_chunked_body_without_content_length(applicatio
     assert not list(app.state.document_ingestion_service.storage.root.glob("uploads/*.pdf"))
 
 
-def test_privacy_acknowledgement_is_versioned_and_stored_with_submission(application):
-    client, factory, app, _ = application
-    submit(application)
-    with factory() as session:
-        snapshot = session.scalar(select(ContactSubmission))
-        assert snapshot.privacy_version == PRIVACY_VERSION
-        assert snapshot.payload["privacyAcknowledgement"] == app.state.settings.contact_privacy_text
-    app.state.settings.contact_privacy_text = "A new approved statement."
-    assert submit(application).json()["code"] == "contact.form_changed"
+def test_contact_storage_has_only_current_columns():
+    assert set(ContactSubmission.__table__.c.keys()) == {
+        "id",
+        "source_document_id",
+        "idempotency_key",
+        "payload_sha256",
+        "submitted_at",
+        "first_name",
+        "last_name",
+        "email",
+        "phone",
+        "company_name",
+        "message",
+    }

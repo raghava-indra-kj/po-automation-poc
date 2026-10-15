@@ -489,8 +489,26 @@
         }
     },
     "listFilters": {
-        "active": "Filters, {{count}} active",
-        "title": "Filters",
+        "active": "Advanced Filters, {{count}} active",
+        "title": "Advanced Filters",
+        "clearDate": "Clear PO date range",
+        "chooseDates": "Choose PO date range",
+        "allDates": "All dates",
+        "datesFrom": "From {{date}}",
+        "datesTo": "Until {{date}}",
+        "poDateHelp": "Filters by the date shown on the purchase order.",
+        "applyDates": "Apply Dates",
+        "datePresets": {
+            "label": "Quick date selections",
+            "today": "Today",
+            "yesterday": "Yesterday",
+            "thisWeek": "This Week",
+            "lastWeek": "Last Week",
+            "thisMonth": "This Month",
+            "lastMonth": "Last Month",
+            "custom": "Custom Range",
+            "clear": "Clear Dates"
+        },
         "customer": "Customer",
         "allCustomers": "All Customers",
         "chooseCustomer": "Choose Customer",
@@ -513,7 +531,7 @@
         "apply": "Apply Filters",
         "errors": {
             "invalidInput": "Enter a valid date and non-negative amounts with up to two decimal places.",
-            "dateRange": "From Date must not be after To Date.",
+            "dateRange": "Choose a complete date range with the start date on or before the end date.",
             "amountRange": "Minimum must not exceed Maximum."
         }
     },

@@ -37,6 +37,7 @@ beforeAll(async () => {
 
 function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
     return {
+        contactSubmission: null,
         id: 35,
         sourceRequestId: 11,
         sourceRequestReference: 'REQ-7K9M2X8P4Q6D',
@@ -92,6 +93,30 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
         ...changes,
     };
 }
+
+it('retains contact details on the accepted order and includes them in Collapse All', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getOrder).mockResolvedValue(
+        fixture({
+            contactSubmission: {
+                firstName: 'Priya',
+                lastName: 'Nair',
+                email: 'priya@example.com',
+                phone: '+91 9876543210',
+                companyName: 'Contact Company',
+                message: 'Call before delivery.',
+                submittedAt: '2026-10-15T12:00:00Z',
+            },
+        }),
+    );
+    renderDetail();
+    const section = await screen.findByRole('region', { name: 'Contact Details' });
+    expect(within(section).getByText('Contact Company')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+    expect(screen.getByRole('button', { name: 'Contact Details' })).toHaveAttribute('aria-expanded', 'false');
+    await user.click(screen.getByRole('button', { name: 'Expand All' }));
+    expect(screen.getByRole('button', { name: 'Contact Details' })).toHaveAttribute('aria-expanded', 'true');
+});
 
 function renderDetail(route = '/purchase-orders/35') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -172,7 +197,10 @@ describe('accepted Purchase Order detail', () => {
         expect(screen.queryByRole('button', { name: 'Download PO' })).not.toBeInTheDocument();
         expect(screen.queryByText('Order Timeline')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'View Request' })).toHaveAttribute('href', '/requests/REQ-7K9M2X8P4Q6D');
+        expect(screen.getByRole('link', { name: 'View Request' })).toHaveAttribute(
+            'href',
+            '/requests/REQ-7K9M2X8P4Q6D',
+        );
         expect(screen.queryByText('Request #11')).not.toBeInTheDocument();
         await user.click(screen.getByRole('link', { name: 'View Request' }));
         expect(screen.getByText('Source Request reached')).toBeInTheDocument();

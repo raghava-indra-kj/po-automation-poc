@@ -1,15 +1,17 @@
 # Contact-page deployment
 
-Run `start.ps1` as usual. Migration `0005_contact_intake` adds immutable contact snapshots, submission limits, and the `CONTACT_FORM` source. Existing orders and uploads are retained.
+Run `start.ps1` as usual. Migration `0005_contact_intake` creates the current contact fields, submission limits, and `CONTACT_FORM` source directly.
 
-The header's **Contact Page** link opens `/order-request` in a new tab. The public form accepts a single PO PDF. The receipt confirms successful storage; staff review and acceptance happen in the application.
+This POC uses one current contact schema. When deploying over an older POC database, recreate that demo database before starting; there is no upgrade path for the earlier contact schemas. The local development database has already been aligned with the current schema.
+
+The header's **Contact Page** link opens `/order-request` in a new tab. The public form contains First Name, Last Name, Email, Phone, Company Name, a single PO PDF, and an optional Message. The receipt confirms successful storage; staff review and acceptance happen in the application.
 
 ## Production access
 
 The staff application currently has no built-in login. Before making the customer form public, restrict the staff page routes and all internal API routes through IIS authentication/authorization or an equivalent access gateway. The public allowlist is:
 
 - `/order-request` and `/order-request/`
-- `/api/v1/contact-form/options` (GET)
+- `/api/v1/contact-form/config` (GET)
 - `/api/v1/contact-submissions` (POST)
 - Static assets required by the form: `/assets/*`, `/locales/*`, and `/favicon.ico`
 
@@ -24,12 +26,10 @@ Only after access isolation is verified, set:
 ```dotenv
 APP_CONTACT_ENABLED=true
 APP_CONTACT_GATEWAY_PROTECTED=true
-APP_CONTACT_SUPPLIER_NAME="Henkel India Pvt. Ltd."
 APP_CONTACT_MAX_SUBMISSIONS_PER_MINUTE=10
-APP_CONTACT_PRIVACY_TEXT="I agree to the use of my contact details and purchase order to process this request."
 ```
 
-Replace the supplier name and acknowledgement with the client's approved wording. The acknowledgement version derives from its text, and the exact statement, version, and timestamp are stored with each submission. Production intake returns 503 until `APP_CONTACT_GATEWAY_PROTECTED` is explicitly enabled. This setting acknowledges gateway configuration; it does not configure IIS or add authentication by itself.
+Production intake returns 503 until `APP_CONTACT_GATEWAY_PROTECTED` is explicitly enabled. This setting acknowledges gateway configuration; it does not configure IIS or add authentication by itself.
 
 AI processing and the background worker must also be enabled and configured. If either is unavailable, the public form presents an unavailable state rather than accepting requests that cannot be processed.
 
@@ -40,9 +40,3 @@ AI processing and the background worker must also be enabled and configured. If 
 Apply connection/request limits at the gateway as well to protect multipart parsing and file-transfer resources. IIS provides [Dynamic IP Restrictions](https://learn.microsoft.com/en-us/iis/manage/configuring-security/using-dynamic-ip-restrictions). Configure trusted proxy forwarding so the backend sees the real client IP; never expose its port directly or trust arbitrary forwarded headers. Retain the client's chosen malware-scanning and document-retention policy for production uploads.
 
 Clients generate an `Idempotency-Key` UUID and retain it while retrying an unchanged submission. Reusing a key with different details or PDF bytes returns 409. A new intentional submission uses a new key; duplicate PO numbers are still handled by the existing acceptance warning.
-
-## Rollback
-
-The pre-feature application is tagged `pre-contact-intake-2026-10-14` at commit `21290fa`. A local database and document snapshot was also saved outside Git before migration.
-
-Reverting application code after contact records exist requires restoring the pre-feature database/document snapshot or retaining a compatible application version. The old build does not recognize `CONTACT_FORM`. The migration refuses to downgrade while contact documents exist, so provenance is not silently discarded. Back up production data before deployment; never restore the local development snapshot onto production.

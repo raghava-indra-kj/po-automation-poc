@@ -20,7 +20,7 @@ type Field = {
 };
 const ignoreChange = () => undefined;
 const sectionIds = ['info', 'parties', 'addresses', 'items', 'terms'] as const;
-type SectionId = (typeof sectionIds)[number];
+type SectionId = (typeof sectionIds)[number] | 'contact';
 
 function Fields({ fields, title, totals }: { fields: Field[]; title?: string; totals?: boolean }) {
     const { t } = useTranslation(commonNamespace);
@@ -59,7 +59,8 @@ export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fi
     const [collapsed, setCollapsed] = useState<Set<SectionId>>(() => new Set());
     const { po } = order;
     const created = formatAcceptedAt(order.createdAt);
-    const allCollapsed = collapsed.size === sectionIds.length;
+    const activeSectionIds: SectionId[] = order.contactSubmission ? ['contact', ...sectionIds] : [...sectionIds];
+    const allCollapsed = activeSectionIds.every((id) => collapsed.has(id));
     function toggle(id: SectionId) {
         setCollapsed((previous) => {
             const next = new Set(previous);
@@ -83,15 +84,19 @@ export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fi
                     <Button
                         size="sm"
                         variant="ghost"
-                        onPress={() => setCollapsed(allCollapsed ? new Set() : new Set(sectionIds))}
+                        onPress={() => setCollapsed(allCollapsed ? new Set() : new Set(activeSectionIds))}
                     >
                         {t(allCollapsed ? 'review.sections.expandAll' : 'review.sections.collapseAll')}
                     </Button>
                 </div>
             </div>
             <div className="po-review-editor-scroll">
-                <ContactDetailsSection details={order.contactSubmission} />
                 {fileRow}
+                <ContactDetailsSection
+                    details={order.contactSubmission}
+                    collapsed={collapsed.has('contact')}
+                    onToggle={() => toggle('contact')}
+                />
                 <ReviewSection
                     title={t('review.sections.po')}
                     icon={FileText}

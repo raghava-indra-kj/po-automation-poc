@@ -1,19 +1,13 @@
 import { requestPOApi } from './client';
-import { contactOptionsSchema, contactReceiptSchema, type ContactFormValues } from './contracts/contact';
+import { contactConfigSchema, contactReceiptSchema, type ContactFormValues } from './contracts/contact';
 
-export function getContactOptions() {
-    return requestPOApi({ method: 'GET', url: '/contact-form/options' }, contactOptionsSchema);
+export function getContactConfig() {
+    return requestPOApi({ method: 'GET', url: '/contact-form/config' }, contactConfigSchema);
 }
-export function submitContactOrder(
-    file: File,
-    values: ContactFormValues,
-    version: string,
-    privacyVersion: string,
-    key: string,
-) {
+export function submitContactOrder(file: File, values: ContactFormValues, key: string) {
     const data = new FormData();
     data.append('file', file);
-    data.append('metadata', JSON.stringify({ ...values, country: 'IN', formVersion: version, privacyVersion }));
+    data.append('metadata', JSON.stringify(values));
     return requestPOApi(
         { method: 'POST', url: '/contact-submissions', data, headers: { 'Idempotency-Key': key }, timeout: 120_000 },
         contactReceiptSchema,

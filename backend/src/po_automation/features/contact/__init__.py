@@ -1,1 +1,1 @@
-"""Public order-request intake and immutable contact submission metadata."""
+"""Public order-request intake and contact details."""

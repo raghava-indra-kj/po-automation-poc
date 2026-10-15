@@ -1,4 +1,4 @@
-"""Public catalogue and submission receipt, with no public contact lookup endpoint."""
+"""Public form configuration and submission receipt, with no public contact lookup endpoint."""
 
 from typing import Annotated
 from uuid import UUID
@@ -8,8 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from ...api.errors import ApiException
-from .catalog import contact_catalog
-from .contracts import ContactForm, ContactReceipt, FormVersionChanged, privacy_version
+from .contracts import ContactForm, ContactReceipt
 from .service import ContactIntakeService
 
 router = APIRouter(tags=["contact-intake"])
@@ -38,16 +37,11 @@ def get_intake(request: Request) -> ContactIntakeService:
     return service
 
 
-@router.get("/contact-form/options")
-def options(request: Request):
+@router.get("/contact-form/config")
+def config(request: Request):
     settings = request.app.state.settings
     return JSONResponse(
         {
-            **contact_catalog(),
-            "privacyVersion": privacy_version(settings.contact_privacy_text),
-            "privacyText": settings.contact_privacy_text,
-            "country": "IN",
-            "supplierName": settings.contact_supplier_name,
             "maxUploadBytes": settings.document_max_upload_bytes,
             "available": availability(request),
         },
@@ -72,19 +66,13 @@ def submit(
             403, "Invalid origin", "Submit the request from the order request page.", "contact.invalid_origin"
         )
     try:
-        form = ContactForm.model_validate_json(
-            metadata, context={"privacy_version": privacy_version(request.app.state.settings.contact_privacy_text)}
-        )
+        form = ContactForm.model_validate_json(metadata)
     except ValidationError as error:
-        if any(isinstance(item.get("ctx", {}).get("error"), FormVersionChanged) for item in error.errors()):
-            raise ApiException(
-                422, "Form updated", "Refresh the form and acknowledge the updated details.", "contact.form_changed"
-            ) from error
         fields = [str(item["loc"][0]) for item in error.errors() if item["loc"]]
         raise ApiException(
             422,
             "Invalid details",
-            "Check the contact details and selections, then try again.",
+            "Check the contact details, then try again.",
             "contact.invalid_details",
             data={"fields": fields},
         ) from error

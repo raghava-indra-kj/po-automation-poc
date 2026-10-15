@@ -175,7 +175,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.contact_intake_service = (
         ContactIntakeService(
             document_ingestion_service,
-            privacy_text=resolved.contact_privacy_text,
             max_submissions=resolved.contact_max_submissions_per_minute,
         )
         if document_ingestion_service is not None and po_pipeline is not None

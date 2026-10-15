@@ -23,6 +23,10 @@
 }
 
 .po-review-duplicate-banner > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
     color: #005bd9;
     text-decoration: underline;
     text-underline-offset: 3px;

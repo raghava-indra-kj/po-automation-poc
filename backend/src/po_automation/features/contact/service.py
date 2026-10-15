@@ -16,7 +16,6 @@ from ...infra.database.models.documents import SourceDocument
 from ...infra.database.models.orders import PORequest
 from ..documents.service import DocumentIngestionService
 from ..processing.service import utc_database_now
-from .catalog import choice_label, contact_catalog
 from .contracts import ContactDetails, ContactForm, ContactReceipt
 
 
@@ -24,20 +23,23 @@ def submission_details(session, document_id: int) -> ContactDetails | None:
     submission = session.scalar(select(ContactSubmission).where(ContactSubmission.source_document_id == document_id))
     if submission is None:
         return None
-    values = submission.payload["fields"].copy()
-    values.update(submission.payload["labels"])
-    values["product"] = values.get("customProduct") or values.get("product")
-    permitted = {field.alias for field in ContactDetails.model_fields.values()}
-    values = {key: value for key, value in values.items() if key in permitted}
-    values["submittedAt"] = submission.submitted_at.replace(tzinfo=UTC)
-    return ContactDetails.model_validate(values)
+    return ContactDetails.model_validate(
+        {
+            "firstName": submission.first_name,
+            "lastName": submission.last_name,
+            "email": submission.email,
+            "phone": submission.phone,
+            "companyName": submission.company_name,
+            "message": submission.message,
+            "submittedAt": submission.submitted_at.replace(tzinfo=UTC),
+        }
+    )
 
 
 class ContactIntakeService:
-    def __init__(self, ingestion: DocumentIngestionService, *, privacy_text: str, max_submissions: int):
+    def __init__(self, ingestion: DocumentIngestionService, *, max_submissions: int):
         self.ingestion = ingestion
         self.factory = ingestion.session_factory
-        self.privacy_text = privacy_text
         self.max_submissions = max_submissions
         self._rate_lock = Lock()
 
@@ -145,19 +147,12 @@ class ContactIntakeService:
                             )
                             if not collision or attempt == 9:
                                 raise
-                    labels = {
-                        group["key"]: choice_label(group["key"], fields.get(group["key"]))
-                        for group in contact_catalog()["groups"]
-                    }
                     submission = ContactSubmission(
                         source_document_id=document.id,
                         idempotency_key=key,
                         payload_sha256=fingerprint,
-                        form_version=form.form_version,
-                        privacy_version=form.privacy_version,
-                        acknowledged_at=now,
                         submitted_at=now,
-                        payload={"fields": fields, "labels": labels, "privacyAcknowledgement": self.privacy_text},
+                        **{name: getattr(form, name) for name in ContactForm.model_fields},
                     )
                     session.add(submission)
                     self.ingestion.processing.enqueue_in_session(session, "IDENTIFY", source_document_id=document.id)

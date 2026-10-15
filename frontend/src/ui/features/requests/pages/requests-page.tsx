@@ -6,10 +6,9 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { QueryRefreshNotice } from '@/ui/components/query-refresh-notice';
 import { ErrorState } from '@/ui/components/error-state';
 import { ListPage } from '@/ui/components/list/list-page';
-import { POListFiltersButton } from '@/ui/components/list/po-list-filters';
+import { POListFilterToolbar } from '@/ui/components/list/po-list-filter-toolbar';
 import { hasPOListFilters } from '@/infra/api/po-automation/contracts/list-filters';
 import { ListSearch } from '@/ui/components/list/list-search';
-import { RequestStatusFilter } from '../components/request-status-filter';
 import { RequestsTable } from '../components/requests-table';
 import { UploadPODialog } from '../components/upload-po-dialog';
 import { GmailConnectionButton } from '@/ui/features/gmail/gmail-connection-button';
@@ -79,38 +78,27 @@ export default function RequestsPage() {
                     }
                     toolbar={{
                         search: (
-                            <div className="po-list-toolbar-search-actions">
-                                <div className="po-list-toolbar-search-filters">
+                            <POListFilterToolbar
+                                scope="requests"
+                                filters={filters}
+                                onApply={(changes) =>
+                                    setSearchParams((params) => withRequestListFilters(params, changes))
+                                }
+                                search={
                                     <ListSearch
                                         label={t('requests.filters.search')}
                                         placeholder={t('requests.filters.searchPlaceholder')}
                                         value={searchInput}
                                         onChange={setSearchInput}
                                     />
-                                    <div className="po-list-inline-status">
-                                        <RequestStatusFilter
-                                            status={filters.status}
-                                            onChange={(status) =>
-                                                setSearchParams(
-                                                    (params) => withRequestListFilters(params, { status }),
-                                                    { replace: true },
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <POListFiltersButton
-                                        scope="requests"
-                                        filters={filters}
-                                        onApply={(changes) =>
-                                            setSearchParams((params) => withRequestListFilters(params, changes))
-                                        }
-                                    />
-                                </div>
-                                <div className="po-list-toolbar-actions">
-                                    <GmailConnectionButton />
-                                    <UploadPODialog initiallyOpen={openUploadOnArrival} />
-                                </div>
-                            </div>
+                                }
+                                actions={
+                                    <>
+                                        <GmailConnectionButton />
+                                        <UploadPODialog initiallyOpen={openUploadOnArrival} />
+                                    </>
+                                }
+                            />
                         ),
                     }}
                     data={results.data}

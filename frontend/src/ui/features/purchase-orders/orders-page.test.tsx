@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { lookupCustomers } from '@/infra/api/po-automation/customers';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';
@@ -17,6 +18,8 @@ vi.mock('@/infra/api/po-automation/orders', async (importOriginal) => ({
     exportAllOrdersExcel: vi.fn(),
 }));
 
+vi.mock('@/infra/api/po-automation/customers', () => ({ lookupCustomers: vi.fn() }));
+
 const testI18n = i18next.createInstance();
 
 beforeAll(async () => {
@@ -31,6 +34,7 @@ beforeAll(async () => {
 
 function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
     return {
+        contactSubmission: null,
         id: 35,
         sourceRequestId: 11,
         sourceRequestReference: 'REQ-7K9M2X8P4Q6D',
@@ -177,6 +181,49 @@ afterEach(() => {
 });
 
 describe('Purchase Orders page backed by the accepted-orders API', () => {
+    it('applies a quick customer through the listOrders and keeps other bookmarked filters when clearing it', async () => {
+        const user = userEvent.setup();
+        vi.mocked(lookupCustomers).mockResolvedValue({
+            items: [{ name: 'Selected Customer' }],
+            page: 1,
+            pageSize: 20,
+            total: 1,
+            totalPages: 1,
+        });
+        renderPage(
+            '/purchase-orders?search=Velvet&dateFrom=2026-10-01&dateTo=2026-10-31&minAmount=100&sortBy=buyerName&sortDirection=asc',
+        );
+        await user.click(screen.getByRole('button', { name: 'Customer' }));
+        await user.click(await screen.findByRole('button', { name: 'Selected Customer' }));
+        await waitFor(() =>
+            expect(listOrders).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    page: 1,
+                    customer: 'Selected Customer',
+                    search: 'Velvet',
+                    dateFrom: '2026-10-01',
+                    dateTo: '2026-10-31',
+                    minAmount: '100',
+                    sortBy: 'buyerName',
+                    sortDirection: 'asc',
+                }),
+            ),
+        );
+        await user.click(screen.getByRole('button', { name: 'Customer' }));
+        await user.click(screen.getByRole('button', { name: 'All Customers' }));
+        await waitFor(() =>
+            expect(listOrders).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    page: 1,
+                    search: 'Velvet',
+                    dateFrom: '2026-10-01',
+                    dateTo: '2026-10-31',
+                    minAmount: '100',
+                }),
+            ),
+        );
+        expect(screen.getByTestId('orders-location')).not.toHaveTextContent('customer=');
+    });
     it('applies drawer filters through the API while preserving search and sorting and resetting the page', async () => {
         const user = userEvent.setup();
         records = Array.from({ length: 22 }, (_, index) =>
@@ -184,7 +231,7 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         );
         renderPage('/purchase-orders?page=2&pageSize=10&search=Beauty&sortBy=buyerName&sortDirection=desc');
         await screen.findByText('11–20 of 22 purchase orders');
-        await user.click(screen.getByRole('button', { name: 'Filters' }));
+        await user.click(screen.getByRole('button', { name: 'Advanced Filters' }));
         await user.type(screen.getByLabelText('Minimum'), '10000');
         await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
         await waitFor(() =>
@@ -290,7 +337,7 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         renderPage('/purchase-orders?page=2&pageSize=10&search=Beauty');
         await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
         expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Advanced Filters' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Export All to Excel' })).toBeEnabled();

@@ -1,4 +1,4 @@
-"""Contact-page provenance and immutable submission snapshots."""
+"""Contact-page intake with the current, minimal contact fields."""
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import mysql
@@ -48,11 +48,13 @@ def upgrade():
         ),
         sa.Column("idempotency_key", sa.String(36, collation="ascii_bin"), nullable=False),
         sa.Column("payload_sha256", sa.String(64, collation="ascii_bin"), nullable=False),
-        sa.Column("form_version", sa.String(32), nullable=False),
-        sa.Column("privacy_version", sa.String(32), nullable=False),
-        sa.Column("acknowledged_at", sa.DateTime().with_variant(mysql.DATETIME(fsp=6), "mysql"), nullable=False),
+        sa.Column("first_name", sa.String(100), nullable=False),
+        sa.Column("last_name", sa.String(100), nullable=False),
+        sa.Column("email", sa.String(320), nullable=False),
+        sa.Column("phone", sa.String(32), nullable=False),
+        sa.Column("company_name", sa.String(255), nullable=False),
+        sa.Column("message", sa.Text(), nullable=True),
         sa.Column("submitted_at", sa.DateTime().with_variant(mysql.DATETIME(fsp=6), "mysql"), nullable=False),
-        sa.Column("payload", sa.JSON(), nullable=False),
         sa.ForeignKeyConstraint(
             ["source_document_id"],
             ["source_documents.id"],

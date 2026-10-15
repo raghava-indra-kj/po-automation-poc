@@ -8,7 +8,10 @@ export const i18nConfig: InitOptions = {
     load: 'languageOnly',
     ns: [commonNamespace],
     defaultNS: commonNamespace,
-    backend: { loadPath: `${import.meta.env.BASE_URL}locales/{{lng}}/{{ns}}.json` },
+    backend: {
+        loadPath: `${import.meta.env.BASE_URL}locales/{{lng}}/{{ns}}.json`,
+        requestOptions: { cache: 'no-cache' },
+    },
     detection: { order: ['navigator'], caches: [] },
     interpolation: { escapeValue: false },
 };
