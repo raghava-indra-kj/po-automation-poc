@@ -57,7 +57,8 @@ def test_initial_migration_has_reverse_downgrade() -> None:
     config = Config(str(ROOT / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
     revision = script.get_current_head()
-    assert revision == "0005_contact_intake"
+    assert revision == "0006_product_master"
+    assert script.get_revision("0006_product_master").down_revision == "0005_contact_intake"
     assert script.get_revision("0005_contact_intake").down_revision == "0004_random_request_references"
     assert script.get_revision("0004_random_request_references").down_revision == "0003_fixed_inr_currency"
     assert script.get_revision("0003_fixed_inr_currency").down_revision == "0002_gmail_document_metadata"

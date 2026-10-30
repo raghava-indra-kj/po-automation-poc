@@ -8,6 +8,7 @@ from ..features.documents.router import document_router, upload_router
 from ..features.gmail.router import router as gmail_router
 from ..features.orders.router import customer_router, order_router, request_router
 from ..features.processing.router import router as processing_router
+from ..features.products.router import router as product_router
 
 router = APIRouter(prefix="/api/v1")
 
@@ -18,6 +19,7 @@ router.include_router(document_router)
 router.include_router(request_router)
 router.include_router(order_router)
 router.include_router(customer_router)
+router.include_router(product_router)
 router.include_router(gmail_router)
 
 router.include_router(demo_router)

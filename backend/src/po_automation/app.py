@@ -24,6 +24,7 @@ from .features.orders.service import PurchaseOrderService
 from .features.po_processing.service import PODocumentPipeline
 from .features.processing.service import ProcessingService
 from .features.processing.worker import ProcessingWorker
+from .features.products.service import ProductService
 from .infra.ai.client import OpenAICompatibleJsonClient
 from .infra.database.session import Database
 from .infra.frontend import register_frontend
@@ -171,6 +172,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.processing_worker = processing_worker
     app.state.document_ingestion_service = document_ingestion_service
     app.state.order_service = order_service
+    app.state.product_service = ProductService(database.session_factory) if database is not None else None
     app.state.po_pipeline = po_pipeline
     app.state.contact_intake_service = (
         ContactIntakeService(

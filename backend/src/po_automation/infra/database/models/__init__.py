@@ -5,6 +5,7 @@ from .documents import SourceDocument
 from .gmail import GmailConnection, GmailMessage, GmailSyncRun
 from .orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from .processing import ProcessingAttempt, ProcessingJob
+from .products import Product, ProductDiscountSlab
 
 __all__ = [
     "ContactSubmission",
@@ -16,6 +17,8 @@ __all__ = [
     "PORequestItem",
     "ProcessingAttempt",
     "ProcessingJob",
+    "Product",
+    "ProductDiscountSlab",
     "PurchaseOrder",
     "PurchaseOrderItem",
     "SourceDocument",

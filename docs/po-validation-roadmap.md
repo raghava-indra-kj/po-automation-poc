@@ -1,0 +1,113 @@
+# PO Validation — Roadmap
+
+*Companion to [po-validation-plan.md](po-validation-plan.md). Last updated: 2026-10-30.*
+
+**How to use this roadmap**
+
+- Work one task at a time: plan the task → approve → build → review → tick it off.
+- Each milestone ends in something that can be shown working.
+- Tasks are listed in build order; a task may depend on the ones above it.
+
+---
+
+## Milestone 1 — Product master (backend)
+
+*Goal: products and their discount slabs can be managed through the API.*
+
+- [x] **1.1 Models** — `Product` and `ProductDiscountSlab` SQLAlchemy models in
+  `infra/database/models/products.py`, registered in the models package.
+- [x] **1.2 Migration** — Alembic migration creating `products` and `product_discount_slabs`
+  with all constraints from the plan (§8.1–8.2).
+- [x] **1.3 API contracts** — request/response schemas for product list, detail, create and update,
+  including discount slab rows.
+- [x] **1.4 Service** — create / read / update / delete; SKU uniqueness (trimmed, case-insensitive);
+  slab validation (valid ranges, no overlap, 0–100%); slabs saved together with their product.
+- [x] **1.5 Router** — `/api/v1/products` endpoints (list with search and paging, get, create, update,
+  delete), registered in `api/router.py`.
+- [x] **1.6 Tests** — model, migration, service validation and API tests.
+
+## Milestone 2 — Product master (screens)
+
+*Goal: products and their discount slabs can be managed in the app.*
+
+- [ ] **2.1 API client** — frontend contracts and client functions for the products API.
+- [ ] **2.2 Queries** — query keys and data hooks for list, detail, create, update and delete.
+- [ ] **2.3 Products list page** — table (SKU, name, unit, shipper size, list price), search,
+  delete with confirmation.
+- [ ] **2.4 Product form** — create / edit product fields with a discount slab editor
+  (add / edit / remove rows) and field-level validation messages.
+- [ ] **2.5 Navigation** — Products entry in the navigation rail and routes.
+- [ ] **2.6 Text** — UI strings in `locales/en/common.json`.
+- [ ] **2.7 Tests** — page and form tests.
+
+## Milestone 3 — Line checks
+
+*Goal: every request line shows its product, price and shipper-size status.*
+
+- [ ] **3.1 Model & migration** — `PoLineCheck` model and migration for `po_line_checks` (plan §8.3).
+- [ ] **3.2 Check rules** — pure function that takes a line and its product/slabs and returns the
+  check result (product match → shipper size → discount slab → expected price → exact match).
+- [ ] **3.3 Check service** — run checks for a whole request and replace its `po_line_checks` rows.
+- [ ] **3.4 After extraction** — run checks when extraction moves a request to `PENDING_REVIEW`,
+  in the same transaction.
+- [ ] **3.5 On review edits** — re-run checks after line items are saved on the review screen.
+- [ ] **3.6 Existing requests** — one-off command to check all current `PENDING_REVIEW` requests.
+- [ ] **3.7 Request API** — add check results to each line in the request detail response
+  (additive change only).
+- [ ] **3.8 Review screen flags** — per-line status chips, expected price, suggested quantity,
+  and a summary of blocking issues and warnings.
+- [ ] **3.9 Tests** — rule unit tests (slab boundaries, 36 → 24, below one shipper, exact match,
+  not supplied, missing code) plus service, API and screen tests.
+
+## Milestone 4 — Resolution workflow
+
+*Goal: every flag can be resolved through recorded actions, and the history appears on the PO.*
+
+- [ ] **4.1 Model & migration** — `PoLineResolution` model and migration for `po_line_resolutions`
+  (plan §8.4).
+- [ ] **4.2 Resolution API** — endpoint to apply an action to a line (with optional note):
+  validates the action is allowed for the line's current issue, applies the change, logs old → new
+  value, and re-runs checks.
+- [ ] **4.3 Edit guard** — on flagged lines, price, quantity and product code can change only
+  through resolution actions.
+- [ ] **4.4 Accept rules** — Accept refused while blocking issues remain; untouched warnings are
+  logged as `KEEP_AS_ORDERED` on Accept.
+- [ ] **4.5 Order API** — include resolution records in the purchase order detail response
+  (via `source_request_id`).
+- [ ] **4.6 Review screen actions** — action buttons per flag, optional note, blocking-issue counter,
+  Accept disabled until resolved.
+- [ ] **4.7 PO screen** — Resolutions section on the purchase order detail page.
+- [ ] **4.8 Tests** — each action per issue, edit guard, accept blocking, auto-logged warnings,
+  API and screen tests.
+
+## Milestone 5 — Customer emails
+
+*Goal: customers receive the received, discrepancy and accepted/rejected emails in the PO thread.*
+
+- [ ] **5.1 Gmail send permission** — add the `gmail.send` scope and prompt reconnection when an
+  existing connection lacks it.
+- [ ] **5.2 Model & migration** — `OutboundEmail` model and migration for `outbound_emails`
+  (plan §8.5).
+- [ ] **5.3 Send client** — send a plain-text reply in the original Gmail thread.
+- [ ] **5.4 Templates** — received, discrepancy (flagged lines), accepted (with resolutions) and
+  rejected (with reason).
+- [ ] **5.5 Sending & retries** — how emails are queued, sent and retried (decided when this task
+  is planned).
+- [ ] **5.6 Triggers** — received after the document is identified as a PO; discrepancy after the
+  first check when flags exist; accepted / rejected after the review decision. No email when there
+  is no sender address.
+- [ ] **5.7 Tests** — triggers, one-email-per-kind rule, no-recipient case, send failures.
+
+## Milestone 6 — Demo readiness
+
+*Goal: the enhanced POC can be demonstrated end to end.*
+
+- [ ] **6.1 Demo reset** — confirm the existing demo reset clears checks, resolutions and emails
+  (through cascades) while keeping products.
+- [ ] **6.2 Demo products** — enter the demo catalogue products, shipper sizes and discount slabs
+  through the Products screens.
+- [ ] **6.3 Walkthrough** — run a full scenario: receive PO → received email → flags → discrepancy
+  email → resolve → accept → accepted email → resolutions on the PO.
+
+> Adjusting the demo PDFs so lines both match and mismatch is parked (plan §10) and would slot in
+> before 6.3 if approved.
