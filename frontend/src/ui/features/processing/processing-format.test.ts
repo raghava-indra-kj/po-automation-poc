@@ -7,8 +7,16 @@ describe('processing diagnostics formatting', () => {
         expect(issueSource({ sourceDocumentId: null, gmailMessageId: 78 })).toEqual({ kind: 'message', id: 78 });
         expect(issueSource({ sourceDocumentId: null, gmailMessageId: null })).toEqual({ kind: 'unknown', id: null });
     });
-    it('supports the four exact backend stages', () => {
-        expect(Object.keys(stageLabelKeys).sort()).toEqual(['DOWNLOAD', 'EXTRACT', 'FETCH_MESSAGE', 'IDENTIFY']);
+    it('supports the exact backend stages, including customer emails', () => {
+        expect(Object.keys(stageLabelKeys).sort()).toEqual([
+            'DOWNLOAD',
+            'EMAIL_DECISION',
+            'EMAIL_DISCREPANCY',
+            'EMAIL_RECEIVED',
+            'EXTRACT',
+            'FETCH_MESSAGE',
+            'IDENTIFY',
+        ]);
     });
     it('preserves attempt duration and locale-aware instant formats', () => {
         expect(formatIssueDuration(null)).toBe('—');

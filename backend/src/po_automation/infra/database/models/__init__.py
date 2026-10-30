@@ -2,6 +2,7 @@
 
 from .contact import ContactSubmission, ContactSubmissionLimit
 from .documents import SourceDocument
+from .emails import OutboundEmail
 from .gmail import GmailConnection, GmailMessage, GmailSyncRun
 from .line_checks import PoLineCheck
 from .orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
@@ -15,6 +16,7 @@ __all__ = [
     "GmailConnection",
     "GmailMessage",
     "GmailSyncRun",
+    "OutboundEmail",
     "PORequest",
     "PORequestItem",
     "PoLineCheck",

@@ -16,6 +16,7 @@ from ...infra.database.models.processing import ProcessingJob
 from ..documents.contracts import MIME_TYPES, DocumentKind, DocumentReadFailure
 from ..documents.reader import read_document_text
 from ..documents.storage import LocalDocumentStorage
+from ..emails.service import CustomerEmails
 from ..line_checks.service import refresh_line_checks
 from ..processing.contracts import JobLease, ProcessingFailure, Stage, StageHandler, StageResult
 from ..processing.service import ProcessingService, utc_database_now
@@ -45,11 +46,13 @@ class PODocumentPipeline:
         *,
         identification_max_chars: int = 30_000,
         extraction_max_chars: int = 100_000,
+        emails: CustomerEmails | None = None,
     ) -> None:
         self.factory = factory
         self.storage = storage
         self.processing = processing
         self.client = client
+        self.emails = emails
         if identification_max_chars < 100 or extraction_max_chars < 100:
             raise ValueError("AI document text limits must be at least 100 characters.")
         self.identification_max_chars = identification_max_chars
@@ -175,6 +178,8 @@ class PODocumentPipeline:
         if request.status != "PROCESSING":
             raise RuntimeError("Cannot reschedule extraction for a reviewed or accepted request.")
         self.processing.enqueue_in_session(session, "EXTRACT", source_document_id=document.id)
+        if self.emails is not None:
+            self.emails.queue_received(session, request)
 
     def discard_non_po_content(self, lease: JobLease, result: StageResult) -> None:
         """Remove ignored document content only AFTER classification commits successfully."""
@@ -236,6 +241,8 @@ class PODocumentPipeline:
         session.flush()
         refresh_line_checks(session, request.id, now=utc_database_now())
         request.status = "PENDING_REVIEW"
+        if self.emails is not None:
+            self.emails.queue_discrepancy(session, request)
 
     @staticmethod
     def on_contact_identification_failure(session: Session, job: ProcessingJob) -> None:

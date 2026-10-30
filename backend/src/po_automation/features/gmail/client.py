@@ -1,4 +1,4 @@
-"""Minimal HTTP gateway for Google OAuth and Gmail read-only REST endpoints."""
+"""Minimal HTTP gateway for Google OAuth and the Gmail REST endpoints the app uses (read and send)."""
 
 from typing import Any
 
@@ -9,7 +9,9 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 USER_INFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 GMAIL_URL = "https://gmail.googleapis.com/gmail/v1/users/me"
 GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
-OAUTH_SCOPES = ("openid", "email", GMAIL_SCOPE)
+# Replies to customers are sent from the connected account, in the original thread.
+GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"
+OAUTH_SCOPES = ("openid", "email", GMAIL_SCOPE, GMAIL_SEND_SCOPE)
 
 
 class GoogleGatewayError(Exception):
@@ -40,12 +42,13 @@ class GoogleGateway:
         access_token: str | None = None,
         form: dict[str, str] | None = None,
         params: dict[str, str | int] | None = None,
+        json_body: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         headers = {"Accept": "application/json"}
         if access_token:
             headers["Authorization"] = f"Bearer {access_token}"
         try:
-            response = self.client.request(method, url, headers=headers, data=form, params=params)
+            response = self.client.request(method, url, headers=headers, data=form, params=params, json=json_body)
         except (httpx.TimeoutException, httpx.TransportError) as exc:
             raise GoogleGatewayError(
                 "gmail.network_error", "Google service is temporarily unreachable.", retryable=True
@@ -74,8 +77,13 @@ class GoogleGateway:
                     }
                 )
             )
+            insufficient_scope = bool(
+                reasons.intersection({"insufficientPermissions", "ACCESS_TOKEN_SCOPE_INSUFFICIENT"})
+            )
             if status == 401:
                 code, message = "gmail.unauthorized", "Gmail authorization has expired or was rejected."
+            elif status == 403 and insufficient_scope:
+                code, message = "gmail.insufficient_scope", "Gmail permission is missing. Reconnect Gmail to grant it."
             elif status == 403 and limit_exceeded:
                 code, message = "gmail.rate_limited", "Google rate limit exceeded."
             elif status == 403:

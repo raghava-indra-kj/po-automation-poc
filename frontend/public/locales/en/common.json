@@ -638,7 +638,10 @@
             "fetchMessage": "Fetch message",
             "download": "Download attachment",
             "identify": "Identify PO",
-            "extract": "Extract PO"
+            "extract": "Extract PO",
+            "emailReceived": "Email: PO received",
+            "emailDiscrepancy": "Email: points to check",
+            "emailDecision": "Email: accepted or rejected"
         },
         "table": {
             "label": "Processing issues",
@@ -711,7 +714,7 @@
             "loading": "Checking Gmail connection…",
             "unavailable": "Gmail status is unavailable. Check the backend Gmail configuration and try again.",
             "noAccount": "No account connected",
-            "connectedHint": "Gmail is authorized for read-only access. Existing requests remain if you disconnect.",
+            "connectedHint": "Gmail is authorized to read purchase orders and reply to customers. Existing requests remain if you disconnect.",
             "disconnectedHint": "Connect Gmail to discover incoming purchase order attachments.",
             "reauthHint": "Your Gmail authorization needs to be renewed before synchronization.",
             "connect": "Connect Gmail",

@@ -19,7 +19,7 @@ class ProcessingJob(IdentifierMixin, TimestampsMixin, Base):
         CheckConstraint("status IN ('PENDING', 'RUNNING', 'RETRY_WAIT', 'SUCCEEDED', 'FAILED')", name="pj_status"),
         CheckConstraint(
             "(stage = 'FETCH_MESSAGE' AND gmail_message_record_id IS NOT NULL AND source_document_id IS NULL) "
-            "OR (stage IN ('DOWNLOAD', 'IDENTIFY', 'EXTRACT') "
+            "OR (stage IN ('DOWNLOAD', 'IDENTIFY', 'EXTRACT', 'EMAIL_RECEIVED', 'EMAIL_DISCREPANCY', 'EMAIL_DECISION') "
             "AND source_document_id IS NOT NULL AND gmail_message_record_id IS NULL)",
             name="pj_stage_subject",
         ),

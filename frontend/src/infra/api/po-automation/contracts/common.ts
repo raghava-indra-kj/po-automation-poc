@@ -13,7 +13,15 @@ export const nullableDecimalSchema = decimalSchema.nullable();
 
 export const documentSourceSchema = z.enum(['GMAIL', 'UPLOAD', 'CONTACT_FORM']);
 export const requestStatusSchema = z.enum(['PROCESSING', 'PENDING_REVIEW', 'ACCEPTED', 'REJECTED', 'FAILED']);
-export const processingStageSchema = z.enum(['FETCH_MESSAGE', 'DOWNLOAD', 'IDENTIFY', 'EXTRACT']);
+export const processingStageSchema = z.enum([
+    'FETCH_MESSAGE',
+    'DOWNLOAD',
+    'IDENTIFY',
+    'EXTRACT',
+    'EMAIL_RECEIVED',
+    'EMAIL_DISCREPANCY',
+    'EMAIL_DECISION',
+]);
 export const processingStatusSchema = z.enum(['PENDING', 'RUNNING', 'RETRY_WAIT', 'SUCCEEDED', 'FAILED']);
 
 export type DocumentSource = z.infer<typeof documentSourceSchema>;

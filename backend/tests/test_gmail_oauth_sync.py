@@ -18,7 +18,7 @@ from test_po_ai_pipeline import FakeAI, sample_po
 import po_automation.app as app_module
 from po_automation.config import Settings
 from po_automation.features.documents.storage import LocalDocumentStorage
-from po_automation.features.gmail.client import GMAIL_SCOPE, GoogleGateway
+from po_automation.features.gmail.client import GMAIL_SCOPE, GMAIL_SEND_SCOPE, GoogleGateway
 from po_automation.features.gmail.oauth import GmailOAuth
 from po_automation.features.gmail.pipeline import GmailProcessingPipeline
 from po_automation.features.gmail.sync import GmailSyncService
@@ -28,6 +28,8 @@ from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
 from po_automation.infra.database.models.orders import PORequest
 from po_automation.infra.database.models.processing import ProcessingAttempt, ProcessingJob
+
+EMAIL_STAGES = {"EMAIL_RECEIVED", "EMAIL_DISCREPANCY", "EMAIL_DECISION"}
 
 
 class MockGoogle:
@@ -50,7 +52,7 @@ class MockGoogle:
                     "access_token": "access-first",
                     "refresh_token": "refresh-secret",
                     "expires_in": 3600,
-                    "scope": f"openid email {GMAIL_SCOPE}",
+                    "scope": f"openid email {GMAIL_SCOPE} {GMAIL_SEND_SCOPE}",
                 },
             )
         if path == "/v1/userinfo":
@@ -300,7 +302,8 @@ def test_app_gmail_oauth_endpoints_register_and_validate_state(tmp_path: Path, m
             gmail_token_encryption_key=SecretStr(Fernet.generate_key().decode()),
         )
     )
-    assert set(app.state.processing_worker._handlers) == {"FETCH_MESSAGE", "DOWNLOAD"}
+    # Customer emails are sent through the connected Gmail account, so they register with Gmail.
+    assert set(app.state.processing_worker._handlers) == {"FETCH_MESSAGE", "DOWNLOAD", *EMAIL_STAGES}
     with TestClient(app) as client:
         assert client.get("/api/v1/gmail/status").json()["connected"] is False
         start = client.get("/api/v1/gmail/connect", follow_redirects=False)
@@ -360,7 +363,7 @@ def test_oauth_callback_cookie_is_single_use(tmp_path: Path, monkeypatch) -> Non
         start = client.get("/api/v1/gmail/connect", follow_redirects=False)
         query = parse_qs(urlsplit(start.headers["location"]).query)
         assert query["access_type"] == ["offline"]
-        assert query["scope"] == [f"openid email {GMAIL_SCOPE}"]
+        assert query["scope"] == [f"openid email {GMAIL_SCOPE} {GMAIL_SEND_SCOPE}"]
         state = query["state"][0]
         callback = client.get(
             "/api/v1/gmail/callback", params={"state": state, "code": "authorized"}, follow_redirects=False
@@ -546,7 +549,13 @@ def test_app_registers_all_four_stages_when_both_services_configured(tmp_path: P
             gmail_token_encryption_key=SecretStr(Fernet.generate_key().decode()),
         )
     )
-    assert set(app.state.processing_worker._handlers) == {"FETCH_MESSAGE", "DOWNLOAD", "IDENTIFY", "EXTRACT"}
+    assert set(app.state.processing_worker._handlers) == {
+        "FETCH_MESSAGE",
+        "DOWNLOAD",
+        "IDENTIFY",
+        "EXTRACT",
+        *EMAIL_STAGES,
+    }
     with TestClient(app) as client:
         assert "/api/v1/gmail/connect" in app.openapi()["paths"]
         assert client.get("/health").status_code == 200

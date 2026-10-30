@@ -16,6 +16,8 @@ from .features.contact.upload_boundary import ContactUploadBoundary
 from .features.demo.service import DemoResetService
 from .features.documents.service import DocumentIngestionService
 from .features.documents.storage import LocalDocumentStorage
+from .features.emails.delivery import EmailDelivery
+from .features.emails.service import CustomerEmails
 from .features.gmail.client import GoogleGateway
 from .features.gmail.oauth import GmailOAuth
 from .features.gmail.pipeline import GmailProcessingPipeline
@@ -55,8 +57,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if database is not None and processing_service is not None
         else None
     )
+    gmail_configured = bool(
+        resolved.gmail_client_id and resolved.gmail_client_secret and resolved.gmail_token_encryption_key
+    )
+    # Customer emails are replies sent through the connected Gmail account, so they need Gmail configured.
+    customer_emails = (
+        CustomerEmails(processing_service) if processing_service is not None and gmail_configured else None
+    )
     order_service = (
-        PurchaseOrderService(database.session_factory, document_ingestion_service.storage)
+        PurchaseOrderService(database.session_factory, document_ingestion_service.storage, emails=customer_emails)
         if database is not None and document_ingestion_service is not None
         else None
     )
@@ -90,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             client,
             identification_max_chars=resolved.ai_identification_max_chars,
             extraction_max_chars=resolved.ai_extraction_max_chars,
+            emails=customer_emails,
         )
         for stage, handler in po_pipeline.handlers().items():
             processing_worker.register(stage, handler)
@@ -130,6 +140,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             processing_service,
         )
         for stage, handler in gmail_pipeline.handlers().items():
+            processing_worker.register(stage, handler)
+        for stage, handler in EmailDelivery(database.session_factory, gmail_oauth).handlers().items():
             processing_worker.register(stage, handler)
 
     demo_reset_service = (

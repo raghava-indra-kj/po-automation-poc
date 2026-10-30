@@ -16,6 +16,7 @@ from ...infra.database.models.orders import PORequest, PORequestItem, PurchaseOr
 from ...infra.database.models.processing import ProcessingJob
 from ..contact.service import submission_details
 from ..documents.storage import LocalDocumentStorage
+from ..emails.service import CustomerEmails
 from ..line_checks.service import load_line_checks, refresh_line_checks
 from ..po_processing.contracts import (
     PO_HEADER_COLUMNS,
@@ -59,9 +60,12 @@ EXPORT_BATCH_SIZE = 100
 class PurchaseOrderService:
     """Keep Request edits and accept/reject operations in short database transactions."""
 
-    def __init__(self, factory: sessionmaker[Session], storage: LocalDocumentStorage) -> None:
+    def __init__(
+        self, factory: sessionmaker[Session], storage: LocalDocumentStorage, *, emails: CustomerEmails | None = None
+    ) -> None:
         self.factory = factory
         self.storage = storage
+        self.emails = emails
 
     @staticmethod
     def _list_conditions(
@@ -539,6 +543,8 @@ class PurchaseOrderService:
             )
             request.status = "ACCEPTED"
             request.reviewed_at = now
+            if self.emails is not None:
+                self.emails.queue_decision(session, request)
             result = self._dto(
                 AcceptedOrder,
                 request_id=request.id,
@@ -556,6 +562,8 @@ class PurchaseOrderService:
             request.status = "REJECTED"
             request.rejection_reason = body.reason
             request.reviewed_at = now
+            if self.emails is not None:
+                self.emails.queue_decision(session, request)
             result = self._dto(
                 RejectedRequest,
                 request_id=request.id,

@@ -19,6 +19,7 @@ from ..processing.service import utc_database_now
 from .client import (
     AUTH_URL,
     GMAIL_SCOPE,
+    GMAIL_SEND_SCOPE,
     GMAIL_URL,
     OAUTH_SCOPES,
     TOKEN_URL,
@@ -106,8 +107,10 @@ class GmailOAuth:
         access = token.get("access_token")
         refresh = token.get("refresh_token")
         granted = str(token.get("scope", "")).split()
-        if not isinstance(access, str) or not access or GMAIL_SCOPE not in granted:
-            raise GoogleGatewayError("gmail.invalid_token", "Gmail read-only permission was not granted.")
+        if not isinstance(access, str) or not access or not {GMAIL_SCOPE, GMAIL_SEND_SCOPE}.issubset(granted):
+            raise GoogleGatewayError(
+                "gmail.invalid_token", "Gmail permission to read messages and send replies was not granted."
+            )
         user = self.gateway.request("GET", USER_INFO_URL, access_token=access)
         account_id, email = user.get("sub"), user.get("email")
         if (
@@ -185,6 +188,10 @@ class GmailOAuth:
             account.token_expires_at = None
             return True
 
+    def require_reauthorization(self, account_id: int) -> None:
+        """Ask the user to reconnect, e.g. when a connection made before sending existed lacks that permission."""
+        self._mark_reauthorization(account_id)
+
     def _mark_reauthorization(self, account_id: int) -> None:
         with self.factory.begin() as session:
             account = session.get(GmailConnection, account_id)
@@ -251,6 +258,25 @@ class GmailOAuth:
         access = self._access_token(account_id, force_refresh=True)
         try:
             return self.gateway.request("GET", GMAIL_URL + path, access_token=access, params=params)
+        except GoogleGatewayError as exc:
+            if exc.http_status == 401:
+                self._mark_reauthorization(account_id)
+            raise
+
+    def gmail_send(self, account_id: int, raw_message: str, *, thread_id: str | None) -> dict[str, Any]:
+        """Send a base64url-encoded RFC 822 message, as a reply in `thread_id` when given."""
+        body: dict[str, Any] = {"raw": raw_message}
+        if thread_id:
+            body["threadId"] = thread_id
+        access = self._access_token(account_id)
+        try:
+            return self.gateway.request("POST", GMAIL_URL + "/messages/send", access_token=access, json_body=body)
+        except GoogleGatewayError as exc:
+            if exc.http_status != 401:
+                raise
+        access = self._access_token(account_id, force_refresh=True)
+        try:
+            return self.gateway.request("POST", GMAIL_URL + "/messages/send", access_token=access, json_body=body)
         except GoogleGatewayError as exc:
             if exc.http_status == 401:
                 self._mark_reauthorization(account_id)

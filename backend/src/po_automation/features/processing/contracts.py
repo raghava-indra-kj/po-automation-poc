@@ -9,10 +9,15 @@ from sqlalchemy.orm import Session
 
 from ...infra.database.models.processing import ProcessingJob
 
-type Stage = Literal["FETCH_MESSAGE", "DOWNLOAD", "IDENTIFY", "EXTRACT"]
+# Customer emails reuse the durable job queue, one stage per email, keyed by the request's source document.
+type Stage = Literal[
+    "FETCH_MESSAGE", "DOWNLOAD", "IDENTIFY", "EXTRACT", "EMAIL_RECEIVED", "EMAIL_DISCREPANCY", "EMAIL_DECISION"
+]
 type JobStatus = Literal["PENDING", "RUNNING", "RETRY_WAIT", "SUCCEEDED", "FAILED"]
 
-STAGES: frozenset[str] = frozenset({"FETCH_MESSAGE", "DOWNLOAD", "IDENTIFY", "EXTRACT"})
+STAGES: frozenset[str] = frozenset(
+    {"FETCH_MESSAGE", "DOWNLOAD", "IDENTIFY", "EXTRACT", "EMAIL_RECEIVED", "EMAIL_DISCREPANCY", "EMAIL_DECISION"}
+)
 _ERROR_CODE = re.compile(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+")
 
 
