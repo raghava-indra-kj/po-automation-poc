@@ -1,0 +1,320 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import i18next from 'i18next';
+import { I18nextProvider } from 'react-i18next';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, ApiErrorKind } from '@/infra/api/api-error';
+import type {
+    ProductDetails,
+    ProductInput,
+    ProductList,
+    ProductsQuery,
+} from '@/infra/api/po-automation/contracts/products';
+import {
+    createProduct,
+    deleteProduct,
+    getProduct,
+    listProducts,
+    updateProduct,
+} from '@/infra/api/po-automation/products';
+import translations from '../../../../public/locales/en/common.json';
+import ProductsPage from './pages/products-page';
+
+vi.mock('@/infra/api/po-automation/products', () => ({
+    listProducts: vi.fn(),
+    getProduct: vi.fn(),
+    createProduct: vi.fn(),
+    updateProduct: vi.fn(),
+    deleteProduct: vi.fn(),
+}));
+
+const testI18n = i18next.createInstance();
+
+beforeAll(async () => {
+    await testI18n.init({
+        lng: 'en',
+        fallbackLng: 'en',
+        defaultNS: 'common',
+        resources: { en: { common: translations } },
+        interpolation: { escapeValue: false },
+    });
+});
+
+const stamp = '2026-10-30T10:00:00Z';
+let products: ProductDetails[];
+let nextId: number;
+
+function product(id: number, overrides: Partial<ProductDetails> = {}): ProductDetails {
+    return {
+        id,
+        sku: `DEMO-${id}`,
+        name: `Product ${id}`,
+        uom: 'Bottle',
+        shipperSize: 24,
+        listPrice: '850.0000',
+        updatedAt: stamp,
+        createdAt: stamp,
+        discountSlabs: [],
+        ...overrides,
+    };
+}
+
+function saved(id: number, input: ProductInput): ProductDetails {
+    return product(id, {
+        ...input,
+        discountSlabs: input.discountSlabs.map((slab, index) => ({ id: index + 1, ...slab })),
+    });
+}
+
+function listPage(query: ProductsQuery = {}): ProductList {
+    const search = query.search?.toLowerCase();
+    const matching = products.filter(
+        (item) => !search || item.sku.toLowerCase().includes(search) || item.name.toLowerCase().includes(search),
+    );
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    return {
+        items: matching
+            .slice((page - 1) * pageSize, page * pageSize)
+            .map(({ discountSlabs: _slabs, createdAt: _created, ...summary }) => summary),
+        page,
+        pageSize,
+        total: matching.length,
+        totalPages: Math.ceil(matching.length / pageSize),
+    };
+}
+
+/** Pastes a whole value at once; typing every character makes the long form tests slow. */
+async function fill(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, name: string, value: string) {
+    await user.click(within(dialog).getByRole('textbox', { name }));
+    await user.paste(value);
+}
+
+function LocationProbe() {
+    const { search } = useLocation();
+    return <output data-testid="products-location">{search}</output>;
+}
+
+function renderPage(path = '/products') {
+    const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+    });
+    return render(
+        <I18nextProvider i18n={testI18n}>
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={[path]}>
+                    <Routes>
+                        <Route
+                            path="/products"
+                            element={
+                                <>
+                                    <ProductsPage />
+                                    <LocationProbe />
+                                </>
+                            }
+                        />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>
+        </I18nextProvider>,
+    );
+}
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    products = [
+        product(1, { sku: 'DEMO-L243-050', name: 'LOCTITE 243 threadlocker' }),
+        product(2, { sku: 'DEMO-L638-050', name: 'LOCTITE 638 retaining compound', shipperSize: 12 }),
+    ];
+    nextId = 3;
+    vi.mocked(listProducts).mockImplementation(async (query) => listPage(query));
+    vi.mocked(getProduct).mockImplementation(async (id) => {
+        const found = products.find((item) => item.id === id);
+        if (!found) throw new Error('not found');
+        return found;
+    });
+    vi.mocked(createProduct).mockImplementation(async (input) => {
+        const created = saved(nextId++, input);
+        products.push(created);
+        return created;
+    });
+    vi.mocked(updateProduct).mockImplementation(async (id, input) => {
+        const updated = saved(id, input);
+        products = products.map((item) => (item.id === id ? updated : item));
+        return updated;
+    });
+    vi.mocked(deleteProduct).mockImplementation(async (id) => {
+        products = products.filter((item) => item.id !== id);
+    });
+});
+
+describe('ProductsPage', () => {
+    it('lists products with their unit, shipper size and list price', async () => {
+        renderPage();
+        const row = (await screen.findByText('DEMO-L243-050')).closest('tr')!;
+        expect(within(row).getByText('LOCTITE 243 threadlocker')).toBeInTheDocument();
+        expect(within(row).getByText('Bottle')).toBeInTheDocument();
+        expect(within(row).getByText('24')).toBeInTheDocument();
+        expect(within(row).getByText('₹850.00')).toBeInTheDocument();
+        expect(screen.getByText('1–2 of 2 products')).toBeInTheDocument();
+    });
+
+    it('searches on the server and keeps the search in the URL', async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await screen.findByText('DEMO-L638-050');
+
+        await user.type(screen.getByRole('searchbox', { name: 'Search products' }), 'l638');
+
+        await waitFor(() => expect(screen.getByTestId('products-location')).toHaveTextContent('?search=l638'));
+        await waitFor(() => expect(screen.queryByText('DEMO-L243-050')).not.toBeInTheDocument());
+        expect(listProducts).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, search: 'l638' });
+    });
+
+    it('shows an empty state when nothing matches', async () => {
+        renderPage('/products?search=nothing');
+        expect(await screen.findByText('No Matching Products')).toBeInTheDocument();
+    });
+
+    it('creates a product with a discount slab', async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await screen.findByText('DEMO-L243-050');
+
+        await user.click(screen.getByRole('button', { name: 'New Product' }));
+        const dialog = await screen.findByRole('dialog', { name: 'New Product' });
+        await fill(user, dialog, 'SKU', 'DEMO-L518-050');
+        await fill(user, dialog, 'Product name', 'LOCTITE 518 gasket sealant');
+        await fill(user, dialog, 'Unit of measure', 'Pack');
+        await fill(user, dialog, 'Shipper size (units)', '24');
+        await fill(user, dialog, 'List price (INR per unit)', '1100');
+
+        // Slab ordering and "and above" slabs are covered by the product-form validation tests.
+        await user.click(within(dialog).getByRole('button', { name: 'Add Slab' }));
+        await fill(user, dialog, 'Slab 1 from quantity', '48');
+        await fill(user, dialog, 'Slab 1 to quantity', '95');
+        await fill(user, dialog, 'Slab 1 discount %', '5');
+
+        await user.click(within(dialog).getByRole('button', { name: 'Create Product' }));
+
+        expect(await screen.findByText('Product DEMO-L518-050 created.')).toBeInTheDocument();
+        expect(createProduct).toHaveBeenCalledWith({
+            sku: 'DEMO-L518-050',
+            name: 'LOCTITE 518 gasket sealant',
+            uom: 'Pack',
+            shipperSize: 24,
+            listPrice: '1100',
+            discountSlabs: [{ minQuantity: '48', maxQuantity: '95', discountPct: '5' }],
+        });
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Product' })).not.toBeInTheDocument());
+        expect(await screen.findByText('DEMO-L518-050')).toBeInTheDocument();
+    });
+
+    it('shows field errors and does not save an invalid product', async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await screen.findByText('DEMO-L243-050');
+
+        await user.click(screen.getByRole('button', { name: 'New Product' }));
+        const dialog = await screen.findByRole('dialog', { name: 'New Product' });
+        await fill(user, dialog, 'Shipper size (units)', '0');
+        await user.click(within(dialog).getByRole('button', { name: 'Add Slab' }));
+        await fill(user, dialog, 'Slab 1 from quantity', '10');
+        await fill(user, dialog, 'Slab 1 to quantity', '5');
+        await fill(user, dialog, 'Slab 1 discount %', '120');
+        await user.click(within(dialog).getByRole('button', { name: 'Create Product' }));
+
+        expect(within(dialog).getAllByText('This field is required.')).toHaveLength(3);
+        expect(within(dialog).getByText('Enter a whole number of 1 or more.')).toBeInTheDocument();
+        expect(within(dialog).getByText('Enter a price of 0 or more with up to 4 decimal places.')).toBeInTheDocument();
+        expect(within(dialog).getByText('Must not be less than the from quantity.')).toBeInTheDocument();
+        expect(
+            within(dialog).getByText('Enter a percentage from 0 to 100 with up to 2 decimal places.'),
+        ).toBeInTheDocument();
+        expect(createProduct).not.toHaveBeenCalled();
+
+        // Errors update as the user corrects a field after the first save attempt.
+        await user.clear(within(dialog).getByRole('textbox', { name: 'Slab 1 discount %' }));
+        await fill(user, dialog, 'Slab 1 discount %', '10');
+        expect(
+            within(dialog).queryByText('Enter a percentage from 0 to 100 with up to 2 decimal places.'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('shows a duplicate SKU reported by the server on the SKU field', async () => {
+        const user = userEvent.setup();
+        vi.mocked(createProduct).mockRejectedValueOnce(
+            new ApiError({
+                kind: ApiErrorKind.Http,
+                service: 'po-automation',
+                status: 409,
+                code: 'products.duplicate_sku',
+                title: 'Duplicate SKU',
+                detail: 'A product with this SKU already exists.',
+            }),
+        );
+        renderPage();
+        await screen.findByText('DEMO-L243-050');
+
+        await user.click(screen.getByRole('button', { name: 'New Product' }));
+        const dialog = await screen.findByRole('dialog', { name: 'New Product' });
+        await fill(user, dialog, 'SKU', 'demo-l243-050');
+        await fill(user, dialog, 'Product name', 'Copy');
+        await fill(user, dialog, 'Unit of measure', 'Bottle');
+        await fill(user, dialog, 'Shipper size (units)', '24');
+        await fill(user, dialog, 'List price (INR per unit)', '850');
+        await user.click(within(dialog).getByRole('button', { name: 'Create Product' }));
+
+        expect(await within(dialog).findByText('A product with this SKU already exists.')).toBeInTheDocument();
+        expect(within(dialog).getByRole('textbox', { name: 'SKU' })).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it('edits a product, starting from its saved values and slabs', async () => {
+        const user = userEvent.setup();
+        products[0] = {
+            ...products[0],
+            discountSlabs: [{ id: 9, minQuantity: '96.000', maxQuantity: null, discountPct: '10.00' }],
+        };
+        renderPage();
+        await screen.findByText('DEMO-L243-050');
+
+        await user.click(screen.getByRole('button', { name: 'Edit DEMO-L243-050' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Edit Product' });
+        const price = await within(dialog).findByRole('textbox', { name: 'List price (INR per unit)' });
+        expect(price).toHaveValue('850');
+        expect(within(dialog).getByRole('textbox', { name: 'Slab 1 from quantity' })).toHaveValue('96');
+        expect(within(dialog).getByRole('textbox', { name: 'Slab 1 to quantity' })).toHaveValue('');
+
+        await user.clear(price);
+        await user.type(price, '900.5');
+        await user.click(within(dialog).getByRole('button', { name: 'Remove slab 1' }));
+        await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+        expect(await screen.findByText('Product DEMO-L243-050 saved.')).toBeInTheDocument();
+        expect(updateProduct).toHaveBeenCalledWith(1, {
+            sku: 'DEMO-L243-050',
+            name: 'LOCTITE 243 threadlocker',
+            uom: 'Bottle',
+            shipperSize: 24,
+            listPrice: '900.5',
+            discountSlabs: [],
+        });
+    });
+
+    it('deletes a product after confirmation', async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await screen.findByText('DEMO-L638-050');
+
+        await user.click(screen.getByRole('button', { name: 'Delete DEMO-L638-050' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Delete Product' });
+        expect(within(dialog).getByText(/DEMO-L638-050 – LOCTITE 638 retaining compound/)).toBeInTheDocument();
+        await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+        expect(await screen.findByText('Product DEMO-L638-050 deleted.')).toBeInTheDocument();
+        expect(vi.mocked(deleteProduct).mock.calls[0][0]).toBe(2);
+        await waitFor(() => expect(screen.queryByText('DEMO-L638-050')).not.toBeInTheDocument());
+    });
+});

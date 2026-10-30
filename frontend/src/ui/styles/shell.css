@@ -292,6 +292,9 @@
 .po-rail-link--requests {
     --po-rail-color: #087f96;
 }
+.po-rail-link--products {
+    --po-rail-color: #2f7d4f;
+}
 .po-rail-link--issues {
     --po-rail-color: #996313;
     margin-top: auto;

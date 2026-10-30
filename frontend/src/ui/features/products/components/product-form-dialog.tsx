@@ -1,0 +1,391 @@
+import { useId, useState } from 'react';
+import { Button, FieldError, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
+import { CircleAlert, Plus, Save, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/infra/api/api-error';
+import {
+    MAX_DISCOUNT_SLABS,
+    type ProductDetails,
+    type ProductInput,
+} from '@/infra/api/po-automation/contracts/products';
+import { commonNamespace } from '@/infra/i18n/namespaces';
+import { ErrorState } from '@/ui/components/error-state';
+import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
+import {
+    emptyProductDraft,
+    newSlabDraft,
+    productDraftFromDetails,
+    validateProductDraft,
+    type ProductDraft,
+    type ProductFormErrors,
+    type SlabDraft,
+} from '../product-form';
+import { useProduct, useSaveProduct } from '../products-queries';
+
+/** `{ id: null }` creates a product; a numeric id edits that product. */
+export type ProductFormTarget = { id: number | null };
+
+export function ProductFormDialog({
+    target,
+    onClose,
+    onSaved,
+}: {
+    target: ProductFormTarget | null;
+    onClose: () => void;
+    onSaved: (product: ProductDetails) => void;
+}) {
+    const { t } = useTranslation(commonNamespace);
+    const editingId = target?.id ?? null;
+    const details = useProduct(editingId);
+    const save = useSaveProduct();
+    const title = t(editingId === null ? 'products.form.createTitle' : 'products.form.editTitle');
+
+    function close() {
+        if (!save.isPending) onClose();
+    }
+
+    let content;
+    if (target === null) {
+        content = null;
+    } else if (editingId !== null && details.isError) {
+        content = (
+            <Modal.Body className="po-products-dialog-body">
+                <ErrorState error={details.error} onRetry={() => void details.refetch()} />
+            </Modal.Body>
+        );
+    } else if (editingId !== null && !details.data) {
+        content = (
+            <Modal.Body className="po-products-dialog-body">
+                <div role="status" className="po-list-loading">
+                    {t('products.form.loading')}
+                </div>
+            </Modal.Body>
+        );
+    } else {
+        content = (
+            <ProductForm
+                // Remount per product so the draft always starts from the loaded record.
+                key={editingId ?? 'new'}
+                productId={editingId}
+                initial={
+                    details.data && editingId !== null ? productDraftFromDetails(details.data) : emptyProductDraft()
+                }
+                isPending={save.isPending}
+                onCancel={close}
+                onSubmit={(product) => save.mutateAsync({ id: editingId, product })}
+                onSaved={onSaved}
+            />
+        );
+    }
+
+    return (
+        <Modal>
+            <Modal.Backdrop
+                isOpen={target !== null}
+                onOpenChange={(open) => {
+                    if (!open) close();
+                }}
+                isDismissable={!save.isPending}
+                isKeyboardDismissDisabled={save.isPending}
+            >
+                <Modal.Container size="lg" placement="center" scroll="inside">
+                    <Modal.Dialog aria-label={title} className="po-products-dialog po-products-form-dialog">
+                        <Modal.Header className="po-products-dialog-header">
+                            <Modal.Heading>{title}</Modal.Heading>
+                            {!save.isPending && <Modal.CloseTrigger />}
+                        </Modal.Header>
+                        {content}
+                    </Modal.Dialog>
+                </Modal.Container>
+            </Modal.Backdrop>
+        </Modal>
+    );
+}
+
+function ProductForm({
+    productId,
+    initial,
+    isPending,
+    onCancel,
+    onSubmit,
+    onSaved,
+}: {
+    productId: number | null;
+    initial: ProductDraft;
+    isPending: boolean;
+    onCancel: () => void;
+    onSubmit: (product: ProductInput) => Promise<ProductDetails>;
+    onSaved: (product: ProductDetails) => void;
+}) {
+    const { t } = useTranslation(commonNamespace);
+    const [draft, setDraft] = useState(initial);
+    const [errors, setErrors] = useState<ProductFormErrors>({});
+    const [attempted, setAttempted] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
+
+    function change(next: ProductDraft) {
+        setDraft(next);
+        // Re-check as the user corrects fields, but only after the first save attempt.
+        if (attempted) setErrors(validateProductDraft(next).errors);
+    }
+
+    function changeSlab(index: number, changes: Partial<SlabDraft>) {
+        change({
+            ...draft,
+            discountSlabs: draft.discountSlabs.map((slab, slabIndex) =>
+                slabIndex === index ? { ...slab, ...changes } : slab,
+            ),
+        });
+    }
+
+    async function submit() {
+        if (isPending) return;
+        setAttempted(true);
+        setSaveError(null);
+        const result = validateProductDraft(draft);
+        setErrors(result.errors);
+        if (!result.input) return;
+        try {
+            onSaved(await onSubmit(result.input));
+        } catch (error) {
+            if (error instanceof ApiError && error.code === 'products.duplicate_sku') {
+                setErrors((current) => ({ ...current, sku: 'products.form.errors.duplicateSku' }));
+            } else {
+                setSaveError(getSafeErrorMessage(error) || t('products.form.saveFailed'));
+            }
+        }
+    }
+
+    return (
+        <form
+            className="po-products-form"
+            noValidate
+            onSubmit={(event) => {
+                event.preventDefault();
+                void submit();
+            }}
+        >
+            <Modal.Body className="po-products-dialog-body">
+                <div className="po-products-form-grid">
+                    <ProductField
+                        label={t('products.form.sku')}
+                        value={draft.sku}
+                        maxLength={100}
+                        error={errors.sku && t(errors.sku)}
+                        isReadOnly={isPending}
+                        onChange={(sku) => change({ ...draft, sku })}
+                    />
+                    <ProductField
+                        label={t('products.form.name')}
+                        value={draft.name}
+                        maxLength={255}
+                        error={errors.name && t(errors.name)}
+                        isReadOnly={isPending}
+                        className="po-products-form-wide"
+                        onChange={(name) => change({ ...draft, name })}
+                    />
+                    <ProductField
+                        label={t('products.form.uom')}
+                        value={draft.uom}
+                        maxLength={40}
+                        placeholder={t('products.form.uomPlaceholder')}
+                        error={errors.uom && t(errors.uom)}
+                        isReadOnly={isPending}
+                        onChange={(uom) => change({ ...draft, uom })}
+                    />
+                    <ProductField
+                        label={t('products.form.shipperSize')}
+                        value={draft.shipperSize}
+                        maxLength={10}
+                        inputMode="numeric"
+                        error={errors.shipperSize && t(errors.shipperSize)}
+                        isReadOnly={isPending}
+                        onChange={(shipperSize) => change({ ...draft, shipperSize })}
+                    />
+                    <ProductField
+                        label={t('products.form.listPrice')}
+                        value={draft.listPrice}
+                        maxLength={19}
+                        inputMode="decimal"
+                        error={errors.listPrice && t(errors.listPrice)}
+                        isReadOnly={isPending}
+                        onChange={(listPrice) => change({ ...draft, listPrice })}
+                    />
+                </div>
+
+                <section className="po-products-slabs" aria-label={t('products.form.slabs.title')}>
+                    <header className="po-products-slabs-header">
+                        <div>
+                            <h3>{t('products.form.slabs.title')}</h3>
+                            <p>{t('products.form.slabs.description')}</p>
+                        </div>
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            isDisabled={isPending || draft.discountSlabs.length >= MAX_DISCOUNT_SLABS}
+                            onPress={() =>
+                                change({ ...draft, discountSlabs: [...draft.discountSlabs, newSlabDraft()] })
+                            }
+                        >
+                            <Plus size={14} aria-hidden="true" />
+                            {t('products.form.slabs.add')}
+                        </Button>
+                    </header>
+                    {draft.discountSlabs.length === 0 ? (
+                        <p className="po-products-slabs-empty">{t('products.form.slabs.empty')}</p>
+                    ) : (
+                        <ol className="po-products-slab-list">
+                            {draft.discountSlabs.map((slab, index) => {
+                                const rowError = errors[`discountSlabs.${index}`];
+                                const number = index + 1;
+                                return (
+                                    <li key={slab.key} className="po-products-slab">
+                                        <div className="po-products-slab-fields">
+                                            <ProductField
+                                                label={t('products.form.slabs.minQuantity', { number })}
+                                                value={slab.minQuantity}
+                                                maxLength={19}
+                                                inputMode="decimal"
+                                                error={
+                                                    errors[`discountSlabs.${index}.minQuantity`] &&
+                                                    t(errors[`discountSlabs.${index}.minQuantity`])
+                                                }
+                                                isReadOnly={isPending}
+                                                onChange={(minQuantity) => changeSlab(index, { minQuantity })}
+                                            />
+                                            <ProductField
+                                                label={t('products.form.slabs.maxQuantity', { number })}
+                                                value={slab.maxQuantity}
+                                                maxLength={19}
+                                                inputMode="decimal"
+                                                placeholder={t('products.form.slabs.noMaximum')}
+                                                error={
+                                                    errors[`discountSlabs.${index}.maxQuantity`] &&
+                                                    t(errors[`discountSlabs.${index}.maxQuantity`])
+                                                }
+                                                isReadOnly={isPending}
+                                                onChange={(maxQuantity) => changeSlab(index, { maxQuantity })}
+                                            />
+                                            <ProductField
+                                                label={t('products.form.slabs.discountPct', { number })}
+                                                value={slab.discountPct}
+                                                maxLength={6}
+                                                inputMode="decimal"
+                                                error={
+                                                    errors[`discountSlabs.${index}.discountPct`] &&
+                                                    t(errors[`discountSlabs.${index}.discountPct`])
+                                                }
+                                                isReadOnly={isPending}
+                                                onChange={(discountPct) => changeSlab(index, { discountPct })}
+                                            />
+                                            <Button
+                                                isIconOnly
+                                                size="sm"
+                                                variant="ghost"
+                                                className="po-products-delete po-products-slab-remove"
+                                                aria-label={t('products.form.slabs.remove', { number })}
+                                                isDisabled={isPending}
+                                                onPress={() =>
+                                                    change({
+                                                        ...draft,
+                                                        discountSlabs: draft.discountSlabs.filter(
+                                                            (_, slabIndex) => slabIndex !== index,
+                                                        ),
+                                                    })
+                                                }
+                                            >
+                                                <Trash2 size={16} aria-hidden="true" />
+                                            </Button>
+                                        </div>
+                                        {rowError && (
+                                            <p className="po-products-form-error" role="alert">
+                                                <CircleAlert size={14} aria-hidden="true" />
+                                                {t(rowError)}
+                                            </p>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    )}
+                </section>
+
+                {saveError && (
+                    <p className="po-products-form-error" role="alert">
+                        <CircleAlert size={16} aria-hidden="true" />
+                        {saveError}
+                    </p>
+                )}
+            </Modal.Body>
+            <Modal.Footer className="po-products-dialog-footer">
+                <Button size="sm" variant="secondary" onPress={onCancel} isDisabled={isPending}>
+                    {t('products.actions.cancel')}
+                </Button>
+                <Button size="sm" variant="primary" type="submit" isDisabled={isPending} isPending={isPending}>
+                    {isPending ? <Spinner size="sm" /> : <Save size={16} aria-hidden="true" />}
+                    {t(
+                        isPending
+                            ? 'products.form.saving'
+                            : productId === null
+                              ? 'products.form.create'
+                              : 'products.form.save',
+                    )}
+                </Button>
+            </Modal.Footer>
+        </form>
+    );
+}
+
+function ProductField({
+    label,
+    value,
+    onChange,
+    error,
+    isReadOnly,
+    maxLength,
+    placeholder,
+    inputMode,
+    className,
+}: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    error?: string;
+    isReadOnly: boolean;
+    maxLength: number;
+    placeholder?: string;
+    inputMode?: 'numeric' | 'decimal';
+    className?: string;
+}) {
+    const inputId = useId();
+    const errorId = `${inputId}-error`;
+    return (
+        <TextField
+            className={className ? `po-products-field ${className}` : 'po-products-field'}
+            isReadOnly={isReadOnly}
+            isInvalid={Boolean(error)}
+            validationBehavior="aria"
+        >
+            <Label htmlFor={inputId} className="po-products-field-label">
+                {label}
+            </Label>
+            <Input
+                id={inputId}
+                variant="secondary"
+                type="text"
+                inputMode={inputMode}
+                value={value}
+                maxLength={maxLength}
+                placeholder={placeholder}
+                readOnly={isReadOnly}
+                aria-describedby={error ? errorId : undefined}
+                onChange={(event) => onChange(event.target.value)}
+            />
+            {error && (
+                <FieldError id={errorId} className="po-products-field-error">
+                    {error}
+                </FieldError>
+            )}
+        </TextField>
+    );
+}

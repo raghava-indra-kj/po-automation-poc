@@ -1,9 +1,10 @@
-import { ClipboardList, Inbox, TriangleAlert } from 'lucide-react';
+import { ClipboardList, Inbox, Package, TriangleAlert } from 'lucide-react';
 
 /** Keeps the primary navigation small and independent of future feature modules. */
 export const primaryNavigation = [
     { to: '/purchase-orders', titleKey: 'navigation.purchaseOrders', icon: ClipboardList, tone: 'orders' },
     { to: '/requests', titleKey: 'navigation.requests', icon: Inbox, tone: 'requests' },
+    { to: '/products', titleKey: 'navigation.products', icon: Package, tone: 'products' },
     { to: '/processing-issues', titleKey: 'navigation.processingIssues', icon: TriangleAlert, tone: 'issues' },
 ] as const;
 

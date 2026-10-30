@@ -43,6 +43,15 @@ vi.mock('@/infra/api/po-automation/orders', () => ({
     getOrder: vi.fn().mockImplementation(() => new Promise(() => {})),
 }));
 
+// Products is API-backed; route tests keep the network deterministic.
+vi.mock('@/infra/api/po-automation/products', () => ({
+    listProducts: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 }),
+    getProduct: vi.fn().mockImplementation(() => new Promise(() => {})),
+    createProduct: vi.fn(),
+    updateProduct: vi.fn(),
+    deleteProduct: vi.fn(),
+}));
+
 const testI18n = i18next.createInstance();
 
 beforeAll(async () => {
@@ -136,7 +145,7 @@ describe('application shell routes', () => {
         renderRoute('/requests');
         expect(screen.queryByRole('button', { name: /sidebar|navigation/i })).not.toBeInTheDocument();
         const rail = screen.getByRole('navigation', { name: 'Primary navigation' });
-        expect(within(rail).getAllByRole('link')).toHaveLength(3);
+        expect(within(rail).getAllByRole('link')).toHaveLength(4);
         expect(within(rail).queryByRole('button')).not.toBeInTheDocument();
         fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
         await user.hover(within(rail).getByRole('link', { name: 'Purchase Orders' }));
@@ -160,12 +169,16 @@ describe('application shell routes', () => {
         expect(screen.getByRole('link', { name: 'Purchase Orders' })).toHaveAttribute('aria-current', 'page');
     });
 
-    it('navigates between the three real rail destinations', async () => {
+    it('navigates between the real rail destinations', async () => {
         const user = userEvent.setup();
         renderRoute('/requests');
         await user.click(screen.getByRole('link', { name: 'Purchase Orders' }));
         expect(screen.getByRole('heading', { level: 1, name: 'Purchase Orders' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Purchase Orders' })).toHaveAttribute('aria-current', 'page');
+
+        await user.click(screen.getByRole('link', { name: 'Products' }));
+        expect(screen.getByRole('heading', { level: 1, name: 'Products' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Products' })).toHaveAttribute('aria-current', 'page');
 
         await user.click(screen.getByRole('link', { name: 'Processing Issues' }));
         expect(screen.getByRole('heading', { level: 1, name: 'Processing Issues' })).toBeInTheDocument();

@@ -30,15 +30,15 @@
 
 *Goal: products and their discount slabs can be managed in the app.*
 
-- [ ] **2.1 API client** — frontend contracts and client functions for the products API.
-- [ ] **2.2 Queries** — query keys and data hooks for list, detail, create, update and delete.
-- [ ] **2.3 Products list page** — table (SKU, name, unit, shipper size, list price), search,
+- [x] **2.1 API client** — frontend contracts and client functions for the products API.
+- [x] **2.2 Queries** — query keys and data hooks for list, detail, create, update and delete.
+- [x] **2.3 Products list page** — table (SKU, name, unit, shipper size, list price), search,
   delete with confirmation.
-- [ ] **2.4 Product form** — create / edit product fields with a discount slab editor
+- [x] **2.4 Product form** — create / edit product fields with a discount slab editor
   (add / edit / remove rows) and field-level validation messages.
-- [ ] **2.5 Navigation** — Products entry in the navigation rail and routes.
-- [ ] **2.6 Text** — UI strings in `locales/en/common.json`.
-- [ ] **2.7 Tests** — page and form tests.
+- [x] **2.5 Navigation** — Products entry in the navigation rail and routes.
+- [x] **2.6 Text** — UI strings in `locales/en/common.json`.
+- [x] **2.7 Tests** — page and form tests.
 
 ## Milestone 3 — Line checks
 

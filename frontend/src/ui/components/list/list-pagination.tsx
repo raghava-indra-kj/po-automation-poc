@@ -11,7 +11,7 @@ export function ListPagination({
     onPageChange,
 }: {
     data: ListPageInfo;
-    kind: 'orders' | 'requests' | 'processing';
+    kind: 'orders' | 'requests' | 'processing' | 'products';
     onPageChange: (page: number) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
@@ -27,14 +27,18 @@ export function ListPagination({
                               ? 'orders.pagination.empty'
                               : kind === 'processing'
                                 ? 'processing.pagination.empty'
-                                : 'requests.pagination.empty',
+                                : kind === 'products'
+                                  ? 'products.pagination.empty'
+                                  : 'requests.pagination.empty',
                       )
                     : t(
                           kind === 'orders'
                               ? 'orders.pagination.range'
                               : kind === 'processing'
                                 ? 'processing.pagination.range'
-                                : 'requests.pagination.range',
+                                : kind === 'products'
+                                  ? 'products.pagination.range'
+                                  : 'requests.pagination.range',
                           {
                               first: (page - 1) * pageSize + 1,
                               last: Math.min(page * pageSize, total),

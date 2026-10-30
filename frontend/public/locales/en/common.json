@@ -6,7 +6,8 @@
         "requests": "Requests",
         "purchaseOrders": "Purchase Orders",
         "processingIssues": "Processing Issues",
-        "rail": { "orders": "Purchase Orders", "requests": "Requests", "issues": "Issues" },
+        "products": "Products",
+        "rail": { "orders": "Purchase Orders", "requests": "Requests", "products": "Products", "issues": "Issues" },
         "openMenu": "Open navigation",
         "closeMenu": "Close navigation",
         "collapseSidebar": "Collapse sidebar",
@@ -45,6 +46,10 @@
             "description": "Inspect processing failures and retry eligible operations.",
             "placeholderTitle": "Processing issues workspace",
             "placeholderDescription": "Processing failures and retry details will appear here after integration."
+        },
+        "products": {
+            "title": "Products",
+            "description": "Maintain product prices, shipper sizes and quantity discounts used to check purchase order lines."
         },
         "notFound": {
             "title": "Page not found",
@@ -705,6 +710,82 @@
                 "partial": "Demo data reset with warnings.",
                 "cleanupFailures": "{{count}} local file(s) could not be deleted."
             }
+        }
+    },
+    "products": {
+        "filters": { "search": "Search products", "searchPlaceholder": "Search by SKU or product name" },
+        "table": {
+            "label": "Products",
+            "sku": "SKU",
+            "name": "Product Name",
+            "uom": "Unit",
+            "shipperSize": "Shipper Size",
+            "listPrice": "List Price",
+            "updated": "Updated Date",
+            "actions": "Actions",
+            "loading": "Loading products…",
+            "emptyTitle": "No Products",
+            "noMatchesTitle": "No Matching Products"
+        },
+        "actions": {
+            "new": "New Product",
+            "edit": "Edit",
+            "delete": "Delete",
+            "cancel": "Cancel",
+            "editProduct": "Edit {{sku}}",
+            "deleteProduct": "Delete {{sku}}"
+        },
+        "pagination": {
+            "range_one": "{{first}}–{{last}} of {{total}} product",
+            "range_other": "{{first}}–{{last}} of {{total}} products",
+            "empty": "No products"
+        },
+        "form": {
+            "createTitle": "New Product",
+            "editTitle": "Edit Product",
+            "loading": "Loading product…",
+            "sku": "SKU",
+            "name": "Product name",
+            "uom": "Unit of measure",
+            "uomPlaceholder": "e.g. Bottle, Kg",
+            "shipperSize": "Shipper size (units)",
+            "listPrice": "List price (INR per unit)",
+            "create": "Create Product",
+            "save": "Save Changes",
+            "saving": "Saving…",
+            "created": "Product {{sku}} created.",
+            "saved": "Product {{sku}} saved.",
+            "saveFailed": "The product could not be saved. Try again.",
+            "slabs": {
+                "title": "Quantity discounts",
+                "description": "The discount applies when the ordered quantity falls within a range. Leave the maximum empty for “and above”.",
+                "add": "Add Slab",
+                "empty": "No discounts. Lines are priced at the list price.",
+                "minQuantity": "Slab {{number}} from quantity",
+                "maxQuantity": "Slab {{number}} to quantity",
+                "discountPct": "Slab {{number}} discount %",
+                "noMaximum": "and above",
+                "remove": "Remove slab {{number}}"
+            },
+            "errors": {
+                "required": "This field is required.",
+                "shipperSize": "Enter a whole number of 1 or more.",
+                "price": "Enter a price of 0 or more with up to 4 decimal places.",
+                "minQuantity": "Enter a quantity above 0 with up to 3 decimal places.",
+                "quantity": "Enter a quantity with up to 3 decimal places.",
+                "maxBelowMin": "Must not be less than the from quantity.",
+                "discount": "Enter a percentage from 0 to 100 with up to 2 decimal places.",
+                "overlap": "This slab overlaps another slab’s quantity range.",
+                "duplicateSku": "A product with this SKU already exists."
+            }
+        },
+        "delete": {
+            "title": "Delete Product",
+            "description": "Delete {{sku}} – {{name}}? Its discount slabs are deleted too. This cannot be undone.",
+            "confirm": "Delete",
+            "deleting": "Deleting…",
+            "deleted": "Product {{sku}} deleted.",
+            "failed": "The product could not be deleted. Try again."
         }
     },
     "lists": {

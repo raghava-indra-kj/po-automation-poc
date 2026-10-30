@@ -1,0 +1,40 @@
+import { z } from 'zod';
+import { requestPOApi } from './client';
+import {
+    productDetailsSchema,
+    productInputSchema,
+    productListSchema,
+    productsQuerySchema,
+    type ProductInput,
+    type ProductsQuery,
+} from './contracts/products';
+
+export function listProducts(query: ProductsQuery = {}) {
+    return requestPOApi(
+        { method: 'GET', url: '/products', params: productsQuerySchema.parse(query) },
+        productListSchema,
+    );
+}
+
+export function getProduct(productId: number) {
+    return requestPOApi({ method: 'GET', url: `/products/${productId}` }, productDetailsSchema);
+}
+
+export function createProduct(product: ProductInput) {
+    return requestPOApi(
+        { method: 'POST', url: '/products', data: productInputSchema.parse(product) },
+        productDetailsSchema,
+    );
+}
+
+export function updateProduct(productId: number, product: ProductInput) {
+    return requestPOApi(
+        { method: 'PUT', url: `/products/${productId}`, data: productInputSchema.parse(product) },
+        productDetailsSchema,
+    );
+}
+
+/** The backend answers 204 No Content; there is no body to validate. */
+export async function deleteProduct(productId: number): Promise<void> {
+    await requestPOApi({ method: 'DELETE', url: `/products/${productId}` }, z.unknown());
+}
