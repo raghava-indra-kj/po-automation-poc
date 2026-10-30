@@ -1,6 +1,7 @@
 """Step 9: relational reset, data isolation, file cleanup and API safeguards."""
 
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
@@ -18,9 +19,13 @@ from po_automation.features.gmail.sync import GmailSyncService
 from po_automation.features.processing.service import ProcessingService
 from po_automation.features.processing.worker import ProcessingWorker
 from po_automation.infra.database.models.documents import SourceDocument
+from po_automation.infra.database.models.emails import OutboundEmail
 from po_automation.infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
+from po_automation.infra.database.models.line_checks import PoLineCheck
 from po_automation.infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from po_automation.infra.database.models.processing import ProcessingAttempt, ProcessingJob
+from po_automation.infra.database.models.products import Product
+from po_automation.infra.database.models.resolutions import PoLineResolution
 
 TABLES = (
     GmailConnection,
@@ -190,6 +195,48 @@ def test_gmail_reset_preserves_manual_records_and_connection(demo):
         assert connection.refresh_token_encrypted == "encrypted-token-test"
         assert connection.status == "CONNECTED" and connection.last_synced_at is None
     assert service.reset("gmail").files_deleted == 0  # Repeat is safe.
+
+
+def test_reset_clears_line_checks_resolutions_and_emails_but_keeps_products(demo):
+    _, factory, storage, service = demo
+    seed_data(factory, storage)
+    with factory.begin() as session:
+        product = Product(sku="HC-1N", name="Hair Color", uom="pieces", shipper_size=1, list_price=Decimal("245"))
+        session.add(product)
+        session.flush()
+        for item in session.scalars(select(PORequestItem)):
+            session.add(
+                PoLineCheck(
+                    request_item_id=item.id,
+                    product_id=product.id,
+                    product_match_status="MATCHED",
+                    price_status="MISMATCH",
+                    quantity_status="FULL_SHIPPERS",
+                    checked_at=datetime(2026, 10, 9, 12),
+                )
+            )
+            session.add(
+                PoLineResolution(
+                    request_id=item.request_id,
+                    line_number=item.line_number,
+                    issue="PRICE_MISMATCH",
+                    action="KEEP_CUSTOMER_PRICE",
+                    created_at=datetime(2026, 10, 9, 12),
+                )
+            )
+            session.add(
+                OutboundEmail(
+                    request_id=item.request_id, kind="RECEIVED", recipient="buyer@example.com", subject="Re", body="Hi"
+                )
+            )
+
+    service.reset("all")
+
+    with factory() as session:
+        for model in (PoLineCheck, PoLineResolution, OutboundEmail, PORequest):
+            assert session.scalar(select(func.count()).select_from(model)) == 0
+        # The product master is reference data, not demo activity.
+        assert session.scalar(select(func.count()).select_from(Product)) == 1
 
 
 def test_full_reset_clears_business_data_and_orphan_files_but_not_credentials(demo):

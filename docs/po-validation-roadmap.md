@@ -84,29 +84,30 @@
 
 *Goal: customers receive the received, discrepancy and accepted/rejected emails in the PO thread.*
 
-- [ ] **5.1 Gmail send permission** — add the `gmail.send` scope and prompt reconnection when an
+- [x] **5.1 Gmail send permission** — add the `gmail.send` scope and prompt reconnection when an
   existing connection lacks it.
-- [ ] **5.2 Model & migration** — `OutboundEmail` model and migration for `outbound_emails`
+- [x] **5.2 Model & migration** — `OutboundEmail` model and migration for `outbound_emails`
   (plan §8.5).
-- [ ] **5.3 Send client** — send a plain-text reply in the original Gmail thread.
-- [ ] **5.4 Templates** — received, discrepancy (flagged lines), accepted (with resolutions) and
+- [x] **5.3 Send client** — send a plain-text reply in the original Gmail thread.
+- [x] **5.4 Templates** — received, discrepancy (flagged lines), accepted (with resolutions) and
   rejected (with reason).
-- [ ] **5.5 Sending & retries** — how emails are queued, sent and retried (decided when this task
+- [x] **5.5 Sending & retries** — how emails are queued, sent and retried (decided when this task
   is planned).
-- [ ] **5.6 Triggers** — received after the document is identified as a PO; discrepancy after the
+- [x] **5.6 Triggers** — received after the document is identified as a PO; discrepancy after the
   first check when flags exist; accepted / rejected after the review decision. No email when there
   is no sender address.
-- [ ] **5.7 Tests** — triggers, one-email-per-kind rule, no-recipient case, send failures.
+- [x] **5.7 Tests** — triggers, one-email-per-kind rule, no-recipient case, send failures.
 
 ## Milestone 6 — Demo readiness
 
 *Goal: the enhanced POC can be demonstrated end to end.*
 
-- [ ] **6.1 Demo reset** — confirm the existing demo reset clears checks, resolutions and emails
+- [x] **6.1 Demo reset** — confirm the existing demo reset clears checks, resolutions and emails
   (through cascades) while keeping products.
 - [ ] **6.2 Demo products** — enter the demo catalogue products, shipper sizes and discount slabs
-  through the Products screens.
-- [ ] **6.3 Walkthrough** — run a full scenario: receive PO → received email → flags → discrepancy
+  through the Products screens. *Not done by request (2026-10-30): all data was removed and no demo
+  data is to be prepared.*
+- [ ] **6.3 Walkthrough** *(needs demo data; not done)* — run a full scenario: receive PO → received email → flags → discrepancy
   email → resolve → accept → accepted email → resolutions on the PO.
 
 > Adjusting the demo PDFs so lines both match and mismatch is parked (plan §10) and would slot in
