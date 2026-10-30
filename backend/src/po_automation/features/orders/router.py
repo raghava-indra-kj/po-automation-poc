@@ -14,6 +14,7 @@ from starlette.background import BackgroundTask
 
 from ...api.errors import ApiException
 from ...core.request_references import REQUEST_REFERENCE_PATTERN
+from ..resolutions.contracts import ResolutionBody
 from .contracts import (
     AcceptBody,
     AcceptedOrder,
@@ -155,6 +156,16 @@ def accept_request(
     body: AcceptBody | None = None,
 ) -> AcceptedOrder:
     return service.accept_request(request_id, allow_duplicate=body.allow_duplicate if body else False)
+
+
+@request_router.post("/{request_id}/lines/{line_number}/resolutions", response_model=RequestDetails)
+def resolve_line(
+    request_id: RequestIdentifier,
+    line_number: Annotated[int, APIPath(ge=1, le=2_147_483_647)],
+    body: ResolutionBody,
+    service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+) -> RequestDetails:
+    return service.resolve_line(request_id, line_number, body)
 
 
 @request_router.post("/{request_id}/reject", response_model=RejectedRequest)

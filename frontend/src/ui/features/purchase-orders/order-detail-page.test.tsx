@@ -90,6 +90,7 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
         acceptedAt: '2026-10-09T11:42:00+00:00',
         createdAt: '2026-10-09T11:42:00+00:00',
         updatedAt: '2026-10-09T11:42:00+00:00',
+        resolutions: [],
         ...changes,
     };
 }
@@ -328,5 +329,54 @@ describe('accepted Purchase Order detail', () => {
         vi.mocked(getOrder).mockResolvedValue(fixture());
         await user.click(screen.getByRole('button', { name: 'Try again' }));
         await waitFor(() => expect(screen.getByText('Chromatica Labs')).toBeInTheDocument());
+    });
+
+    it('lists the review resolutions that shaped the order, oldest first', async () => {
+        vi.mocked(getOrder).mockResolvedValue(
+            fixture({
+                resolutions: [
+                    {
+                        id: 3,
+                        lineNumber: 2,
+                        issue: 'NOT_SUPPLIED',
+                        action: 'MAP_PRODUCT',
+                        field: 'product_code',
+                        oldValue: 'DEV-20',
+                        newValue: 'DEV-20L',
+                        note: 'Customer still uses the old code',
+                        createdAt: '2026-10-09T11:30:00+00:00',
+                    },
+                    {
+                        id: 4,
+                        lineNumber: 1,
+                        issue: 'NOT_FULL_SHIPPERS',
+                        action: 'KEEP_AS_ORDERED',
+                        field: 'quantity',
+                        oldValue: '25',
+                        newValue: '25',
+                        note: null,
+                        createdAt: '2026-10-09T11:42:00+00:00',
+                    },
+                ],
+            }),
+        );
+        renderDetail();
+
+        const heading = await screen.findByRole('button', { name: /Resolutions/ });
+        const section = heading.closest('section')!;
+        const entries = within(section).getAllByRole('listitem');
+        expect(entries).toHaveLength(2);
+        expect(entries[0]).toHaveTextContent('Line 2 · Not supplied');
+        expect(entries[0]).toHaveTextContent('Mapped to product DEV-20L (was DEV-20)');
+        expect(entries[0]).toHaveTextContent('Note: Customer still uses the old code');
+        expect(entries[1]).toHaveTextContent('Line 1 · Not full shippers');
+        expect(entries[1]).toHaveTextContent('Kept the quantity as ordered: 25');
+    });
+
+    it('has no resolutions section when nothing needed resolving', async () => {
+        vi.mocked(getOrder).mockResolvedValue(fixture());
+        renderDetail();
+        await screen.findByText('Chromatica Labs');
+        expect(screen.queryByRole('button', { name: /Resolutions/ })).not.toBeInTheDocument();
     });
 });

@@ -299,7 +299,8 @@
                 "priceMismatch": "Price mismatch",
                 "missingPoPrice": "No price on PO",
                 "notFullShippers": "Not full shippers",
-                "belowOneShipper": "Below one shipper"
+                "belowOneShipper": "Below one shipper",
+                "kept": "Kept: {{issue}}"
             },
             "product": {
                 "label": "Product",
@@ -331,7 +332,53 @@
                 "blocking_other": "{{count}} blocking issues",
                 "warnings_one": "{{count}} warning",
                 "warnings_other": "{{count}} warnings",
+                "kept_one": "{{count}} kept as sent",
+                "kept_other": "{{count}} kept as sent",
+                "resolved": "All line issues are resolved.",
+                "resolveBeforeAccept": "Resolve the blocking issues before accepting this PO.",
                 "unsaved": "Save your changes to check the edited lines again."
+            }
+        },
+        "resolutions": {
+            "title": "Resolutions",
+            "lineIssue": "Line {{number}} · {{issue}}",
+            "note": "Note: {{note}}",
+            "resolveIssue": "Resolve {{issue}}",
+            "lockedFields": "Product code, quantity and unit price on a flagged line change only through these actions.",
+            "saveFirst": "Save or discard your changes before resolving lines.",
+            "busy": "Wait for the current save to finish.",
+            "applied": "Line updated and checked again.",
+            "applying": "Applying…",
+            "failed": "The action could not be applied. Refresh the request and try again.",
+            "noteLabel": "Note (optional)",
+            "notePlaceholder": "Anything worth recording, e.g. who agreed to it",
+            "pickProduct": "Product to use for this line",
+            "actions": {
+                "useOurPrice": "Use our price",
+                "keepCustomerPrice": "Keep customer price",
+                "mapProduct": "Map to a product",
+                "removeLine": "Remove line",
+                "applyRoundedQty": "Apply rounded quantity",
+                "roundUpToOneShipper": "Round up to one shipper",
+                "keepAsOrdered": "Keep as ordered"
+            },
+            "confirm": {
+                "useOurPrice": "Line {{number}} ({{issue}}): replace the PO price with our expected price.",
+                "keepCustomerPrice": "Line {{number}} ({{issue}}): keep the price the customer sent.",
+                "mapProduct": "Line {{number}} ({{issue}}): use one of our products for this line.",
+                "removeLine": "Line {{number}} ({{issue}}): remove this line from the PO.",
+                "applyRoundedQty": "Line {{number}} ({{issue}}): round the quantity down to full shippers.",
+                "roundUpToOneShipper": "Line {{number}} ({{issue}}): raise the quantity to one full shipper.",
+                "keepAsOrdered": "Line {{number}} ({{issue}}): keep the quantity the customer ordered."
+            },
+            "history": {
+                "useOurPrice": "Used our price: {{old}} → {{new}}",
+                "keepCustomerPrice": "Kept the customer price {{new}}",
+                "mapProduct": "Mapped to product {{new}} (was {{old}})",
+                "removeLine": "Removed the line: {{old}}",
+                "applyRoundedQty": "Rounded down to full shippers: {{old}} → {{new}}",
+                "roundUpToOneShipper": "Rounded up to one shipper: {{old}} → {{new}}",
+                "keepAsOrdered": "Kept the quantity as ordered: {{new}}"
             }
         },
         "save": {

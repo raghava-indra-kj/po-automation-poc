@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -9,8 +10,16 @@ from sqlalchemy.orm import Session
 from ...infra.database.models.line_checks import PoLineCheck
 from ...infra.database.models.orders import PORequestItem
 from ...infra.database.models.products import Product, ProductDiscountSlab
+from ...infra.database.models.resolutions import PoLineResolution
 from .contracts import LineCheck
-from .rules import DiscountSlabTerms, ProductTerms, check_line
+from .rules import DiscountSlabTerms, ProductTerms, check_line, line_issues
+
+# A "keep" decision applies to one value: changing the kept field makes the issue open again.
+KEEP_ACTIONS = {
+    "PRICE_MISMATCH": ("KEEP_CUSTOMER_PRICE", "unit_price"),
+    "NOT_FULL_SHIPPERS": ("KEEP_AS_ORDERED", "quantity"),
+    "BELOW_ONE_SHIPPER": ("KEEP_AS_ORDERED", "quantity"),
+}
 
 
 def normalize_code(code: str | None) -> str | None:
@@ -18,6 +27,30 @@ def normalize_code(code: str | None) -> str | None:
     if code is None:
         return None
     return code.strip().lower() or None
+
+
+def decimal_text(value: Decimal | None) -> str | None:
+    """Plain text without trailing zeros, so 24.000 and 24 are the same recorded value."""
+    if value is None:
+        return None
+    text = format(value.normalize(), "f")
+    return "0" if text in ("-0", "") else text
+
+
+def _kept_issues(issues: list[str], item: PORequestItem, latest: dict[tuple[int, str], PoLineResolution]) -> list[str]:
+    kept = []
+    for issue in issues:
+        if issue not in KEEP_ACTIONS:
+            continue
+        action, field = KEEP_ACTIONS[issue]
+        resolution = latest.get((item.line_number, issue))
+        if (
+            resolution is not None
+            and resolution.action == action
+            and resolution.new_value == decimal_text(getattr(item, field))
+        ):
+            kept.append(issue)
+    return kept
 
 
 def _product_terms(session: Session, codes: set[str]) -> dict[str, ProductTerms]:
@@ -73,29 +106,43 @@ def refresh_line_checks(session: Session, request_id: int, *, now: datetime) -> 
 def load_line_checks(session: Session, request_id: int) -> list[LineCheck]:
     """Saved results in line order; the product name is read live and is null once the product is deleted."""
     rows = session.execute(
-        select(PoLineCheck, PORequestItem.line_number, Product.name)
+        select(PoLineCheck, PORequestItem, Product.name)
         .join(PORequestItem, PORequestItem.id == PoLineCheck.request_item_id)
         .outerjoin(Product, Product.id == PoLineCheck.product_id)
         .where(PORequestItem.request_id == request_id)
         .order_by(PORequestItem.line_number)
     ).all()
-    return [
-        LineCheck.model_validate(
-            {
-                "line_number": line_number,
-                "product_id": check.product_id,
-                "product_name": product_name,
-                "product_match_status": check.product_match_status,
-                "list_price": check.list_price,
-                "discount_pct": check.discount_pct,
-                "expected_unit_price": check.expected_unit_price,
-                "price_status": check.price_status,
-                "shipper_size": check.shipper_size,
-                "suggested_quantity": check.suggested_quantity,
-                "quantity_status": check.quantity_status,
-                "checked_at": check.checked_at.replace(tzinfo=UTC),
-            },
-            by_name=True,
-        )
-        for check, line_number, product_name in rows
-    ]
+    latest: dict[tuple[int, str], PoLineResolution] = {}
+    for resolution in session.scalars(
+        select(PoLineResolution).where(PoLineResolution.request_id == request_id).order_by(PoLineResolution.id)
+    ):
+        latest[(resolution.line_number, resolution.issue)] = resolution
+    results = []
+    for check, item, product_name in rows:
+        issues = line_issues(check.product_match_status, check.price_status, check.quantity_status)
+        results.append(_line_check(check, item, product_name, issues, _kept_issues(issues, item, latest)))
+    return results
+
+
+def _line_check(
+    check: PoLineCheck, item: PORequestItem, product_name: str | None, issues: list[str], kept: list[str]
+) -> LineCheck:
+    return LineCheck.model_validate(
+        {
+            "line_number": item.line_number,
+            "product_id": check.product_id,
+            "product_name": product_name,
+            "product_match_status": check.product_match_status,
+            "list_price": check.list_price,
+            "discount_pct": check.discount_pct,
+            "expected_unit_price": check.expected_unit_price,
+            "price_status": check.price_status,
+            "shipper_size": check.shipper_size,
+            "suggested_quantity": check.suggested_quantity,
+            "quantity_status": check.quantity_status,
+            "issues": issues,
+            "kept_issues": kept,
+            "checked_at": check.checked_at.replace(tzinfo=UTC),
+        },
+        by_name=True,
+    )

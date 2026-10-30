@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from processing_fixtures import processing_test_database
+from processing_fixtures import processing_test_database, seed_sample_products
 from sqlalchemy import event, func, select
 
 import po_automation.app as app_module
@@ -334,6 +334,7 @@ def test_gmail_to_confirmed_po_reset_and_resync(tmp_path: Path):
 
     google = MockGoogle()
     engine, factory, gateway, oauth, sync, worker, storage = create_services(tmp_path, google)
+    seed_sample_products(factory)
     ai = FakeAI([{"classification": "PO"}, {"classification": "NOT_PO"}, sample_po()])
     for stage, handler in PODocumentPipeline(factory, storage, worker.service, ai).handlers().items():
         worker.register(stage, handler)
@@ -415,6 +416,7 @@ def test_full_http_manual_po_lifecycle_through_demo_reset(tmp_path: Path, monkey
     from test_po_ai_pipeline import FakeAI, sample_po
 
     engine, factory = processing_test_database(tmp_path / "integration.sqlite")
+    seed_sample_products(factory)
     ai = FakeAI([{"classification": "PO"}, sample_po()])
 
     class FakeDatabase:

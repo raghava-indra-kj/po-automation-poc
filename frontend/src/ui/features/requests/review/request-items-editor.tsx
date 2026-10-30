@@ -4,10 +4,11 @@ import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
 import type { LineCheck } from '@/infra/api/po-automation/contracts/line-checks';
+import type { LineResolution } from '@/infra/api/po-automation/contracts/resolutions';
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestAmount, formatRequestQuantity } from '../requests-format';
-import { LineCheckDetails, LineCheckFlags } from './line-check-flags';
+import { LineCheckDetails, LineCheckFlags, type LineResolveHandler } from './line-check-flags';
 import { newReviewItem } from './review-draft';
 import { ReviewField } from './review-field';
 import type { WarningTarget } from './review-warnings';
@@ -21,7 +22,14 @@ type RequestItemsEditorProps = {
     warningTarget?: WarningTarget | null;
     /** Results for the saved lines, matched to draft lines by line number. */
     lineChecks?: LineCheck[];
+    resolutions?: LineResolution[];
+    /** Omitted when lines can no longer be resolved, e.g. after a decision. */
+    onResolve?: LineResolveHandler;
+    resolveDisabledReason?: string | null;
 };
+
+/** On flagged lines these change only through resolution actions, so every change is recorded. */
+const LOCKED_WHEN_FLAGGED: ReadonlySet<EditableItemKey> = new Set(['productCode', 'quantity', 'unitPrice']);
 
 type EditableItemKey = Exclude<keyof POItem, 'lineNumber'>;
 type ItemLabelKey = `review.items.${keyof typeof commonMessages.review.items}`;
@@ -52,10 +60,14 @@ export function RequestItemsEditor({
     errors,
     warningTarget,
     lineChecks = [],
+    resolutions = [],
+    onResolve,
+    resolveDisabledReason,
 }: RequestItemsEditorProps) {
     const { t } = useTranslation(commonNamespace);
     const detailsId = useId();
     const checksByLine = new Map(lineChecks.map((check) => [check.lineNumber, check]));
+    const isFlagged = (lineNumber: number) => (checksByLine.get(lineNumber)?.issues.length ?? 0) > 0;
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
     useEffect(() => {
         const match = warningTarget && /^items\[(\d+)\]\./.exec(warningTarget.path);
@@ -138,6 +150,12 @@ export function RequestItemsEditor({
                                                         <LineCheckDetails
                                                             check={checksByLine.get(selected.lineNumber)!}
                                                             item={selected}
+                                                            resolutions={resolutions.filter(
+                                                                (resolution) =>
+                                                                    resolution.lineNumber === selected.lineNumber,
+                                                            )}
+                                                            onResolve={onResolve}
+                                                            resolveDisabledReason={resolveDisabledReason}
                                                         />
                                                     )}
                                                     {(
@@ -189,7 +207,11 @@ export function RequestItemsEditor({
                                                                             }
                                                                             maxLength={config.maxLength}
                                                                             required={config.required}
-                                                                            isReadOnly={isReadOnly}
+                                                                            isReadOnly={
+                                                                                isReadOnly ||
+                                                                                (LOCKED_WHEN_FLAGGED.has(key) &&
+                                                                                    isFlagged(selected.lineNumber))
+                                                                            }
                                                                             displayValue={displayValue}
                                                                             className={
                                                                                 key === 'description'
@@ -258,7 +280,7 @@ export function RequestItemsEditor({
                                                         <ChevronRight size={15} aria-hidden="true" />
                                                     )}
                                                 </Button>
-                                                {!isReadOnly && (
+                                                {!isReadOnly && !isFlagged(item.lineNumber) && (
                                                     <Button
                                                         isIconOnly
                                                         size="sm"

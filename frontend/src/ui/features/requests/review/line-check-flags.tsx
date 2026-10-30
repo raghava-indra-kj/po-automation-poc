@@ -1,21 +1,27 @@
-import { Chip } from '@heroui/react';
+import { Button, Chip } from '@heroui/react';
 import { AlertTriangle, CheckCircle2, CircleAlert, ShieldCheck } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
 import type { LineCheck } from '@/infra/api/po-automation/contracts/line-checks';
+import {
+    allowedActions,
+    type LineIssue,
+    type LineResolution,
+    type ResolutionAction,
+} from '@/infra/api/po-automation/contracts/resolutions';
 import { formatINRAmount } from '@/core/formatting/currency';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestQuantity } from '../requests-format';
-import { lineCheckIssues, lineIssueSeverity, summarizeLineChecks } from './line-check-issues';
+import { lineIssueKey, lineIssueSeverity, openIssues, summarizeLineChecks } from './line-check-issues';
+import { ResolutionHistory, resolutionActionKey } from './resolution-history';
 import './line-checks.css';
 
 /** Compact flags for an item row; nothing is shown when the line has not been checked yet. */
 export function LineCheckFlags({ check }: { check: LineCheck | undefined }) {
     const { t } = useTranslation(commonNamespace);
     if (!check) return null;
-    const issues = lineCheckIssues(check);
-    if (issues.length === 0) {
+    if (check.issues.length === 0) {
         const passed = check.priceStatus === 'MATCH' && check.quantityStatus === 'FULL_SHIPPERS';
         return (
             <div className="po-line-check-flags">
@@ -27,26 +33,47 @@ export function LineCheckFlags({ check }: { check: LineCheck | undefined }) {
     }
     return (
         <div className="po-line-check-flags">
-            {issues.map((issue) => (
+            {openIssues(check).map((issue) => (
                 <Chip
                     key={issue}
                     size="sm"
                     variant="soft"
                     color={lineIssueSeverity[issue] === 'blocking' ? 'danger' : 'warning'}
                 >
-                    {t(`review.checks.flags.${issue}`)}
+                    {t(`review.checks.flags.${lineIssueKey[issue]}`)}
+                </Chip>
+            ))}
+            {check.keptIssues.map((issue) => (
+                <Chip key={issue} size="sm" variant="soft" color="default">
+                    {t('review.checks.flags.kept', { issue: t(`review.checks.flags.${lineIssueKey[issue]}`) })}
                 </Chip>
             ))}
         </div>
     );
 }
 
-/** What the line was compared with, so a reviewer can see why it was flagged. */
-export function LineCheckDetails({ check, item }: { check: LineCheck; item: POItem }) {
+export type LineResolveHandler = (lineNumber: number, issue: LineIssue, action: ResolutionAction) => void;
+
+/** What the line was compared with, the actions that resolve its open issues, and what was already done. */
+export function LineCheckDetails({
+    check,
+    item,
+    resolutions,
+    onResolve,
+    resolveDisabledReason,
+}: {
+    check: LineCheck;
+    item: POItem;
+    resolutions: LineResolution[];
+    /** Omitted when the request can no longer be changed. */
+    onResolve?: LineResolveHandler;
+    resolveDisabledReason?: string | null;
+}) {
     const { t } = useTranslation(commonNamespace);
     const headingId = useId();
     const matched = check.productMatchStatus === 'MATCHED';
     const discount = check.discountPct === null ? null : `${Number(check.discountPct)}%`;
+    const open = openIssues(check);
 
     let product: string;
     if (check.productMatchStatus === 'MISSING_CODE') product = t('review.checks.product.missingCode');
@@ -112,6 +139,45 @@ export function LineCheckDetails({ check, item }: { check: LineCheck; item: POIt
                     </div>
                 )}
             </dl>
+            {onResolve && open.length > 0 && (
+                <div className="po-line-check-actions">
+                    {open.map((issue) => (
+                        <div
+                            key={issue}
+                            className="po-line-check-action-row"
+                            role="group"
+                            aria-label={t('review.resolutions.resolveIssue', {
+                                issue: t(`review.checks.flags.${lineIssueKey[issue]}`),
+                            })}
+                        >
+                            <span>{t(`review.checks.flags.${lineIssueKey[issue]}`)}</span>
+                            <div className="po-line-check-action-buttons">
+                                {allowedActions[issue].map((action) => (
+                                    <Button
+                                        key={action}
+                                        size="sm"
+                                        variant={action === 'REMOVE_LINE' ? 'danger-soft' : 'secondary'}
+                                        isDisabled={Boolean(resolveDisabledReason)}
+                                        onPress={() => onResolve(check.lineNumber, issue, action)}
+                                    >
+                                        {t(`review.resolutions.actions.${resolutionActionKey[action]}`)}
+                                    </Button>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                    {resolveDisabledReason && <p className="po-line-check-hint">{resolveDisabledReason}</p>}
+                </div>
+            )}
+            {check.issues.length > 0 && onResolve && (
+                <p className="po-line-check-hint">{t('review.resolutions.lockedFields')}</p>
+            )}
+            {resolutions.length > 0 && (
+                <div className="po-line-check-history">
+                    <h5>{t('review.resolutions.title')}</h5>
+                    <ResolutionHistory resolutions={resolutions} showLine={false} />
+                </div>
+            )}
         </section>
     );
 }
@@ -120,7 +186,7 @@ export function LineCheckDetails({ check, item }: { check: LineCheck; item: POIt
 export function LineChecksSummary({ checks, isDirty }: { checks: LineCheck[]; isDirty: boolean }) {
     const { t } = useTranslation(commonNamespace);
     if (checks.length === 0) return null;
-    const { blocking, warnings, linesWithIssues } = summarizeLineChecks(checks);
+    const { blocking, warnings, kept, linesWithIssues } = summarizeLineChecks(checks);
     const clear = blocking === 0 && warnings === 0;
     const Icon = blocking > 0 ? CircleAlert : warnings > 0 ? AlertTriangle : CheckCircle2;
     return (
@@ -132,20 +198,24 @@ export function LineChecksSummary({ checks, isDirty }: { checks: LineCheck[]; is
             <Icon size={16} aria-hidden="true" />
             <div className="po-line-checks-summary-copy">
                 <strong>
-                    {clear
-                        ? t('review.checks.summary.clear', { count: checks.length })
-                        : t('review.checks.summary.issues', { count: linesWithIssues })}
+                    {!clear
+                        ? t('review.checks.summary.issues', { count: linesWithIssues })
+                        : kept > 0
+                          ? t('review.checks.summary.resolved')
+                          : t('review.checks.summary.clear', { count: checks.length })}
                 </strong>
-                {!clear && (
+                {(!clear || kept > 0) && (
                     <span>
                         {[
                             blocking > 0 ? t('review.checks.summary.blocking', { count: blocking }) : null,
                             warnings > 0 ? t('review.checks.summary.warnings', { count: warnings }) : null,
+                            kept > 0 ? t('review.checks.summary.kept', { count: kept }) : null,
                         ]
                             .filter(Boolean)
                             .join(' · ')}
                     </span>
                 )}
+                {blocking > 0 && <span>{t('review.checks.summary.resolveBeforeAccept')}</span>}
                 {isDirty && <span>{t('review.checks.summary.unsaved')}</span>}
             </div>
         </div>

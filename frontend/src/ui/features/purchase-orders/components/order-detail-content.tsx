@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Button } from '@heroui/react';
-import { Building2, CalendarClock, ClipboardList, MapPin, ReceiptText, FileText } from 'lucide-react';
+import { Building2, CalendarClock, ClipboardList, ListChecks, MapPin, ReceiptText, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { OrderDetails } from '@/infra/api/po-automation/contracts/orders';
 import type commonMessages from '../../../../../public/locales/en/common.json';
@@ -8,6 +8,7 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { ReviewSection } from '../../requests/review/review-section';
 import { ReviewField } from '../../requests/review/review-field';
 import { RequestItemsEditor } from '../../requests/review/request-items-editor';
+import { ResolutionHistory } from '../../requests/review/resolution-history';
 import { formatAcceptedAt } from '../orders-format';
 import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
 
@@ -20,7 +21,7 @@ type Field = {
 };
 const ignoreChange = () => undefined;
 const sectionIds = ['info', 'parties', 'addresses', 'items', 'terms'] as const;
-type SectionId = (typeof sectionIds)[number] | 'contact';
+type SectionId = (typeof sectionIds)[number] | 'contact' | 'resolutions';
 
 function Fields({ fields, title, totals }: { fields: Field[]; title?: string; totals?: boolean }) {
     const { t } = useTranslation(commonNamespace);
@@ -59,7 +60,11 @@ export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fi
     const [collapsed, setCollapsed] = useState<Set<SectionId>>(() => new Set());
     const { po } = order;
     const created = formatAcceptedAt(order.createdAt);
-    const activeSectionIds: SectionId[] = order.contactSubmission ? ['contact', ...sectionIds] : [...sectionIds];
+    const activeSectionIds: SectionId[] = [
+        ...(order.contactSubmission ? (['contact'] as const) : []),
+        ...sectionIds,
+        ...(order.resolutions.length > 0 ? (['resolutions'] as const) : []),
+    ];
     const allCollapsed = activeSectionIds.every((id) => collapsed.has(id));
     function toggle(id: SectionId) {
         setCollapsed((previous) => {
@@ -233,6 +238,16 @@ export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fi
                         />
                     </div>
                 </ReviewSection>
+                {order.resolutions.length > 0 && (
+                    <ReviewSection
+                        title={t('review.resolutions.title')}
+                        icon={ListChecks}
+                        collapsed={collapsed.has('resolutions')}
+                        onToggle={() => toggle('resolutions')}
+                    >
+                        <ResolutionHistory resolutions={order.resolutions} showLine />
+                    </ReviewSection>
+                )}
                 <ReviewSection
                     title={t('review.sections.deliveryTerms')}
                     icon={CalendarClock}

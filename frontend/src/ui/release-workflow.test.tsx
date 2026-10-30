@@ -83,6 +83,7 @@ const request: RequestDetails = {
         notes: null,
     },
     lineChecks: [],
+    resolutions: [],
     extractionWarnings: [],
     extraction: { jobId: 27, status: 'SUCCEEDED', attemptCount: 1, lastErrorCode: null, lastErrorMessage: null },
     rejectionReason: null,
@@ -148,6 +149,7 @@ beforeEach(() => {
         acceptedAt: timestamp,
         createdAt: timestamp,
         updatedAt: timestamp,
+        resolutions: [],
     };
     vi.mocked(getOrder).mockResolvedValue(confirmed);
 });

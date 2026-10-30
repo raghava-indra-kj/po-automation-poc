@@ -11,6 +11,7 @@ from ...core.currency import APP_CURRENCY
 from ..contact.contracts import ContactDetails
 from ..line_checks.contracts import LineCheck
 from ..po_processing.contracts import ExtractedPO
+from ..resolutions.contracts import LineResolution
 
 OrderSortColumn = Literal[
     "poNumber", "buyerName", "supplierName", "poDate", "createdAt", "requestedDeliveryDate", "itemCount", "grandTotal"
@@ -196,6 +197,7 @@ class RequestDetails(ApiSchema):
     po: ExtractedPO
     extraction_warnings: list[dict[str, str]]
     line_checks: list[LineCheck]
+    resolutions: list[LineResolution]
     extraction: ExtractionStatus | None
     rejection_reason: str | None
     reviewed_at: datetime | None
@@ -277,3 +279,5 @@ class OrderDetails(ApiSchema):
     accepted_at: datetime
     created_at: datetime
     updated_at: datetime
+    # Reviewer actions on the source request's lines; the Excel export does not use them.
+    resolutions: list[LineResolution] = []

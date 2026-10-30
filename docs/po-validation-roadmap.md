@@ -63,21 +63,21 @@
 
 *Goal: every flag can be resolved through recorded actions, and the history appears on the PO.*
 
-- [ ] **4.1 Model & migration** — `PoLineResolution` model and migration for `po_line_resolutions`
+- [x] **4.1 Model & migration** — `PoLineResolution` model and migration for `po_line_resolutions`
   (plan §8.4).
-- [ ] **4.2 Resolution API** — endpoint to apply an action to a line (with optional note):
+- [x] **4.2 Resolution API** — endpoint to apply an action to a line (with optional note):
   validates the action is allowed for the line's current issue, applies the change, logs old → new
   value, and re-runs checks.
-- [ ] **4.3 Edit guard** — on flagged lines, price, quantity and product code can change only
+- [x] **4.3 Edit guard** — on flagged lines, price, quantity and product code can change only
   through resolution actions.
-- [ ] **4.4 Accept rules** — Accept refused while blocking issues remain; untouched warnings are
+- [x] **4.4 Accept rules** — Accept refused while blocking issues remain; untouched warnings are
   logged as `KEEP_AS_ORDERED` on Accept.
-- [ ] **4.5 Order API** — include resolution records in the purchase order detail response
+- [x] **4.5 Order API** — include resolution records in the purchase order detail response
   (via `source_request_id`).
-- [ ] **4.6 Review screen actions** — action buttons per flag, optional note, blocking-issue counter,
+- [x] **4.6 Review screen actions** — action buttons per flag, optional note, blocking-issue counter,
   Accept disabled until resolved.
-- [ ] **4.7 PO screen** — Resolutions section on the purchase order detail page.
-- [ ] **4.8 Tests** — each action per issue, edit guard, accept blocking, auto-logged warnings,
+- [x] **4.7 PO screen** — Resolutions section on the purchase order detail page.
+- [x] **4.8 Tests** — each action per issue, edit guard, accept blocking, auto-logged warnings,
   API and screen tests.
 
 ## Milestone 5 — Customer emails

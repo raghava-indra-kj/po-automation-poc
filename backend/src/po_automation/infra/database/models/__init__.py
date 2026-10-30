@@ -7,6 +7,7 @@ from .line_checks import PoLineCheck
 from .orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from .processing import ProcessingAttempt, ProcessingJob
 from .products import Product, ProductDiscountSlab
+from .resolutions import PoLineResolution
 
 __all__ = [
     "ContactSubmission",
@@ -17,6 +18,7 @@ __all__ = [
     "PORequest",
     "PORequestItem",
     "PoLineCheck",
+    "PoLineResolution",
     "ProcessingAttempt",
     "ProcessingJob",
     "Product",

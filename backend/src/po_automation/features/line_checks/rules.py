@@ -34,6 +34,23 @@ class LineCheckResult:
     quantity_status: str
 
 
+BLOCKING_ISSUES = frozenset({"PRICE_MISMATCH", "MISSING_PO_PRICE", "NOT_SUPPLIED", "MISSING_CODE"})
+
+
+def line_issues(product_match_status: str, price_status: str, quantity_status: str) -> list[str]:
+    """Problems a reviewer must resolve; product and price problems block acceptance, shipper ones warn."""
+    issues = []
+    if product_match_status in ("NOT_SUPPLIED", "MISSING_CODE"):
+        issues.append(product_match_status)
+    if price_status == "MISMATCH":
+        issues.append("PRICE_MISMATCH")
+    elif price_status == "MISSING_PO_PRICE":
+        issues.append("MISSING_PO_PRICE")
+    if quantity_status in ("NOT_FULL_SHIPPERS", "BELOW_ONE_SHIPPER"):
+        issues.append(quantity_status)
+    return issues
+
+
 def discount_for(quantity: Decimal, slabs: tuple[DiscountSlabTerms, ...]) -> Decimal:
     """The slab whose inclusive range contains the quantity; a quantity in no slab gets no discount."""
     for slab in slabs:

@@ -4,6 +4,7 @@ import sqlite3
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 
 from sqlalchemy import DefaultClause, Integer, MetaData, create_engine, event, text
@@ -17,6 +18,7 @@ import po_automation.infra.database.models  # noqa: F401
 from po_automation.infra.database.base import Base
 from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
+from po_automation.infra.database.models.products import Product
 
 
 @compiles(current_timestamp, "sqlite")
@@ -99,3 +101,17 @@ def create_gmail_message(factory: sessionmaker[Session]) -> int:
         session.add(message)
         session.flush()
         return message.id
+
+
+def seed_sample_products(factory: sessionmaker[Session]) -> None:
+    """A product master matching the sample PO lines exactly, so their line checks raise no issues.
+
+    Acceptance is refused while lines have blocking issues; tests about other behaviour start clean.
+    """
+    with factory.begin() as session:
+        session.add_all(
+            [
+                Product(sku="HC-1N", name="Hair Color 1N", uom="pieces", shipper_size=1, list_price=Decimal("245")),
+                Product(sku="DEV-20", name="Developer", uom="L", shipper_size=1, list_price=Decimal("300")),
+            ]
+        )

@@ -13,8 +13,10 @@ import {
     checkRequestDuplicate,
     getRequest,
     rejectRequest,
+    resolveLine,
     saveRequest,
 } from '@/infra/api/po-automation/requests';
+import { listProducts } from '@/infra/api/po-automation/products';
 import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
 import RequestReviewPage from '../pages/request-review-page';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
@@ -35,7 +37,10 @@ vi.mock('@/infra/api/po-automation/requests', () => ({
     saveRequest: vi.fn(),
     acceptRequest: vi.fn(),
     rejectRequest: vi.fn(),
+    resolveLine: vi.fn(),
 }));
+
+vi.mock('@/infra/api/po-automation/products', () => ({ listProducts: vi.fn() }));
 
 const testI18n = i18next.createInstance();
 beforeAll(async () => {
@@ -110,6 +115,7 @@ function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
             notes: null,
         },
         lineChecks: [],
+        resolutions: [],
         extractionWarnings: [
             { code: 'missing_required', field: 'buyer.address', message: 'Buyer address is missing.' },
         ],
@@ -1150,6 +1156,8 @@ describe('line checks', () => {
             shipperSize: 3,
             suggestedQuantity: null,
             quantityStatus: 'FULL_SHIPPERS' as const,
+            issues: [] as RequestDetails['lineChecks'][number]['issues'],
+            keptIssues: [] as RequestDetails['lineChecks'][number]['keptIssues'],
             checkedAt: '2026-10-09T10:00:00+00:00',
             ...changes,
         };
@@ -1165,6 +1173,7 @@ describe('line checks', () => {
                         priceStatus: 'MISMATCH',
                         shipperSize: 24,
                         quantityStatus: 'BELOW_ONE_SHIPPER',
+                        issues: ['PRICE_MISMATCH', 'BELOW_ONE_SHIPPER'],
                     }),
                     check(2, {
                         productId: null,
@@ -1176,6 +1185,7 @@ describe('line checks', () => {
                         priceStatus: 'NOT_CHECKED',
                         shipperSize: null,
                         quantityStatus: 'NOT_CHECKED',
+                        issues: ['NOT_SUPPLIED'],
                     }),
                 ],
             }),
@@ -1210,7 +1220,12 @@ describe('line checks', () => {
         vi.mocked(getRequest).mockResolvedValue(
             fixture({
                 lineChecks: [
-                    check(1, { shipperSize: 2, suggestedQuantity: '2.000', quantityStatus: 'NOT_FULL_SHIPPERS' }),
+                    check(1, {
+                        shipperSize: 2,
+                        suggestedQuantity: '2.000',
+                        quantityStatus: 'NOT_FULL_SHIPPERS',
+                        issues: ['NOT_FULL_SHIPPERS'],
+                    }),
                     check(2, { shipperSize: 2 }),
                 ],
             }),
@@ -1254,11 +1269,166 @@ describe('line checks', () => {
             fixture({
                 status: 'ACCEPTED',
                 purchaseOrderId: 35,
-                lineChecks: [check(1, { priceStatus: 'MISMATCH' }), check(2)],
+                lineChecks: [check(1, { priceStatus: 'MISMATCH', issues: ['PRICE_MISMATCH'] }), check(2)],
             }),
         );
         renderReview();
         expect(await screen.findByText('Price mismatch')).toBeInTheDocument();
         expect(screen.queryByRole('status', { name: 'Line checks' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Use our price' })).not.toBeInTheDocument();
+    });
+
+    it('resolves a flagged line with a recorded action and shows the history', async () => {
+        const mismatch = check(1, {
+            expectedUnitPrice: '232.7500',
+            discountPct: '5.00',
+            priceStatus: 'MISMATCH',
+            issues: ['PRICE_MISMATCH'],
+        });
+        vi.mocked(getRequest).mockResolvedValue(fixture({ lineChecks: [mismatch, check(2)] }));
+        const updated = fixture({ lineChecks: [check(1), check(2)] });
+        updated.po.items[0] = { ...updated.po.items[0], unitPrice: '232.7500', lineAmount: '698.25' };
+        updated.resolutions = [
+            {
+                id: 7,
+                lineNumber: 1,
+                issue: 'PRICE_MISMATCH',
+                action: 'USE_OUR_PRICE',
+                field: 'unit_price',
+                oldValue: '245',
+                newValue: '232.75',
+                note: 'Agreed by phone',
+                createdAt: '2026-10-09T10:05:00+00:00',
+            },
+        ];
+        vi.mocked(resolveLine).mockResolvedValue(updated);
+        const user = userEvent.setup();
+        renderReview();
+
+        expect(await screen.findByRole('button', { name: 'Accept' })).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        const actions = screen.getByRole('group', { name: 'Resolve Price mismatch' });
+        await user.click(within(actions).getByRole('button', { name: 'Use our price' }));
+
+        const dialog = await screen.findByRole('dialog', { name: 'Use our price' });
+        expect(dialog).toHaveTextContent('Line 1 (Price mismatch): replace the PO price with our expected price.');
+        await user.type(within(dialog).getByRole('textbox', { name: 'Note (optional)' }), 'Agreed by phone');
+        await user.click(within(dialog).getByRole('button', { name: 'Use our price' }));
+
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Use our price' })).not.toBeInTheDocument());
+        expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 1, {
+            issue: 'PRICE_MISMATCH',
+            action: 'USE_OUR_PRICE',
+            note: 'Agreed by phone',
+        });
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(within(details).getByText('Used our price: ₹245.00 → ₹232.75')).toBeInTheDocument();
+        expect(within(details).getByText('Note: Agreed by phone')).toBeInTheDocument();
+        expect(screen.getByRole('status', { name: 'Line checks' })).toHaveTextContent(
+            'All 2 lines match the product master.',
+        );
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
+    });
+
+    it('maps a line to a product chosen from the product master', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1),
+                    check(2, {
+                        productId: null,
+                        productName: null,
+                        productMatchStatus: 'NOT_SUPPLIED',
+                        priceStatus: 'NOT_CHECKED',
+                        quantityStatus: 'NOT_CHECKED',
+                        issues: ['NOT_SUPPLIED'],
+                    }),
+                ],
+            }),
+        );
+        vi.mocked(listProducts).mockResolvedValue({
+            items: [
+                {
+                    id: 12,
+                    sku: 'DEV-20L',
+                    name: 'Developer 20 vol',
+                    uom: 'L',
+                    shipperSize: 5,
+                    listPrice: '300.0000',
+                    updatedAt: '2026-10-09T09:00:00+00:00',
+                },
+            ],
+            page: 1,
+            pageSize: 20,
+            total: 1,
+            totalPages: 1,
+        });
+        vi.mocked(resolveLine).mockResolvedValue(fixture({ lineChecks: [check(1), check(2)] }));
+        const user = userEvent.setup();
+        renderReview();
+
+        await user.click(await screen.findByRole('button', { name: 'Show details for line 2' }));
+        await user.click(screen.getByRole('button', { name: 'Map to a product' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Map to a product' });
+        const confirm = within(dialog).getByRole('button', { name: 'Map to a product' });
+        expect(confirm).toBeDisabled();
+        await user.click(await within(dialog).findByRole('radio', { name: /DEV-20L/ }));
+        await user.click(confirm);
+
+        await waitFor(() =>
+            expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 2, {
+                issue: 'NOT_SUPPLIED',
+                action: 'MAP_PRODUCT',
+                note: null,
+                productId: 12,
+            }),
+        );
+    });
+
+    it('locks the checked fields of a flagged line and offers removal only as an action', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1),
+                    check(2, { productMatchStatus: 'NOT_SUPPLIED', issues: ['NOT_SUPPLIED'], productId: null }),
+                ],
+            }),
+        );
+        const user = userEvent.setup();
+        renderReview();
+
+        expect(await screen.findByRole('status', { name: 'Line checks' })).toHaveTextContent(
+            'Resolve the blocking issues before accepting this PO.',
+        );
+        expect(screen.getByRole('button', { name: 'Remove line 1' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remove line 2' })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Show details for line 2' }));
+        const details = screen.getByRole('region', { name: 'Details for line 2' });
+        for (const name of ['Product Code', 'Quantity', 'Unit Price']) {
+            expect(within(details).getByRole('textbox', { name })).toHaveAttribute('readonly');
+        }
+        expect(within(details).getByRole('textbox', { name: 'Product Description' })).not.toHaveAttribute('readonly');
+        expect(within(details).getByRole('button', { name: 'Remove line' })).toBeEnabled();
+    });
+
+    it('asks to save unsaved edits before a line can be resolved', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1, { quantityStatus: 'NOT_FULL_SHIPPERS', issues: ['NOT_FULL_SHIPPERS'] }),
+                    check(2),
+                ],
+            }),
+        );
+        const user = userEvent.setup();
+        renderReview();
+
+        await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        await user.type(within(details).getByRole('textbox', { name: 'Product Description' }), ' (new pack)');
+
+        expect(within(details).getByRole('button', { name: 'Keep as ordered' })).toBeDisabled();
+        expect(within(details).getByText('Save or discard your changes before resolving lines.')).toBeInTheDocument();
     });
 });

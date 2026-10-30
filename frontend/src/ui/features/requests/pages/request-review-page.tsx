@@ -25,7 +25,7 @@ import { requestReferenceSchema } from '@/infra/api/po-automation/contracts/comm
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import type { DuplicateOrder, RequestDetails, ReviewPatch } from '@/infra/api/po-automation/contracts/requests';
 import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
-import { acceptRequest, getRequest, rejectRequest, saveRequest } from '@/infra/api/po-automation/requests';
+import { acceptRequest, getRequest, rejectRequest, resolveLine, saveRequest } from '@/infra/api/po-automation/requests';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { CustomerAvatar } from '@/ui/components/customer-avatar';
 import { ErrorState } from '@/ui/components/error-state';
@@ -42,6 +42,8 @@ import { clonePO, isReviewDirty, poValueAtPath, validateReviewPatch } from '../r
 import { ReviewField } from '../review/review-field';
 import { RequestDuplicateBanner } from '../review/request-duplicate-banner';
 import { LineChecksSummary } from '../review/line-check-flags';
+import { summarizeLineChecks } from '../review/line-check-issues';
+import { ResolveLineDialog, type ResolveTarget } from '../review/resolve-line-dialog';
 import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
 import '../review/request-review.css';
 
@@ -268,6 +270,7 @@ export default function RequestReviewPage() {
     useEffect(() => () => saveToasts.clear(), [saveToasts]);
     const [rejectOpen, setRejectOpen] = useState(false);
     const [duplicateOrder, setDuplicateOrder] = useState<DuplicateOrder | null>(null);
+    const [resolveTarget, setResolveTarget] = useState<ResolveTarget | null>(null);
     const [rejectionReason, setRejectionReason] = useState('');
     const [rejectionValidation, setRejectionValidation] = useState<string | null>(null);
     const [acceptPhase, setAcceptPhase] = useState<'saving' | 'accepting' | null>(null);
@@ -322,6 +325,35 @@ export default function RequestReviewPage() {
             setDraft(clonePO(snapshot));
             setValidationErrors({});
             saveToasts.add({ title: t('review.save.success'), variant: 'success' }, { timeout: 4000 });
+            queryClient.setQueryData(poQueryKeys.requests.detail(requestId), updated);
+            void queryClient.invalidateQueries({ queryKey: poQueryKeys.requests.lists });
+        },
+    });
+
+    // A resolution changes the saved lines on the server, so the draft restarts from the returned request.
+    const resolving = useMutation({
+        mutationFn: ({
+            target,
+            note,
+            productId,
+        }: {
+            target: ResolveTarget;
+            note: string | null;
+            productId: number | null;
+        }) =>
+            resolveLine(requestId, target.lineNumber, {
+                issue: target.issue,
+                action: target.action,
+                note,
+                ...(productId !== null ? { productId } : {}),
+            }),
+        onSuccess: (updated: RequestDetails) => {
+            const snapshot = clonePO(updated.po);
+            setSavedPO(snapshot);
+            setDraft(clonePO(snapshot));
+            setValidationErrors({});
+            setResolveTarget(null);
+            saveToasts.add({ title: t('review.resolutions.applied'), variant: 'success' }, { timeout: 4000 });
             queryClient.setQueryData(poQueryKeys.requests.detail(requestId), updated);
             void queryClient.invalidateQueries({ queryKey: poQueryKeys.requests.lists });
         },
@@ -395,7 +427,20 @@ export default function RequestReviewPage() {
     const isDirty = isReviewDirty(savedPO, draft);
     const editable = requestQuery.data?.status === 'PENDING_REVIEW';
     const deciding = accepting.isPending || rejecting.isPending;
-    const isReadOnly = !editable || saving.isPending || deciding || rejectOpen || duplicateOrder !== null;
+    const isReadOnly =
+        !editable ||
+        saving.isPending ||
+        deciding ||
+        rejectOpen ||
+        duplicateOrder !== null ||
+        resolving.isPending ||
+        resolveTarget !== null;
+    const openBlockingIssues = summarizeLineChecks(requestQuery.data?.lineChecks ?? []).blocking;
+    const resolveDisabledReason = isDirty
+        ? t('review.resolutions.saveFirst')
+        : saving.isPending || deciding
+          ? t('review.resolutions.busy')
+          : null;
     const blocker = useBlocker(
         ({ currentLocation, nextLocation }) =>
             !allowDecisionNavigationRef.current && isDirty && currentLocation.pathname !== nextLocation.pathname,
@@ -996,6 +1041,16 @@ export default function RequestReviewPage() {
                                                 errors={fieldErrors}
                                                 warningTarget={warningTarget}
                                                 lineChecks={request.lineChecks}
+                                                resolutions={request.resolutions}
+                                                onResolve={
+                                                    editable
+                                                        ? (lineNumber, issue, action) => {
+                                                              resolving.reset();
+                                                              setResolveTarget({ lineNumber, issue, action });
+                                                          }
+                                                        : undefined
+                                                }
+                                                resolveDisabledReason={resolveDisabledReason}
                                             />
                                             <div className="po-review-totals" data-review-path="totals" tabIndex={-1}>
                                                 <ReviewFields
@@ -1076,7 +1131,7 @@ export default function RequestReviewPage() {
                                                 <Button
                                                     size="sm"
                                                     variant="primary"
-                                                    isDisabled={saving.isPending || deciding}
+                                                    isDisabled={saving.isPending || deciding || openBlockingIssues > 0}
                                                     isPending={accepting.isPending}
                                                     onPress={() => accept()}
                                                 >
@@ -1104,6 +1159,17 @@ export default function RequestReviewPage() {
             )}
             <Toast.Provider queue={saveToasts} placement="bottom end" />
             <DiscardChangesDialog blocker={blocker} isSaving={saving.isPending || deciding} />
+            <ResolveLineDialog
+                target={resolveTarget}
+                isPending={resolving.isPending}
+                error={
+                    resolving.isError ? getSafeErrorMessage(resolving.error) || t('review.resolutions.failed') : null
+                }
+                onClose={() => setResolveTarget(null)}
+                onConfirm={(note, productId) => {
+                    if (resolveTarget) resolving.mutate({ target: resolveTarget, note, productId });
+                }}
+            />
             <DuplicateOrderDialog
                 order={duplicateOrder}
                 isPending={accepting.isPending}

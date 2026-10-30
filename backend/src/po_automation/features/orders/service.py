@@ -24,6 +24,14 @@ from ..po_processing.contracts import (
     extraction_warnings,
 )
 from ..processing.service import utc_database_now
+from ..resolutions.contracts import ResolutionBody
+from ..resolutions.service import (
+    apply_resolution,
+    guard_flagged_edits,
+    load_resolutions,
+    log_untouched_warnings,
+    open_blocking_issues,
+)
 from .contracts import (
     AcceptedOrder,
     CustomerList,
@@ -333,6 +341,7 @@ class PurchaseOrderService:
                 email_subject=request.email_subject,
                 extraction_warnings=request.extraction_warnings or [],
                 line_checks=load_line_checks(session, request.id),
+                resolutions=load_resolutions(session, request.id),
                 extraction=(
                     self._dto(
                         ExtractionStatus,
@@ -383,6 +392,7 @@ class PurchaseOrderService:
                 for name, value in updates["totals"].items():
                     setattr(request, name, value)
             if "items" in updates:
+                guard_flagged_edits(session, request.id, updates["items"])
                 session.execute(delete(PORequestItem).where(PORequestItem.request_id == request.id))
                 session.flush()
                 session.add_all(PORequestItem(request_id=request.id, **item) for item in updates["items"])
@@ -390,6 +400,16 @@ class PurchaseOrderService:
                 # Saved lines are re-checked against the current product master.
                 refresh_line_checks(session, request.id, now=utc_database_now())
             session.flush()
+            po = self._po_data(request, self._draft_items(session, request.id))
+            request.extraction_warnings = extraction_warnings(po)
+        return self.get_request(request_id)
+
+    def resolve_line(self, request_id: int | str, line_number: int, body: ResolutionBody) -> RequestDetails:
+        """Apply one recorded reviewer action to a flagged line."""
+        with self.factory.begin() as session:
+            request = self._request(session, request_id, lock=True)
+            self._editable(request)
+            apply_resolution(session, request.id, line_number, body, now=utc_database_now())
             po = self._po_data(request, self._draft_items(session, request.id))
             request.extraction_warnings = extraction_warnings(po)
         return self.get_request(request_id)
@@ -479,6 +499,16 @@ class PurchaseOrderService:
                     "Complete the required PO fields and valid line items before acceptance.",
                     "requests.invalid_po",
                 )
+            checks = load_line_checks(session, request.id)
+            blocking = open_blocking_issues(checks)
+            if blocking:
+                raise ApiException(
+                    422,
+                    "Unresolved line issues",
+                    f"Resolve the {blocking} blocking line issue(s) before accepting this PO.",
+                    "requests.unresolved_issues",
+                    data={"blockingIssues": blocking},
+                )
             if not allow_duplicate:
                 existing = self._matching_order(
                     session, request.id, customer_name=request.buyer_name, po_number=request.po_number
@@ -492,6 +522,7 @@ class PurchaseOrderService:
                         data=existing.model_dump(mode="json", by_alias=True),
                     )
             now = utc_database_now()
+            log_untouched_warnings(session, request.id, checks, now=now)
             order = PurchaseOrder(
                 source_request_id=request.id,
                 accepted_at=now,
@@ -686,6 +717,7 @@ class PurchaseOrderService:
                 source_request_id=order.source_request_id,
                 source_request_reference=order.source_request.reference,
                 po=po,
+                resolutions=load_resolutions(session, order.source_request_id),
                 accepted_at=self._timestamp(order.accepted_at),
                 created_at=self._timestamp(order.created_at),
                 updated_at=self._timestamp(order.updated_at),

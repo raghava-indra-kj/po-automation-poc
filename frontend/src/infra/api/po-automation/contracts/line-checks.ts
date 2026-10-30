@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { decimalSchema, timestampSchema } from './common';
+import { lineIssueSchema } from './resolutions';
 
 export const productMatchStatusSchema = z.enum(['MATCHED', 'NOT_SUPPLIED', 'MISSING_CODE']);
 export const priceStatusSchema = z.enum(['MATCH', 'MISMATCH', 'MISSING_PO_PRICE', 'NOT_CHECKED']);
@@ -18,6 +19,9 @@ export const lineCheckSchema = z.strictObject({
     shipperSize: z.number().int().nullable(),
     suggestedQuantity: decimalSchema.nullable(),
     quantityStatus: quantityStatusSchema,
+    issues: z.array(lineIssueSchema),
+    /** Issues the reviewer kept as sent; valid while the kept value is still on the line. */
+    keptIssues: z.array(lineIssueSchema),
     checkedAt: timestampSchema,
 });
 

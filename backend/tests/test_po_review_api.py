@@ -11,7 +11,7 @@ import pytest
 from document_fixtures import docx_bytes, pdf_bytes, xlsx_bytes
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
-from processing_fixtures import processing_test_database
+from processing_fixtures import processing_test_database, seed_sample_products
 from pydantic import SecretStr
 from sqlalchemy import func, select
 from test_po_ai_pipeline import FakeAI, sample_po
@@ -29,6 +29,7 @@ from po_automation.infra.database.models.orders import PORequest, PORequestItem,
 @pytest.fixture
 def application(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     engine, factory = processing_test_database(tmp_path / "review.sqlite")
+    seed_sample_products(factory)
     ai = FakeAI([])
 
     class FakeDatabase:
@@ -80,6 +81,9 @@ def assert_problem(response, code: str, status_code: int) -> None:
 
 def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
     client, factory, _app, _ai = application
+    # Text-like codes are supplied products here, so the line passes its checks and the PO can be accepted.
+    product = {"sku": "000123", "name": "Formula", "uom": "pieces", "shipperSize": 1, "listPrice": "245"}
+    assert client.post("/api/v1/products", json=product).status_code == 201
     data = sample_po()
     data["items"][0].update(productCode="000123", hsnCode="003505", description="=SUM(1,2)")
     request_id, _ = create_request(application, data=data)
@@ -438,7 +442,13 @@ def test_accept_creates_immutable_full_snapshot_and_items(application) -> None:
         json={
             "poNumber": "CORRECTED-123",
             "items": [
-                {"lineNumber": 1, "description": "Corrected hair color", "quantity": "12.500", "unitPrice": "50.1000"}
+                {
+                    "lineNumber": 1,
+                    "productCode": "HC-1N",
+                    "description": "Corrected hair color",
+                    "quantity": "12.500",
+                    "unitPrice": "245.0000",
+                }
             ],
         },
     )
@@ -483,7 +493,11 @@ def test_missing_business_fields_block_accept_until_corrected(application) -> No
     assert (
         client.patch(
             f"/api/v1/requests/{request_id}",
-            json={"poNumber": None, "buyer": {"name": " "}, "items": [{"lineNumber": 1, "quantity": -2}]},
+            json={
+                "poNumber": None,
+                "buyer": {"name": " "},
+                "items": [{"lineNumber": 1, "productCode": "HC-1N", "quantity": -2, "unitPrice": "245"}],
+            },
         ).status_code
         == 200
     )
@@ -499,7 +513,15 @@ def test_missing_business_fields_block_accept_until_corrected(application) -> No
         json={
             "poNumber": "VALID-1",
             "buyer": {"name": "Restored buyer"},
-            "items": [{"lineNumber": 1, "description": "Product", "quantity": "5.000"}],
+            "items": [
+                {
+                    "lineNumber": 1,
+                    "productCode": "HC-1N",
+                    "description": "Product",
+                    "quantity": "5.000",
+                    "unitPrice": "245",
+                }
+            ],
         },
     )
     assert corrected.status_code == 200

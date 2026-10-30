@@ -6,6 +6,10 @@ from typing import Literal
 
 from ...api.schema import ApiSchema
 
+Issue = Literal[
+    "PRICE_MISMATCH", "MISSING_PO_PRICE", "NOT_SUPPLIED", "MISSING_CODE", "NOT_FULL_SHIPPERS", "BELOW_ONE_SHIPPER"
+]
+
 
 class LineCheck(ApiSchema):
     """Check result for one saved request line, identified by its line number."""
@@ -21,4 +25,11 @@ class LineCheck(ApiSchema):
     shipper_size: int | None
     suggested_quantity: Decimal | None
     quantity_status: Literal["FULL_SHIPPERS", "NOT_FULL_SHIPPERS", "BELOW_ONE_SHIPPER", "NOT_CHECKED"]
+    issues: list[Issue]
+    # Issues the reviewer chose to keep as sent, valid only while the kept value is still on the line.
+    kept_issues: list[Issue]
     checked_at: datetime
+
+    @property
+    def open_issues(self) -> list[str]:
+        return [issue for issue in self.issues if issue not in self.kept_issues]

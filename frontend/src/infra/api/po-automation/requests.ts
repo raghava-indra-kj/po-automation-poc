@@ -1,5 +1,6 @@
 import { requestPOApi } from './client';
 import { duplicatePurchaseOrderError } from './duplicate-purchase-order';
+import { resolutionBodySchema, type ResolutionBody } from './contracts/resolutions';
 import {
     acceptBodySchema,
     acceptResponseSchema,
@@ -59,6 +60,18 @@ export async function acceptRequest(requestId: string | number, options?: Accept
     } catch (error) {
         throw duplicatePurchaseOrderError(error) ?? error;
     }
+}
+
+/** Applies one recorded action to a flagged line and returns the re-checked request. */
+export function resolveLine(requestId: string | number, lineNumber: number, body: ResolutionBody) {
+    return requestPOApi(
+        {
+            method: 'POST',
+            url: `/requests/${encodeURIComponent(requestId)}/lines/${lineNumber}/resolutions`,
+            data: resolutionBodySchema.parse(body),
+        },
+        requestDetailsSchema,
+    );
 }
 
 export function rejectRequest(requestId: string | number, reason: string) {

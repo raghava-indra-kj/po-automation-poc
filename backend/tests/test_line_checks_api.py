@@ -2,14 +2,28 @@
 
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import delete, func, select
 from test_po_ai_pipeline import sample_po
-from test_po_review_api import application as application
-from test_po_review_api import create_request
+from test_po_review_api import application as review_application
+from test_po_review_api import assert_problem, create_request
 
 from po_automation.features.line_checks.backfill import check_pending_requests
 from po_automation.infra.database.models.line_checks import PoLineCheck
 from po_automation.infra.database.models.orders import PORequest
+from po_automation.infra.database.models.products import Product
+
+base_application = review_application
+
+
+@pytest.fixture
+def application(base_application):
+    """These tests build their own product master, so start without the shared sample products."""
+    _client, factory, _app, _ai = base_application
+    with factory.begin() as session:
+        session.execute(delete(Product))
+    return base_application
+
 
 # The sample PO has line 1 "HC-1N" (25 pieces at 245.0000) and line 2 "DEV-20" (5 at 300.0000).
 HAIR_COLOR = {
@@ -93,20 +107,39 @@ def test_saving_lines_rechecks_them_but_header_edits_do_not(application) -> None
     assert header_only.status_code == 200, header_only.text
     assert header_only.json()["lineChecks"] == before["lineChecks"]
 
+    # Unflagged fields of flagged lines can still be edited, and a new line is checked when saved.
     items = before["po"]["items"]
-    items[0] = {**items[0], "quantity": "48", "unitPrice": "250"}
-    items[1] = {**items[1], "productCode": None}
-    saved = client.patch(f"/api/v1/requests/{request_id}", json={"items": items})
+    items[0] = {**items[0], "description": "Hair Color 1N (natural black)"}
+    new_line = {**items[0], "lineNumber": 3, "quantity": "48", "unitPrice": "250"}
+    saved = client.patch(f"/api/v1/requests/{request_id}", json={"items": [*items, new_line]})
     assert saved.status_code == 200, saved.text
 
     checks = checks_by_line(saved.json())
-    assert checks[1]["quantityStatus"] == "FULL_SHIPPERS"
-    assert checks[1]["suggestedQuantity"] is None
-    assert checks[1]["priceStatus"] == "MISMATCH"  # 250 on the PO, 245 expected after the 2% slab
-    assert Decimal(checks[1]["expectedUnitPrice"]) == Decimal("245")
-    assert checks[2]["productMatchStatus"] == "MISSING_CODE"
+    assert checks[1]["quantityStatus"] == "NOT_FULL_SHIPPERS"
+    assert checks[3]["quantityStatus"] == "FULL_SHIPPERS"
+    assert checks[3]["suggestedQuantity"] is None
+    assert checks[3]["priceStatus"] == "MISMATCH"  # 250 on the PO, 245 expected after the 2% slab
+    assert Decimal(checks[3]["expectedUnitPrice"]) == Decimal("245")
+    assert checks[3]["issues"] == ["PRICE_MISMATCH"]
     with factory() as session:
-        assert session.scalar(select(func.count()).select_from(PoLineCheck)) == 2
+        assert session.scalar(select(func.count()).select_from(PoLineCheck)) == 3
+
+
+def test_flagged_lines_change_only_through_resolution_actions(application) -> None:
+    client, _factory, _app, _ai = application
+    create_product(client, HAIR_COLOR)
+    request_id, _document_id = create_request(application)
+    items = request_details(client, request_id)["po"]["items"]
+
+    for changed in (
+        [{**items[0], "quantity": "24"}, items[1]],
+        [{**items[0], "unitPrice": "200"}, items[1]],
+        [items[0], {**items[1], "productCode": "HC-1N"}],
+        [items[0]],  # Removing a flagged line also needs its action.
+    ):
+        response = client.patch(f"/api/v1/requests/{request_id}", json={"items": changed})
+        assert_problem(response, "requests.flagged_line_edit", 422)
+    assert [item["quantity"] for item in request_details(client, request_id)["po"]["items"]] == ["25.000", "5.000"]
 
 
 def test_later_master_changes_keep_saved_results_until_lines_are_saved(application) -> None:
@@ -137,6 +170,11 @@ def test_requests_still_processing_have_no_checks(application) -> None:
 
 def test_backfill_checks_only_pending_review_requests(application) -> None:
     client, factory, _app, _ai = application
+    # Products matching the sample PO exactly, so the second request can be accepted.
+    create_product(
+        client, {"sku": "HC-1N", "name": "Hair Color 1N", "uom": "pieces", "shipperSize": 1, "listPrice": "245"}
+    )
+    create_product(client, {"sku": "DEV-20", "name": "Developer", "uom": "L", "shipperSize": 1, "listPrice": "300"})
     pending_id, _ = create_request(application)
     accepted_id, _ = create_request(application, data={**sample_po(), "poNumber": "D-2026-111"})
     assert client.post(f"/api/v1/requests/{accepted_id}/accept").status_code == 200
@@ -144,7 +182,6 @@ def test_backfill_checks_only_pending_review_requests(application) -> None:
         # Simulate requests that were waiting for review before line checks existed.
         session.execute(delete(PoLineCheck))
 
-    create_product(client, HAIR_COLOR)
     assert check_pending_requests(factory) == 1
 
     assert checks_by_line(request_details(client, pending_id))[1]["productMatchStatus"] == "MATCHED"

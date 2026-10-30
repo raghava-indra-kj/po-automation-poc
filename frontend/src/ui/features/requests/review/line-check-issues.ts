@@ -1,41 +1,46 @@
 import type { LineCheck } from '@/infra/api/po-automation/contracts/line-checks';
+import type { LineIssue } from '@/infra/api/po-automation/contracts/resolutions';
 
 export type LineIssueSeverity = 'blocking' | 'warning';
-export type LineIssue =
-    'notSupplied' | 'missingCode' | 'priceMismatch' | 'missingPoPrice' | 'notFullShippers' | 'belowOneShipper';
 
 /** Product and price problems block acceptance; shipper-size problems are warnings. */
 export const lineIssueSeverity: Record<LineIssue, LineIssueSeverity> = {
-    notSupplied: 'blocking',
-    missingCode: 'blocking',
-    priceMismatch: 'blocking',
-    missingPoPrice: 'blocking',
-    notFullShippers: 'warning',
-    belowOneShipper: 'warning',
+    PRICE_MISMATCH: 'blocking',
+    MISSING_PO_PRICE: 'blocking',
+    NOT_SUPPLIED: 'blocking',
+    MISSING_CODE: 'blocking',
+    NOT_FULL_SHIPPERS: 'warning',
+    BELOW_ONE_SHIPPER: 'warning',
 };
 
-export function lineCheckIssues(check: LineCheck): LineIssue[] {
-    const issues: LineIssue[] = [];
-    if (check.productMatchStatus === 'NOT_SUPPLIED') issues.push('notSupplied');
-    if (check.productMatchStatus === 'MISSING_CODE') issues.push('missingCode');
-    if (check.priceStatus === 'MISMATCH') issues.push('priceMismatch');
-    if (check.priceStatus === 'MISSING_PO_PRICE') issues.push('missingPoPrice');
-    if (check.quantityStatus === 'NOT_FULL_SHIPPERS') issues.push('notFullShippers');
-    if (check.quantityStatus === 'BELOW_ONE_SHIPPER') issues.push('belowOneShipper');
-    return issues;
+/** Translation keys under `review.checks.flags`. */
+export const lineIssueKey = {
+    PRICE_MISMATCH: 'priceMismatch',
+    MISSING_PO_PRICE: 'missingPoPrice',
+    NOT_SUPPLIED: 'notSupplied',
+    MISSING_CODE: 'missingCode',
+    NOT_FULL_SHIPPERS: 'notFullShippers',
+    BELOW_ONE_SHIPPER: 'belowOneShipper',
+} as const satisfies Record<LineIssue, string>;
+
+/** Issues still waiting for a reviewer decision. */
+export function openIssues(check: LineCheck): LineIssue[] {
+    return check.issues.filter((issue) => !check.keptIssues.includes(issue));
 }
 
 export function summarizeLineChecks(checks: LineCheck[]) {
     let blocking = 0;
     let warnings = 0;
+    let kept = 0;
     let linesWithIssues = 0;
     for (const check of checks) {
-        const issues = lineCheckIssues(check);
-        if (issues.length) linesWithIssues += 1;
-        for (const issue of issues) {
+        const open = openIssues(check);
+        if (open.length) linesWithIssues += 1;
+        kept += check.keptIssues.length;
+        for (const issue of open) {
             if (lineIssueSeverity[issue] === 'blocking') blocking += 1;
             else warnings += 1;
         }
     }
-    return { blocking, warnings, linesWithIssues };
+    return { blocking, warnings, kept, linesWithIssues };
 }
