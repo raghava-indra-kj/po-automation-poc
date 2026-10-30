@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { contactDetailsSchema } from './contact';
 import { poListFilterShape, refinePOListFilters } from './list-filters';
+import { customerAddressSchema, customerLinkSchema } from './customers';
 import { lineResolutionSchema } from './resolutions';
 import {
     currencySchema,
@@ -67,6 +68,8 @@ export const orderDetailsSchema = z.strictObject({
     createdAt: timestampSchema,
     updatedAt: timestampSchema,
     resolutions: z.array(lineResolutionSchema),
+    customer: customerLinkSchema.nullable(),
+    shipToAddress: customerAddressSchema.nullable(),
 });
 
 export type OrdersQuery = z.infer<typeof ordersQuerySchema>;

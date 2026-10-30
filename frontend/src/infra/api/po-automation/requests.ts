@@ -1,6 +1,11 @@
 import { requestPOApi } from './client';
 import { duplicatePurchaseOrderError } from './duplicate-purchase-order';
-import { resolutionBodySchema, type ResolutionBody } from './contracts/resolutions';
+import {
+    customerResolutionBodySchema,
+    resolutionBodySchema,
+    type CustomerResolutionBody,
+    type ResolutionBody,
+} from './contracts/resolutions';
 import {
     acceptBodySchema,
     acceptResponseSchema,
@@ -69,6 +74,18 @@ export function resolveLine(requestId: string | number, lineNumber: number, body
             method: 'POST',
             url: `/requests/${encodeURIComponent(requestId)}/lines/${lineNumber}/resolutions`,
             data: resolutionBodySchema.parse(body),
+        },
+        requestDetailsSchema,
+    );
+}
+
+/** Links or creates the request's customer or delivery address and returns the updated request. */
+export function resolveCustomer(requestId: string | number, body: CustomerResolutionBody) {
+    return requestPOApi(
+        {
+            method: 'POST',
+            url: `/requests/${encodeURIComponent(requestId)}/customer-resolutions`,
+            data: customerResolutionBodySchema.parse(body),
         },
         requestDetailsSchema,
     );

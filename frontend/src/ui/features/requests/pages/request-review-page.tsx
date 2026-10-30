@@ -25,7 +25,14 @@ import { requestReferenceSchema } from '@/infra/api/po-automation/contracts/comm
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import type { DuplicateOrder, RequestDetails, ReviewPatch } from '@/infra/api/po-automation/contracts/requests';
 import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
-import { acceptRequest, getRequest, rejectRequest, resolveLine, saveRequest } from '@/infra/api/po-automation/requests';
+import {
+    acceptRequest,
+    getRequest,
+    rejectRequest,
+    resolveCustomer,
+    resolveLine,
+    saveRequest,
+} from '@/infra/api/po-automation/requests';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { CustomerAvatar } from '@/ui/components/customer-avatar';
 import { ErrorState } from '@/ui/components/error-state';
@@ -44,6 +51,7 @@ import { RequestDuplicateBanner } from '../review/request-duplicate-banner';
 import { LineChecksSummary } from '../review/line-check-flags';
 import { summarizeLineChecks } from '../review/line-check-issues';
 import { ResolveLineDialog, type ResolveTarget } from '../review/resolve-line-dialog';
+import { CustomerPanel, ResolveCustomerDialog, type CustomerResolveTarget } from '../review/customer-panel';
 import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
 import '../review/request-review.css';
 
@@ -271,6 +279,7 @@ export default function RequestReviewPage() {
     const [rejectOpen, setRejectOpen] = useState(false);
     const [duplicateOrder, setDuplicateOrder] = useState<DuplicateOrder | null>(null);
     const [resolveTarget, setResolveTarget] = useState<ResolveTarget | null>(null);
+    const [customerTarget, setCustomerTarget] = useState<CustomerResolveTarget | null>(null);
     const [rejectionReason, setRejectionReason] = useState('');
     const [rejectionValidation, setRejectionValidation] = useState<string | null>(null);
     const [acceptPhase, setAcceptPhase] = useState<'saving' | 'accepting' | null>(null);
@@ -347,17 +356,31 @@ export default function RequestReviewPage() {
                 note,
                 ...(productId !== null ? { productId } : {}),
             }),
-        onSuccess: (updated: RequestDetails) => {
-            const snapshot = clonePO(updated.po);
-            setSavedPO(snapshot);
-            setDraft(clonePO(snapshot));
-            setValidationErrors({});
-            setResolveTarget(null);
-            saveToasts.add({ title: t('review.resolutions.applied'), variant: 'success' }, { timeout: 4000 });
-            queryClient.setQueryData(poQueryKeys.requests.detail(requestId), updated);
-            void queryClient.invalidateQueries({ queryKey: poQueryKeys.requests.lists });
-        },
+        onSuccess: (updated: RequestDetails) => applyResolution(updated),
     });
+
+    const resolvingCustomer = useMutation({
+        mutationFn: ({
+            target,
+            choice,
+        }: {
+            target: CustomerResolveTarget;
+            choice: { note: string | null; customerId?: number; addressId?: number };
+        }) => resolveCustomer(requestId, { issue: target.issue, action: target.action, ...choice }),
+        onSuccess: (updated: RequestDetails) => applyResolution(updated),
+    });
+
+    function applyResolution(updated: RequestDetails) {
+        const snapshot = clonePO(updated.po);
+        setSavedPO(snapshot);
+        setDraft(clonePO(snapshot));
+        setValidationErrors({});
+        setResolveTarget(null);
+        setCustomerTarget(null);
+        saveToasts.add({ title: t('review.resolutions.applied'), variant: 'success' }, { timeout: 4000 });
+        queryClient.setQueryData(poQueryKeys.requests.detail(requestId), updated);
+        void queryClient.invalidateQueries({ queryKey: poQueryKeys.requests.lists });
+    }
 
     const accepting = useMutation({
         mutationFn: async (allowDuplicate: boolean) => {
@@ -434,8 +457,13 @@ export default function RequestReviewPage() {
         rejectOpen ||
         duplicateOrder !== null ||
         resolving.isPending ||
-        resolveTarget !== null;
-    const openBlockingIssues = summarizeLineChecks(requestQuery.data?.lineChecks ?? []).blocking;
+        resolveTarget !== null ||
+        resolvingCustomer.isPending ||
+        customerTarget !== null;
+    // Customer and address flags block acceptance just like blocking line issues.
+    const openBlockingIssues =
+        summarizeLineChecks(requestQuery.data?.lineChecks ?? []).blocking +
+        (requestQuery.data?.customerIssues.length ?? 0);
     const resolveDisabledReason = isDirty
         ? t('review.resolutions.saveFirst')
         : saving.isPending || deciding
@@ -928,6 +956,18 @@ export default function RequestReviewPage() {
                                     </div>
                                 ) : (
                                     <>
+                                        <CustomerPanel
+                                            request={request}
+                                            onResolve={
+                                                editable
+                                                    ? (target) => {
+                                                          resolvingCustomer.reset();
+                                                          setCustomerTarget(target);
+                                                      }
+                                                    : undefined
+                                            }
+                                            resolveDisabledReason={resolveDisabledReason}
+                                        />
                                         {request.rejectionReason && (
                                             <section
                                                 className="po-review-rejection-note"
@@ -1168,6 +1208,20 @@ export default function RequestReviewPage() {
                 onClose={() => setResolveTarget(null)}
                 onConfirm={(note, productId) => {
                     if (resolveTarget) resolving.mutate({ target: resolveTarget, note, productId });
+                }}
+            />
+            <ResolveCustomerDialog
+                target={customerTarget}
+                request={requestQuery.data}
+                isPending={resolvingCustomer.isPending}
+                error={
+                    resolvingCustomer.isError
+                        ? getSafeErrorMessage(resolvingCustomer.error) || t('review.resolutions.failed')
+                        : null
+                }
+                onClose={() => setCustomerTarget(null)}
+                onConfirm={(choice) => {
+                    if (customerTarget) resolvingCustomer.mutate({ target: customerTarget, choice });
                 }}
             />
             <DuplicateOrderDialog

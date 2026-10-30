@@ -16,6 +16,7 @@ from sqlalchemy.sql.functions import current_timestamp
 
 import po_automation.infra.database.models  # noqa: F401
 from po_automation.infra.database.base import Base
+from po_automation.infra.database.models.customers import Customer, CustomerAddress
 from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
 from po_automation.infra.database.models.products import Product
@@ -103,10 +104,10 @@ def create_gmail_message(factory: sessionmaker[Session]) -> int:
         return message.id
 
 
-def seed_sample_products(factory: sessionmaker[Session]) -> None:
-    """A product master matching the sample PO lines exactly, so their line checks raise no issues.
+def seed_sample_master_data(factory: sessionmaker[Session]) -> None:
+    """Products and a customer matching the sample PO exactly, so its lines and customer raise no issues.
 
-    Acceptance is refused while lines have blocking issues; tests about other behaviour start clean.
+    Acceptance is refused while a request has blocking issues; tests about other behaviour start clean.
     """
     with factory.begin() as session:
         session.add_all(
@@ -115,3 +116,7 @@ def seed_sample_products(factory: sessionmaker[Session]) -> None:
                 Product(sku="DEV-20", name="Developer", uom="L", shipper_size=1, list_price=Decimal("300")),
             ]
         )
+        customer = Customer(name="Demo Salons")
+        session.add(customer)
+        session.flush()
+        session.add(CustomerAddress(customer_id=customer.id, name="Warehouse", address="Peenya", is_default=True))

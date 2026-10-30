@@ -112,3 +112,37 @@
 
 > Adjusting the demo PDFs so lines both match and mismatch is parked (plan §10) and would slot in
 > before 6.3 if approved.
+
+## Milestone 7 — Customer master and PO linking
+
+*Goal: every PO request is linked to a customer and a delivery address, and new or unlinked ones are
+flagged and resolved before acceptance. Design and decisions: plan §12.*
+
+- [x] **7.1 Models & migration** — `customers` and `customer_addresses`; nullable customer and
+  address links on `po_requests` and `purchase_orders`; request-level entries and the new issues and
+  actions in `po_line_resolutions` (plan §12.4).
+- [x] **7.2 Customer API** — list with search, get, create, update and delete, with addresses saved
+  together with their customer; unique GSTIN and contact email; one default address; deleting a
+  customer or address in use is refused.
+- [x] **7.3 Customers screens** — list page, form with an address editor, navigation rail entry and
+  UI strings.
+- [x] **7.4 Matching** — rules for customer (GSTIN → sender email → exact name) and address (same
+  normalized text, or the default address when the PO has none); run after extraction and on header
+  saves while a link is missing; one-off command for requests already pending review.
+- [x] **7.5 Request & order API** — linked customer and address, plus the `NEW_CUSTOMER` /
+  `NEW_ADDRESS` flags, in request details; linked customer and address in purchase order details
+  (additive changes only).
+- [x] **7.6 Resolution actions** — link to a customer, create customer from PO (also adds the PO's
+  ship-to as the default address), link to an address, add address from PO; each logged as a
+  request-level resolution with an optional note.
+- [x] **7.7 Accept rules** — acceptance refused while `NEW_CUSTOMER` or `NEW_ADDRESS` is open;
+  the links are copied to the purchase order.
+- [x] **7.8 Review & PO screens** — customer panel on the review screen with the flags, customer and
+  address pickers and the create actions; customer and delivery address shown on the purchase order.
+- [x] **7.9 Demo reset** — confirm requests and orders are cleared while customers and addresses are
+  kept.
+- [x] **7.10 Tests** — matching order and edge cases (duplicate names, missing GSTIN, no ship-to),
+  manual links kept on re-match, each action, accept blocking, delete refusal, API and screen tests.
+
+> Next after Milestone 7: shipping master data (address delivery rules, product weights, stock,
+> vehicle capacity) and the one / multiple / hold shipment decision — to be planned separately.

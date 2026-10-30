@@ -84,6 +84,17 @@ const request: RequestDetails = {
     },
     lineChecks: [],
     resolutions: [],
+    customer: { id: 1, name: 'Velvet Roots', gstin: null },
+    shipToAddress: {
+        id: 2,
+        name: 'Warehouse Two',
+        address: 'Peenya, Bengaluru',
+        city: null,
+        region: null,
+        postalCode: null,
+        isDefault: true,
+    },
+    customerIssues: [],
     extractionWarnings: [],
     extraction: { jobId: 27, status: 'SUCCEEDED', attemptCount: 1, lastErrorCode: null, lastErrorMessage: null },
     rejectionReason: null,
@@ -150,6 +161,8 @@ beforeEach(() => {
         createdAt: timestamp,
         updatedAt: timestamp,
         resolutions: [],
+        customer: null,
+        shipToAddress: null,
     };
     vi.mocked(getOrder).mockResolvedValue(confirmed);
 });

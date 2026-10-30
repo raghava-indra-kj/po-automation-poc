@@ -19,8 +19,18 @@ export const resolutionActionSchema = z.enum([
     'KEEP_AS_ORDERED',
 ]);
 
+export const customerIssueSchema = z.enum(['NEW_CUSTOMER', 'NEW_ADDRESS']);
+export const customerActionSchema = z.enum(['LINK_CUSTOMER', 'CREATE_CUSTOMER', 'LINK_ADDRESS', 'ADD_ADDRESS']);
+
 export type LineIssue = z.infer<typeof lineIssueSchema>;
 export type ResolutionAction = z.infer<typeof resolutionActionSchema>;
+export type CustomerIssue = z.infer<typeof customerIssueSchema>;
+export type CustomerAction = z.infer<typeof customerActionSchema>;
+
+export const allowedCustomerActions: Record<CustomerIssue, CustomerAction[]> = {
+    NEW_CUSTOMER: ['LINK_CUSTOMER', 'CREATE_CUSTOMER'],
+    NEW_ADDRESS: ['LINK_ADDRESS', 'ADD_ADDRESS'],
+};
 
 /** Which actions resolve which issue, matching the backend rules. */
 export const allowedActions: Record<LineIssue, ResolutionAction[]> = {
@@ -32,13 +42,13 @@ export const allowedActions: Record<LineIssue, ResolutionAction[]> = {
     BELOW_ONE_SHIPPER: ['ROUND_UP_TO_ONE_SHIPPER', 'KEEP_AS_ORDERED', 'REMOVE_LINE'],
 };
 
-/** One recorded reviewer action; it survives the line being removed. */
+/** One recorded reviewer action; `lineNumber` is null for request-level issues such as a new customer. */
 export const lineResolutionSchema = z.strictObject({
     id: z.number().int(),
-    lineNumber: z.number().int().min(1),
-    issue: lineIssueSchema,
-    action: resolutionActionSchema,
-    field: z.enum(['unit_price', 'quantity', 'product_code']).nullable(),
+    lineNumber: z.number().int().min(1).nullable(),
+    issue: z.union([lineIssueSchema, customerIssueSchema]),
+    action: z.union([resolutionActionSchema, customerActionSchema]),
+    field: z.enum(['unit_price', 'quantity', 'product_code', 'customer', 'ship_to_address']).nullable(),
     oldValue: z.string().nullable(),
     newValue: z.string().nullable(),
     note: z.string().nullable(),
@@ -52,5 +62,14 @@ export const resolutionBodySchema = z.strictObject({
     productId: z.number().int().min(1).optional(),
 });
 
+export const customerResolutionBodySchema = z.strictObject({
+    issue: customerIssueSchema,
+    action: customerActionSchema,
+    note: z.string().max(2000).nullable().optional(),
+    customerId: z.number().int().min(1).optional(),
+    addressId: z.number().int().min(1).optional(),
+});
+
 export type LineResolution = z.infer<typeof lineResolutionSchema>;
 export type ResolutionBody = z.infer<typeof resolutionBodySchema>;
+export type CustomerResolutionBody = z.infer<typeof customerResolutionBodySchema>;

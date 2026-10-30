@@ -11,7 +11,7 @@ from typing import cast
 
 import httpx
 import pytest
-from processing_fixtures import seed_sample_products, seeded_document
+from processing_fixtures import seed_sample_master_data, seeded_document
 from sqlalchemy import select
 from test_gmail_oauth_sync import MockGoogle, authorize, create_services
 from test_po_ai_pipeline import FakeAI, sample_po
@@ -113,7 +113,7 @@ def emails_by_kind(factory) -> dict[str, OutboundEmail]:
 
 def test_matching_po_gets_received_and_accepted_replies_in_its_thread(mailbox) -> None:
     google, factory, orders, _worker, _oauth, receive, drain = mailbox
-    seed_sample_products(factory)  # Every line matches, so there is no discrepancy email.
+    seed_sample_master_data(factory)  # Every line matches, so there is no discrepancy email.
     request_id = receive()
 
     rows = emails_by_kind(factory)
@@ -166,7 +166,7 @@ def test_flagged_po_gets_a_discrepancy_email_and_a_rejection_with_the_reason(mai
 
 def test_missing_send_permission_asks_to_reconnect_and_the_email_can_be_retried(mailbox) -> None:
     google, factory, _orders, worker, oauth, receive, drain = mailbox
-    seed_sample_products(factory)
+    seed_sample_master_data(factory)
     google.send_scope_missing = True
     receive()
 

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { contactDetailsSchema } from './contact';
 import { lineCheckSchema } from './line-checks';
-import { lineResolutionSchema } from './resolutions';
+import { customerAddressSchema, customerLinkSchema } from './customers';
+import { customerIssueSchema, lineResolutionSchema } from './resolutions';
 import { poListFilterShape, refinePOListFilters } from './list-filters';
 import {
     currencySchema,
@@ -97,6 +98,9 @@ export const requestDetailsSchema = z.strictObject({
     extractionWarnings: z.array(z.strictObject({ code: z.string(), field: z.string(), message: z.string() })),
     lineChecks: z.array(lineCheckSchema),
     resolutions: z.array(lineResolutionSchema),
+    customer: customerLinkSchema.nullable(),
+    shipToAddress: customerAddressSchema.nullable(),
+    customerIssues: z.array(customerIssueSchema),
     extraction: extractionStatusSchema.nullable(),
     rejectionReason: z.string().nullable(),
     reviewedAt: timestampSchema.nullable(),

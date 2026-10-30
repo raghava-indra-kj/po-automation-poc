@@ -1,6 +1,15 @@
 import { type ReactNode, useState } from 'react';
 import { Button } from '@heroui/react';
-import { Building2, CalendarClock, ClipboardList, ListChecks, MapPin, ReceiptText, FileText } from 'lucide-react';
+import {
+    Building2,
+    CalendarClock,
+    ClipboardList,
+    FileText,
+    ListChecks,
+    MapPin,
+    ReceiptText,
+    Users,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { OrderDetails } from '@/infra/api/po-automation/contracts/orders';
 import type commonMessages from '../../../../../public/locales/en/common.json';
@@ -14,14 +23,17 @@ import { ContactDetailsSection } from '@/ui/features/contact/contact-details-sec
 
 type Field = {
     path: string;
-    label: `review.fields.${keyof typeof commonMessages.review.fields}` | 'orders.detail.createdAt';
+    label:
+        | `review.fields.${keyof typeof commonMessages.review.fields}`
+        | 'orders.detail.createdAt'
+        | `orders.detail.customer.${keyof typeof commonMessages.orders.detail.customer}`;
     value: string | null;
     kind?: 'date' | 'money' | 'multiline';
     wide?: boolean;
 };
 const ignoreChange = () => undefined;
 const sectionIds = ['info', 'parties', 'addresses', 'items', 'terms'] as const;
-type SectionId = (typeof sectionIds)[number] | 'contact' | 'resolutions';
+type SectionId = (typeof sectionIds)[number] | 'contact' | 'resolutions' | 'customer';
 
 function Fields({ fields, title, totals }: { fields: Field[]; title?: string; totals?: boolean }) {
     const { t } = useTranslation(commonNamespace);
@@ -63,6 +75,7 @@ export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fi
     const activeSectionIds: SectionId[] = [
         ...(order.contactSubmission ? (['contact'] as const) : []),
         ...sectionIds,
+        ...(order.customer ? (['customer'] as const) : []),
         ...(order.resolutions.length > 0 ? (['resolutions'] as const) : []),
     ];
     const allCollapsed = activeSectionIds.every((id) => collapsed.has(id));
@@ -238,6 +251,40 @@ export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fi
                         />
                     </div>
                 </ReviewSection>
+                {order.customer && (
+                    <ReviewSection
+                        title={t('orders.detail.customer.title')}
+                        icon={Users}
+                        collapsed={collapsed.has('customer')}
+                        onToggle={() => toggle('customer')}
+                    >
+                        <Fields
+                            fields={[
+                                {
+                                    path: 'customer.name',
+                                    label: 'orders.detail.customer.name',
+                                    value: order.customer.name,
+                                },
+                                {
+                                    path: 'customer.gstin',
+                                    label: 'orders.detail.customer.gstin',
+                                    value: order.customer.gstin,
+                                },
+                                {
+                                    path: 'customer.deliveryAddress',
+                                    label: 'orders.detail.customer.deliveryAddress',
+                                    value: order.shipToAddress
+                                        ? [order.shipToAddress.name, order.shipToAddress.address]
+                                              .filter(Boolean)
+                                              .join('\n')
+                                        : null,
+                                    kind: 'multiline',
+                                    wide: true,
+                                },
+                            ]}
+                        />
+                    </ReviewSection>
+                )}
                 {order.resolutions.length > 0 && (
                     <ReviewSection
                         title={t('review.resolutions.title')}

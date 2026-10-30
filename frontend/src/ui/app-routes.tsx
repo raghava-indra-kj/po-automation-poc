@@ -2,6 +2,7 @@ import { Navigate, useRoutes, type RouteObject } from 'react-router';
 import NotFoundPage from './features/errors/pages/not-found-page';
 import ProcessingIssuesPage from './features/processing/pages/processing-issues-page';
 import ProductsPage from './features/products/pages/products-page';
+import CustomersPage from './features/customers/pages/customers-page';
 import PurchaseOrderDetailPage from './features/purchase-orders/pages/purchase-order-detail-page';
 import PurchaseOrdersPage from './features/purchase-orders/pages/purchase-orders-page';
 import RequestReviewPage from './features/requests/pages/request-review-page';
@@ -20,6 +21,7 @@ export const appRouteObjects: RouteObject[] = [
             { path: '/requests', element: <RequestsPage /> },
             { path: '/purchase-orders', element: <PurchaseOrdersPage /> },
             { path: '/products', element: <ProductsPage /> },
+            { path: '/customers', element: <CustomersPage /> },
             { path: '/processing-issues', element: <ProcessingIssuesPage /> },
             { path: '*', element: <NotFoundPage /> },
         ],

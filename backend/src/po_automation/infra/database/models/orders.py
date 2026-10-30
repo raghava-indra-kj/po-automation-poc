@@ -88,6 +88,11 @@ class PORequest(IdentifierMixin, POHeaderMixin, TimestampsMixin, Base):
     extraction_warnings: Mapped[list[dict[str, object]] | None] = mapped_column(JSON)
     rejection_reason: Mapped[str | None] = mapped_column(Text)
     reviewed_at: Mapped[datetime | None] = mapped_column(UTC_DATETIME)
+    # Links to the customer master; set by matching or by a reviewer action.
+    customer_id: Mapped[int | None] = mapped_column(ID_TYPE, ForeignKey("customers.id", ondelete="RESTRICT"))
+    ship_to_address_id: Mapped[int | None] = mapped_column(
+        ID_TYPE, ForeignKey("customer_addresses.id", ondelete="RESTRICT")
+    )
 
     source_document: Mapped[SourceDocument] = relationship(back_populates="request")
     items: Mapped[list[PORequestItem]] = relationship(back_populates="request", passive_deletes=True)
@@ -123,6 +128,11 @@ class PurchaseOrder(IdentifierMixin, POHeaderMixin, TimestampsMixin, Base):
     buyer_name: Mapped[str] = mapped_column(String(255), nullable=False)
     supplier_name: Mapped[str] = mapped_column(String(255), nullable=False)
     accepted_at: Mapped[datetime] = mapped_column(UTC_DATETIME, nullable=False)
+    # Links to the customer master; copied from the request on acceptance.
+    customer_id: Mapped[int | None] = mapped_column(ID_TYPE, ForeignKey("customers.id", ondelete="RESTRICT"))
+    ship_to_address_id: Mapped[int | None] = mapped_column(
+        ID_TYPE, ForeignKey("customer_addresses.id", ondelete="RESTRICT")
+    )
 
     source_request: Mapped[PORequest] = relationship(back_populates="purchase_order")
     items: Mapped[list[PurchaseOrderItem]] = relationship(back_populates="purchase_order", passive_deletes=True)

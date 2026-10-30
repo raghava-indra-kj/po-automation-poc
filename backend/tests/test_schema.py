@@ -26,6 +26,8 @@ EXPECTED_TABLES = {
     "po_line_checks",
     "po_line_resolutions",
     "outbound_emails",
+    "customers",
+    "customer_addresses",
 }
 
 HEADER_FIELDS = {
@@ -177,6 +179,11 @@ def test_relationship_delete_policies() -> None:
         ("po_line_checks", "product_id", "products"): "SET NULL",
         ("po_line_resolutions", "request_id", "po_requests"): "CASCADE",
         ("outbound_emails", "request_id", "po_requests"): "CASCADE",
+        ("customer_addresses", "customer_id", "customers"): "CASCADE",
+        ("po_requests", "customer_id", "customers"): "RESTRICT",
+        ("po_requests", "ship_to_address_id", "customer_addresses"): "RESTRICT",
+        ("purchase_orders", "customer_id", "customers"): "RESTRICT",
+        ("purchase_orders", "ship_to_address_id", "customer_addresses"): "RESTRICT",
     }
 
 

@@ -13,6 +13,7 @@ from ...infra.ai.client import JsonAIClient
 from ...infra.database.models.documents import SourceDocument
 from ...infra.database.models.orders import PORequest, PORequestItem
 from ...infra.database.models.processing import ProcessingJob
+from ..customers.matching import link_request
 from ..documents.contracts import MIME_TYPES, DocumentKind, DocumentReadFailure
 from ..documents.reader import read_document_text
 from ..documents.storage import LocalDocumentStorage
@@ -231,6 +232,7 @@ class PODocumentPipeline:
         po = result.payload.po
         for name, value in header_values(po).items():
             setattr(request, name, value)
+        link_request(session, request)
         request.extraction_warnings = extraction_warnings(po)
         session.execute(delete(PORequestItem).where(PORequestItem.request_id == request.id))
         session.flush()

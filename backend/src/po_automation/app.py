@@ -13,6 +13,7 @@ from .api.router import router as api_router
 from .config import Settings, load_settings
 from .features.contact.service import ContactIntakeService
 from .features.contact.upload_boundary import ContactUploadBoundary
+from .features.customers.service import CustomerService
 from .features.demo.service import DemoResetService
 from .features.documents.service import DocumentIngestionService
 from .features.documents.storage import LocalDocumentStorage
@@ -185,6 +186,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.document_ingestion_service = document_ingestion_service
     app.state.order_service = order_service
     app.state.product_service = ProductService(database.session_factory) if database is not None else None
+    app.state.customer_service = CustomerService(database.session_factory) if database is not None else None
     app.state.po_pipeline = po_pipeline
     app.state.contact_intake_service = (
         ContactIntakeService(

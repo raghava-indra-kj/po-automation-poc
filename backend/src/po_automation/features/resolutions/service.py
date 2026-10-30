@@ -8,13 +8,15 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ...api.errors import ApiException
-from ...infra.database.models.orders import PORequestItem
+from ...infra.database.models.customers import Customer, CustomerAddress
+from ...infra.database.models.orders import PORequest, PORequestItem
 from ...infra.database.models.products import Product
 from ...infra.database.models.resolutions import PoLineResolution
+from ..customers.matching import customer_issues, find_address
 from ..line_checks.contracts import LineCheck
 from ..line_checks.rules import BLOCKING_ISSUES
 from ..line_checks.service import decimal_text, load_line_checks, normalize_code, refresh_line_checks
-from .contracts import LineResolution, ResolutionBody
+from .contracts import CustomerResolutionBody, LineResolution, ResolutionBody
 
 CENT = Decimal("0.01")
 
@@ -22,7 +24,7 @@ CENT = Decimal("0.01")
 def _record(
     session: Session,
     request_id: int,
-    line_number: int,
+    line_number: int | None,
     issue: str,
     action: str,
     *,
@@ -189,3 +191,101 @@ def load_resolutions(session: Session, request_id: int) -> list[LineResolution]:
             .order_by(PoLineResolution.created_at, PoLineResolution.id)
         )
     ]
+
+
+def _address_text(address: CustomerAddress) -> str:
+    return (f"{address.name}: {address.address}" if address.name else address.address)[:255]
+
+
+def apply_customer_resolution(
+    session: Session, request: PORequest, body: CustomerResolutionBody, *, now: datetime
+) -> None:
+    """Link or create the request's customer or delivery address and log it as a request-level resolution."""
+    if body.issue not in customer_issues(request):
+        raise ApiException(
+            409,
+            "Issue no longer present",
+            "This request no longer has that issue. Refresh the request and try again.",
+            "requests.issue_not_present",
+        )
+    record = {"now": now, "note": body.note}
+    match body.action:
+        case "LINK_CUSTOMER":
+            customer = session.get(Customer, body.customer_id)
+            if customer is None:
+                raise ApiException(404, "Not found", "Customer was not found.", "customers.not_found")
+            request.customer_id = customer.id
+            record |= {"field": "customer", "new_value": customer.name[:255]}
+        case "CREATE_CUSTOMER":
+            name = (request.buyer_name or "").strip()
+            if not name:
+                raise ApiException(
+                    422,
+                    "Customer name missing",
+                    "Enter the customer name on the PO before creating a customer from it.",
+                    "requests.customer_name_missing",
+                )
+            gstin = (request.buyer_gstin or "").strip().upper() or None
+            email = (request.sender_email or "").strip().lower() or None
+            if gstin and session.scalar(select(Customer.id).where(Customer.gstin == gstin)) is not None:
+                raise ApiException(
+                    409,
+                    "Duplicate customer",
+                    "A customer with this GSTIN already exists. Link to it instead.",
+                    "customers.duplicate_gstin",
+                )
+            if email and session.scalar(select(Customer.id).where(Customer.contact_email == email)) is not None:
+                email = None  # Another customer already uses this address; do not take it over.
+            customer = Customer(name=name[:255], gstin=gstin, contact_email=email)
+            session.add(customer)
+            session.flush()
+            request.customer_id = customer.id
+            record |= {"field": "customer", "new_value": customer.name}
+            ship_to = (request.ship_to_address or "").strip()
+            if ship_to:
+                # The PO's delivery address becomes the new customer's default, clearing both flags at once.
+                address = CustomerAddress(
+                    customer_id=customer.id, name=request.ship_to_name, address=ship_to, is_default=True
+                )
+                session.add(address)
+                session.flush()
+                request.ship_to_address_id = address.id
+        case "LINK_ADDRESS":
+            address = session.get(CustomerAddress, body.address_id)
+            if address is None or address.customer_id != request.customer_id:
+                raise ApiException(
+                    404, "Not found", "Address was not found for this customer.", "customers.address_not_found"
+                )
+            request.ship_to_address_id = address.id
+            record |= {"field": "ship_to_address", "new_value": _address_text(address)}
+        case "ADD_ADDRESS":
+            ship_to = (request.ship_to_address or "").strip()
+            if not ship_to:
+                raise ApiException(
+                    422,
+                    "Delivery address missing",
+                    "The PO has no ship-to address. Add one to the customer on the Customers screen, then link it.",
+                    "requests.ship_to_missing",
+                )
+            has_default = session.scalar(
+                select(CustomerAddress.id).where(
+                    CustomerAddress.customer_id == request.customer_id, CustomerAddress.is_default.is_(True)
+                )
+            )
+            address = CustomerAddress(
+                customer_id=request.customer_id,
+                name=request.ship_to_name,
+                address=ship_to,
+                is_default=has_default is None,
+            )
+            session.add(address)
+            session.flush()
+            request.ship_to_address_id = address.id
+            record |= {"field": "ship_to_address", "new_value": _address_text(address)}
+    if body.action == "LINK_CUSTOMER" and request.ship_to_address_id is None and request.customer_id is not None:
+        # The linked customer may already have this delivery address.
+        address = find_address(session, request.customer_id, request.ship_to_address)
+        if address is not None:
+            request.ship_to_address_id = address.id
+    _record(session, request.id, None, body.issue, body.action, **record)
+    session.flush()

@@ -11,7 +11,7 @@ import pytest
 from document_fixtures import docx_bytes, pdf_bytes, xlsx_bytes
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
-from processing_fixtures import processing_test_database, seed_sample_products
+from processing_fixtures import processing_test_database, seed_sample_master_data
 from pydantic import SecretStr
 from sqlalchemy import func, select
 from test_po_ai_pipeline import FakeAI, sample_po
@@ -29,7 +29,7 @@ from po_automation.infra.database.models.orders import PORequest, PORequestItem,
 @pytest.fixture
 def application(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     engine, factory = processing_test_database(tmp_path / "review.sqlite")
-    seed_sample_products(factory)
+    seed_sample_master_data(factory)
     ai = FakeAI([])
 
     class FakeDatabase:
@@ -54,7 +54,41 @@ def application(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         yield client, factory, app, ai
 
 
-def create_request(application, *, filename="po.pdf", document=None, data=None, extract=True):
+def link_customer(client, request_id: int) -> None:
+    """Resolve NEW_CUSTOMER / NEW_ADDRESS the way a reviewer would, so other tests can accept the PO."""
+    url = f"/api/v1/requests/{request_id}/customer-resolutions"
+    details = client.get(f"/api/v1/requests/{request_id}").json()
+    if not (details["po"]["buyer"]["name"] or "").strip():
+        return  # Nothing to create a customer from; such tests do not accept the PO.
+    if "NEW_CUSTOMER" in details["customerIssues"]:
+        response = client.post(url, json={"issue": "NEW_CUSTOMER", "action": "CREATE_CUSTOMER"})
+        assert response.status_code == 200, response.text
+        details = response.json()
+    if "NEW_ADDRESS" in details["customerIssues"]:
+        if details["po"]["shipTo"]["address"]:
+            response = client.post(url, json={"issue": "NEW_ADDRESS", "action": "ADD_ADDRESS"})
+        else:
+            # No ship-to on the PO: give the customer an address, then link it.
+            customer_id = details["customer"]["id"]
+            customer = client.get(f"/api/v1/customer-master/{customer_id}").json()
+            body = {
+                "name": customer["name"],
+                "gstin": customer["gstin"],
+                "contactEmail": customer["contactEmail"],
+                "addresses": [*customer["addresses"], {"address": "Main warehouse"}],
+            }
+            saved = client.put(f"/api/v1/customer-master/{customer_id}", json=body).json()
+            address_id = saved["addresses"][-1]["id"]
+            response = client.post(
+                url, json={"issue": "NEW_ADDRESS", "action": "LINK_ADDRESS", "addressId": address_id}
+            )
+        assert response.status_code == 200, response.text
+
+
+def create_request(
+    application, *, filename="po.pdf", document=None, data=None, extract=True, link_customer_master=True
+):
+    """Upload and extract a PO; by default its customer is linked so it can be accepted."""
     client, _factory, app, ai = application
     ai.responses.extend([{"classification": "PO"}])
     if extract:
@@ -67,8 +101,10 @@ def create_request(application, *, filename="po.pdf", document=None, data=None, 
     if extract:
         assert app.state.processing_worker.run_once()  # Extract
     with _factory() as session:
-        request = session.scalar(select(PORequest).where(PORequest.source_document_id == document_id))
-        return request.id, document_id
+        request_id = session.scalar(select(PORequest.id).where(PORequest.source_document_id == document_id))
+    if extract and link_customer_master:
+        link_customer(client, request_id)
+    return request_id, document_id
 
 
 def assert_problem(response, code: str, status_code: int) -> None:

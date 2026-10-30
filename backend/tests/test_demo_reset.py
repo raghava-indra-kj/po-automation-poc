@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from processing_fixtures import processing_test_database, seed_sample_products
+from processing_fixtures import processing_test_database, seed_sample_master_data
 from sqlalchemy import event, func, select
 
 import po_automation.app as app_module
@@ -18,6 +18,7 @@ from po_automation.features.documents.storage import LocalDocumentStorage
 from po_automation.features.gmail.sync import GmailSyncService
 from po_automation.features.processing.service import ProcessingService
 from po_automation.features.processing.worker import ProcessingWorker
+from po_automation.infra.database.models.customers import Customer, CustomerAddress
 from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.emails import OutboundEmail
 from po_automation.infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
@@ -197,13 +198,21 @@ def test_gmail_reset_preserves_manual_records_and_connection(demo):
     assert service.reset("gmail").files_deleted == 0  # Repeat is safe.
 
 
-def test_reset_clears_line_checks_resolutions_and_emails_but_keeps_products(demo):
+def test_reset_clears_request_data_but_keeps_products_and_customers(demo):
     _, factory, storage, service = demo
     seed_data(factory, storage)
     with factory.begin() as session:
         product = Product(sku="HC-1N", name="Hair Color", uom="pieces", shipper_size=1, list_price=Decimal("245"))
-        session.add(product)
+        customer = Customer(name="Velvet Roots")
+        session.add_all([product, customer])
         session.flush()
+        address = CustomerAddress(customer_id=customer.id, address="Peenya", is_default=True)
+        session.add(address)
+        session.flush()
+        for request in session.scalars(select(PORequest)):
+            request.customer_id, request.ship_to_address_id = customer.id, address.id
+        for order in session.scalars(select(PurchaseOrder)):
+            order.customer_id, order.ship_to_address_id = customer.id, address.id
         for item in session.scalars(select(PORequestItem)):
             session.add(
                 PoLineCheck(
@@ -235,8 +244,9 @@ def test_reset_clears_line_checks_resolutions_and_emails_but_keeps_products(demo
     with factory() as session:
         for model in (PoLineCheck, PoLineResolution, OutboundEmail, PORequest):
             assert session.scalar(select(func.count()).select_from(model)) == 0
-        # The product master is reference data, not demo activity.
-        assert session.scalar(select(func.count()).select_from(Product)) == 1
+        # Products and customers are master data, not demo activity.
+        for model in (Product, Customer, CustomerAddress):
+            assert session.scalar(select(func.count()).select_from(model)) == 1
 
 
 def test_full_reset_clears_business_data_and_orphan_files_but_not_credentials(demo):
@@ -381,7 +391,7 @@ def test_gmail_to_confirmed_po_reset_and_resync(tmp_path: Path):
 
     google = MockGoogle()
     engine, factory, gateway, oauth, sync, worker, storage = create_services(tmp_path, google)
-    seed_sample_products(factory)
+    seed_sample_master_data(factory)
     ai = FakeAI([{"classification": "PO"}, {"classification": "NOT_PO"}, sample_po()])
     for stage, handler in PODocumentPipeline(factory, storage, worker.service, ai).handlers().items():
         worker.register(stage, handler)
@@ -463,7 +473,7 @@ def test_full_http_manual_po_lifecycle_through_demo_reset(tmp_path: Path, monkey
     from test_po_ai_pipeline import FakeAI, sample_po
 
     engine, factory = processing_test_database(tmp_path / "integration.sqlite")
-    seed_sample_products(factory)
+    seed_sample_master_data(factory)
     ai = FakeAI([{"classification": "PO"}, sample_po()])
 
     class FakeDatabase:

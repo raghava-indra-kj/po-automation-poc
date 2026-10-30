@@ -88,6 +88,8 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
         createdAt: '2026-10-09T11:42:00+00:00',
         updatedAt: '2026-10-09T11:42:00+00:00',
         resolutions: [],
+        customer: null,
+        shipToAddress: null,
         ...changes,
     };
 }

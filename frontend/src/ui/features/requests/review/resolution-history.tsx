@@ -1,6 +1,12 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import type { LineResolution, ResolutionAction } from '@/infra/api/po-automation/contracts/resolutions';
+import type {
+    CustomerAction,
+    CustomerIssue,
+    LineIssue,
+    LineResolution,
+    ResolutionAction,
+} from '@/infra/api/po-automation/contracts/resolutions';
 import { formatINRAmount } from '@/core/formatting/currency';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestQuantity, formatRequestReceivedAt } from '../requests-format';
@@ -16,7 +22,18 @@ export const resolutionActionKey = {
     APPLY_ROUNDED_QTY: 'applyRoundedQty',
     ROUND_UP_TO_ONE_SHIPPER: 'roundUpToOneShipper',
     KEEP_AS_ORDERED: 'keepAsOrdered',
-} as const satisfies Record<ResolutionAction, string>;
+    LINK_CUSTOMER: 'linkCustomer',
+    CREATE_CUSTOMER: 'createCustomer',
+    LINK_ADDRESS: 'linkAddress',
+    ADD_ADDRESS: 'addAddress',
+} as const satisfies Record<ResolutionAction | CustomerAction, string>;
+
+/** Translation keys under `review.checks.flags`, for line and request-level issues. */
+export const resolutionIssueKey = {
+    ...lineIssueKey,
+    NEW_CUSTOMER: 'newCustomer',
+    NEW_ADDRESS: 'newAddress',
+} as const satisfies Record<LineIssue | CustomerIssue, string>;
 
 function displayValue(resolution: LineResolution, value: string | null): string {
     if (value === null) return '—';
@@ -41,11 +58,11 @@ export function ResolutionHistory({ resolutions, showLine }: { resolutions: Line
         <ol className="po-resolution-history">
             {resolutions.map((resolution) => {
                 const when = formatRequestReceivedAt(resolution.createdAt);
-                const issue = t(`review.checks.flags.${lineIssueKey[resolution.issue]}`);
+                const issue = t(`review.checks.flags.${resolutionIssueKey[resolution.issue]}`);
                 return (
                     <li key={resolution.id}>
                         <strong>
-                            {showLine
+                            {showLine && resolution.lineNumber !== null
                                 ? t('review.resolutions.lineIssue', { number: resolution.lineNumber, issue })
                                 : issue}
                         </strong>

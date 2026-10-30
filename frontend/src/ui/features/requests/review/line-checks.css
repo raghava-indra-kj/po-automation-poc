@@ -173,3 +173,39 @@
 .po-resolve-products label span {
     color: var(--muted);
 }
+.po-customer-panel {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 12px;
+}
+.po-customer-panel.is-flagged {
+    border-color: color-mix(in oklch, var(--danger) 30%, var(--border));
+}
+.po-customer-panel h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 650;
+}
+.po-customer-panel dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+}
+.po-customer-panel dl > div {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 10px;
+}
+.po-customer-panel dt {
+    color: var(--muted);
+}
+.po-customer-panel dd {
+    margin: 0;
+    white-space: pre-line;
+}

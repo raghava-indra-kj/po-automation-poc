@@ -181,6 +181,17 @@ describe('PO Automation server contracts', () => {
             po: validPo(),
             lineChecks: [],
             resolutions: [],
+            customer: { id: 1, name: 'Velvet Roots', gstin: null },
+            shipToAddress: {
+                id: 2,
+                name: 'Warehouse Two',
+                address: 'Peenya, Bengaluru',
+                city: null,
+                region: null,
+                postalCode: null,
+                isDefault: true,
+            },
+            customerIssues: [],
             extractionWarnings: [
                 { code: 'missing_required', field: 'buyer.name', message: 'Required information is missing.' },
             ],

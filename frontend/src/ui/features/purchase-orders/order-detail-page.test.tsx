@@ -91,6 +91,8 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
         createdAt: '2026-10-09T11:42:00+00:00',
         updatedAt: '2026-10-09T11:42:00+00:00',
         resolutions: [],
+        customer: null,
+        shipToAddress: null,
         ...changes,
     };
 }
@@ -371,6 +373,30 @@ describe('accepted Purchase Order detail', () => {
         expect(entries[0]).toHaveTextContent('Note: Customer still uses the old code');
         expect(entries[1]).toHaveTextContent('Line 1 · Not full shippers');
         expect(entries[1]).toHaveTextContent('Kept the quantity as ordered: 25');
+    });
+
+    it('shows the linked customer and delivery address', async () => {
+        vi.mocked(getOrder).mockResolvedValue(
+            fixture({
+                customer: { id: 4, name: 'Velvet Roots', gstin: '27AABCV1234Z1Z5' },
+                shipToAddress: {
+                    id: 9,
+                    name: 'Warehouse Two',
+                    address: 'Peenya, Bengaluru',
+                    city: null,
+                    region: null,
+                    postalCode: null,
+                    isDefault: true,
+                },
+            }),
+        );
+        renderDetail();
+
+        const section = (await screen.findByRole('button', { name: /^Customer$/ })).closest('section')!;
+        expect(section).toHaveTextContent('Velvet Roots');
+        expect(section).toHaveTextContent('27AABCV1234Z1Z5');
+        expect(section).toHaveTextContent('Warehouse Two');
+        expect(section).toHaveTextContent('Peenya, Bengaluru');
     });
 
     it('has no resolutions section when nothing needed resolving', async () => {

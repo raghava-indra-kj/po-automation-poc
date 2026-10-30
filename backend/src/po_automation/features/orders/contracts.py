@@ -9,9 +9,10 @@ from pydantic import Field, field_validator, model_validator
 from ...api.schema import ApiSchema
 from ...core.currency import APP_CURRENCY
 from ..contact.contracts import ContactDetails
+from ..customers.contracts import Address, CustomerLink
 from ..line_checks.contracts import LineCheck
 from ..po_processing.contracts import ExtractedPO
-from ..resolutions.contracts import LineResolution
+from ..resolutions.contracts import CustomerIssue, LineResolution
 
 OrderSortColumn = Literal[
     "poNumber", "buyerName", "supplierName", "poDate", "createdAt", "requestedDeliveryDate", "itemCount", "grandTotal"
@@ -198,6 +199,10 @@ class RequestDetails(ApiSchema):
     extraction_warnings: list[dict[str, str]]
     line_checks: list[LineCheck]
     resolutions: list[LineResolution]
+    customer: CustomerLink | None
+    ship_to_address: Address | None
+    # NEW_CUSTOMER or NEW_ADDRESS while the request is not yet linked to the customer master.
+    customer_issues: list[CustomerIssue]
     extraction: ExtractionStatus | None
     rejection_reason: str | None
     reviewed_at: datetime | None
@@ -281,3 +286,5 @@ class OrderDetails(ApiSchema):
     updated_at: datetime
     # Reviewer actions on the source request's lines; the Excel export does not use them.
     resolutions: list[LineResolution] = []
+    customer: CustomerLink | None = None
+    ship_to_address: Address | None = None

@@ -1,6 +1,6 @@
 # PO Validation — Feature Plan & Database Schema
 
-*Status: agreed scope, not yet implemented. Last updated: 2026-10-30.*
+*Status: §1–§12 implemented (Milestones 1–7). Last updated: 2026-10-30.*
 
 This document records what the next POC version will build, the decisions behind it, the final
 database schema, and the order in which it will be built. It is the single reference for this work.
@@ -280,11 +280,12 @@ Each step is planned in detail, approved, built and reviewed on its own before t
 
 - Amended PO versions for a repeated PO number
 - Customer article number → internal SKU mapping
-- Customer-specific pricing or discounts; customer master
+- Customer-specific pricing or discounts (the customer master itself is planned in §12)
 - MRP / markdown checks; tax / HSN checks
 - Product status (active / phased-out)
 - UoM conversion (cases, pallets)
-- Stock availability, shipment planning and smart shipping (combining nearby customers' orders)
+- Stock availability, shipment planning and smart shipping (combining nearby customers' orders) —
+  planned after §12, which supplies the customer delivery addresses they need
 - Invoice generation
 - Multiple email accounts
 - Reading customer email replies automatically
@@ -300,3 +301,91 @@ Each step is planned in detail, approved, built and reviewed on its own before t
 - The current demo PDFs show list prices per line and the discount on the PO total, so any line that
   qualifies for a slab discount will flag `MISMATCH` until the demo PDFs are adjusted.
 - Resolution records do not record the reviewer's identity (no login).
+
+---
+
+## 12. Customer master (Milestone 7)
+
+### 12.1 Goal
+
+Keep a customer list with delivery addresses, link every PO request to a customer and a delivery
+address, and flag requests whose customer or address is new or not yet linked. Shipping decisions
+(one or multiple shipments) build on these addresses in a later milestone.
+
+### 12.2 Decisions
+
+| # | Topic | Decision |
+|---|---|---|
+| C1 | Matching order | GSTIN, then sender email, then exact customer name. No fuzzy matching. |
+| C2 | Name matching | Trimmed, case-insensitive, and only when exactly one customer has that name. |
+| C3 | New customer | `NEW_CUSTOMER` **blocks** acceptance until the reviewer links or creates a customer. |
+| C4 | Delivery address | In scope. `NEW_ADDRESS` **blocks** acceptance until linked or added. |
+| C5 | Address matching | Same text after trimming, collapsing spaces and ignoring case. A PO without a ship-to address uses the customer's default address. |
+| C6 | Manual links win | Matching runs after extraction and on header saves only while a link is missing; it never replaces a link the reviewer made. |
+| C7 | Recording | Link and create actions are written to the existing resolution log as request-level entries. |
+| C8 | Deleting | A customer or address used by a request or purchase order cannot be deleted. |
+| C9 | Demo reset | Customers are master data and are kept, like products. |
+| C10 | Lists | The existing customer filter on the request and PO lists stays name-based for now. |
+| C11 | Re-matching | Saving a customer or its addresses re-runs matching for requests awaiting review that still miss a link, so their flags clear straight away. |
+| C12 | API path | The customer master is served at `/api/v1/customer-master`; `/api/v1/customers` keeps serving the name lookup used by the list filters. |
+
+### 12.3 Flags and actions
+
+| Flag | When | Blocks acceptance? | Actions |
+|---|---|---|---|
+| `NEW_CUSTOMER` | No customer linked | Yes | **Link to a customer** (pick from the list) · **Create customer from PO** (name, GSTIN, sender email and ship-to address prefilled) |
+| `NEW_ADDRESS` | Customer linked, address not | Yes | **Link to an address** (pick from the customer's addresses) · **Add address from PO** |
+
+Creating a customer from the PO also adds the PO's ship-to as that customer's default address, so
+both flags clear in one step.
+
+### 12.4 Database schema
+
+**New `customers`**
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | No | PK |
+| `name` | VARCHAR(255) | No | |
+| `gstin` | VARCHAR(20) | Yes | Unique; stored trimmed and upper-case |
+| `contact_email` | VARCHAR(320) | Yes | Unique, case-insensitive; matched against the request's sender email |
+| `created_at`, `updated_at` | DATETIME(6) | No | |
+
+**New `customer_addresses`**
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | No | PK |
+| `customer_id` | BIGINT UNSIGNED | No | FK → `customers.id`, ON DELETE CASCADE |
+| `name` | VARCHAR(255) | Yes | e.g. "Warehouse Two" |
+| `address` | TEXT | No | Full address as used on POs |
+| `city`, `region` | VARCHAR(100) | Yes | `region` is used later for shipping |
+| `postal_code` | VARCHAR(20) | Yes | |
+| `is_default` | BOOLEAN | No | At most one default per customer (enforced by the application) |
+| `created_at`, `updated_at` | DATETIME(6) | No | |
+
+**Changes to existing tables (additive)**
+
+| Table | Change |
+|---|---|
+| `po_requests` | `customer_id` (FK → `customers`, RESTRICT, nullable), `ship_to_address_id` (FK → `customer_addresses`, RESTRICT, nullable) |
+| `purchase_orders` | The same two columns, copied from the request on acceptance |
+| `po_line_resolutions` | `line_number` becomes nullable (null = request-level entry); issues gain `NEW_CUSTOMER`, `NEW_ADDRESS`; actions gain `LINK_CUSTOMER`, `CREATE_CUSTOMER`, `LINK_ADDRESS`, `ADD_ADDRESS` |
+
+Flags are derived, not stored: no `customer_id` → `NEW_CUSTOMER`; a customer but no
+`ship_to_address_id` → `NEW_ADDRESS`.
+
+### 12.5 Screens
+
+- **Customers** (navigation rail): list with search; create, edit and delete; addresses edited in
+  the customer form, one marked as default.
+- **Review screen**: a customer panel showing the linked customer and address, or the flags with
+  their actions.
+- **Purchase order screen**: the linked customer and delivery address.
+
+### 12.6 Not in this milestone
+
+- Shipping fields on addresses (partial delivery allowed, maximum kg per delivery), product weights,
+  stock and the shipment decision — the next milestone.
+- Combining shipments across customers.
+- Customer-specific prices or discounts; changing the list filters to use customer links.

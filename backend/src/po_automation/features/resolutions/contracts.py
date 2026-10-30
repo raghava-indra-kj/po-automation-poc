@@ -17,6 +17,13 @@ Action = Literal[
     "ROUND_UP_TO_ONE_SHIPPER",
     "KEEP_AS_ORDERED",
 ]
+CustomerIssue = Literal["NEW_CUSTOMER", "NEW_ADDRESS"]
+CustomerAction = Literal["LINK_CUSTOMER", "CREATE_CUSTOMER", "LINK_ADDRESS", "ADD_ADDRESS"]
+
+CUSTOMER_ACTIONS: dict[str, frozenset[str]] = {
+    "NEW_CUSTOMER": frozenset({"LINK_CUSTOMER", "CREATE_CUSTOMER"}),
+    "NEW_ADDRESS": frozenset({"LINK_ADDRESS", "ADD_ADDRESS"}),
+}
 
 ALLOWED_ACTIONS: dict[str, frozenset[str]] = {
     "PRICE_MISMATCH": frozenset({"USE_OUR_PRICE", "KEEP_CUSTOMER_PRICE", "REMOVE_LINE"}),
@@ -50,12 +57,39 @@ class ResolutionBody(ApiSchema):
         return self
 
 
+class CustomerResolutionBody(ApiSchema):
+    """One action for the request's customer or delivery address; linking needs the chosen record's id."""
+
+    issue: CustomerIssue
+    action: CustomerAction
+    note: str | None = Field(default=None, max_length=2000)
+    customer_id: int | None = Field(default=None, ge=1)
+    address_id: int | None = Field(default=None, ge=1)
+
+    @field_validator("note")
+    @classmethod
+    def optional_note(cls, value: str | None) -> str | None:
+        return value.strip() or None if value is not None else None
+
+    @model_validator(mode="after")
+    def ids_match_the_action(self) -> Self:
+        if self.action not in CUSTOMER_ACTIONS[self.issue]:
+            raise ValueError("This action does not resolve the selected issue.")
+        if (self.action == "LINK_CUSTOMER") != (self.customer_id is not None):
+            raise ValueError("A customer is required to link a customer, and only then.")
+        if (self.action == "LINK_ADDRESS") != (self.address_id is not None):
+            raise ValueError("An address is required to link an address, and only then.")
+        return self
+
+
 class LineResolution(ApiSchema):
+    """A recorded reviewer action; `line_number` is null for request-level issues such as a new customer."""
+
     id: int
-    line_number: int
-    issue: Issue
-    action: Action
-    field: Literal["unit_price", "quantity", "product_code"] | None
+    line_number: int | None
+    issue: Issue | CustomerIssue
+    action: Action | CustomerAction
+    field: Literal["unit_price", "quantity", "product_code", "customer", "ship_to_address"] | None
     old_value: str | None
     new_value: str | None
     note: str | None

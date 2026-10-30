@@ -13,9 +13,11 @@ import {
     checkRequestDuplicate,
     getRequest,
     rejectRequest,
+    resolveCustomer,
     resolveLine,
     saveRequest,
 } from '@/infra/api/po-automation/requests';
+import { getCustomer, listCustomerMaster } from '@/infra/api/po-automation/customer-master';
 import { listProducts } from '@/infra/api/po-automation/products';
 import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
 import RequestReviewPage from '../pages/request-review-page';
@@ -38,7 +40,10 @@ vi.mock('@/infra/api/po-automation/requests', () => ({
     acceptRequest: vi.fn(),
     rejectRequest: vi.fn(),
     resolveLine: vi.fn(),
+    resolveCustomer: vi.fn(),
 }));
+
+vi.mock('@/infra/api/po-automation/customer-master', () => ({ listCustomerMaster: vi.fn(), getCustomer: vi.fn() }));
 
 vi.mock('@/infra/api/po-automation/products', () => ({ listProducts: vi.fn() }));
 
@@ -116,6 +121,17 @@ function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
         },
         lineChecks: [],
         resolutions: [],
+        customer: { id: 1, name: 'Velvet Roots', gstin: null },
+        shipToAddress: {
+            id: 2,
+            name: 'Warehouse Two',
+            address: 'Peenya, Bengaluru',
+            city: null,
+            region: null,
+            postalCode: null,
+            isDefault: true,
+        },
+        customerIssues: [],
         extractionWarnings: [
             { code: 'missing_required', field: 'buyer.address', message: 'Buyer address is missing.' },
         ],
@@ -375,7 +391,9 @@ describe('request review workspace', () => {
     it('groups delivery and terms together after items and totals in all five sections', async () => {
         renderReview();
         await screen.findByRole('heading', { name: 'Purchase Order' });
+        // The customer panel sits above the five collapsible sections.
         expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+            'Customer',
             'Order Details',
             'Customer & Supplier',
             'Billing & Shipping',
@@ -1430,5 +1448,141 @@ describe('line checks', () => {
 
         expect(within(details).getByRole('button', { name: 'Keep as ordered' })).toBeDisabled();
         expect(within(details).getByText('Save or discard your changes before resolving lines.')).toBeInTheDocument();
+    });
+});
+
+describe('customer panel', () => {
+    const newCustomer = { customer: null, shipToAddress: null, customerIssues: ['NEW_CUSTOMER' as const] };
+
+    it('shows the linked customer and delivery address', async () => {
+        renderReview();
+        const panel = await screen.findByRole('region', { name: 'Customer' });
+        expect(panel).toHaveTextContent('Velvet Roots');
+        expect(panel).toHaveTextContent('Warehouse Two: Peenya, Bengaluru');
+        expect(within(panel).queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('flags a new customer, blocks acceptance and creates the customer from the PO', async () => {
+        vi.mocked(getRequest).mockResolvedValue(fixture(newCustomer));
+        const resolved = fixture({
+            resolutions: [
+                {
+                    id: 5,
+                    lineNumber: null,
+                    issue: 'NEW_CUSTOMER',
+                    action: 'CREATE_CUSTOMER',
+                    field: 'customer',
+                    oldValue: null,
+                    newValue: 'Velvet Roots',
+                    note: null,
+                    createdAt: '2026-10-09T10:05:00+00:00',
+                },
+            ],
+        });
+        vi.mocked(resolveCustomer).mockResolvedValue(resolved);
+        const user = userEvent.setup();
+        renderReview();
+
+        const panel = await screen.findByRole('region', { name: 'Customer' });
+        expect(panel).toHaveTextContent('New customer');
+        expect(panel).toHaveTextContent('“Velvet Roots” is not in the customer list.');
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
+
+        await user.click(within(panel).getByRole('button', { name: 'Create customer from PO' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Create customer from PO' });
+        expect(dialog).toHaveTextContent('Create the customer “Velvet Roots” from this PO.');
+        await user.click(within(dialog).getByRole('button', { name: 'Create customer from PO' }));
+
+        await waitFor(() =>
+            expect(resolveCustomer).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', {
+                issue: 'NEW_CUSTOMER',
+                action: 'CREATE_CUSTOMER',
+                note: null,
+            }),
+        );
+        expect(await screen.findByText('Created customer Velvet Roots from the PO')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
+    });
+
+    it('links an existing customer chosen from the customer list', async () => {
+        vi.mocked(getRequest).mockResolvedValue(fixture(newCustomer));
+        vi.mocked(listCustomerMaster).mockResolvedValue({
+            items: [
+                {
+                    id: 8,
+                    name: 'Velvet Roots Beauty',
+                    gstin: '27AABCV1234Z1Z5',
+                    contactEmail: null,
+                    addressCount: 1,
+                    updatedAt: '2026-10-09T09:00:00+00:00',
+                },
+            ],
+            page: 1,
+            pageSize: 20,
+            total: 1,
+            totalPages: 1,
+        });
+        vi.mocked(resolveCustomer).mockResolvedValue(fixture());
+        const user = userEvent.setup();
+        renderReview();
+
+        const panel = await screen.findByRole('region', { name: 'Customer' });
+        await user.click(within(panel).getByRole('button', { name: 'Link to a customer' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Link to a customer' });
+        const confirm = within(dialog).getByRole('button', { name: 'Link to a customer' });
+        expect(confirm).toBeDisabled();
+        await user.click(await within(dialog).findByRole('radio', { name: /Velvet Roots Beauty/ }));
+        await user.click(confirm);
+
+        await waitFor(() =>
+            expect(resolveCustomer).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', {
+                issue: 'NEW_CUSTOMER',
+                action: 'LINK_CUSTOMER',
+                note: null,
+                customerId: 8,
+            }),
+        );
+    });
+
+    it('links one of the saved customer addresses', async () => {
+        vi.mocked(getRequest).mockResolvedValue(fixture({ shipToAddress: null, customerIssues: ['NEW_ADDRESS'] }));
+        vi.mocked(getCustomer).mockResolvedValue({
+            id: 1,
+            name: 'Velvet Roots',
+            gstin: null,
+            contactEmail: null,
+            createdAt: '2026-10-09T09:00:00+00:00',
+            updatedAt: '2026-10-09T09:00:00+00:00',
+            addresses: [
+                {
+                    id: 31,
+                    name: 'Depot',
+                    address: 'Hosur Road',
+                    city: null,
+                    region: null,
+                    postalCode: null,
+                    isDefault: true,
+                },
+            ],
+        });
+        vi.mocked(resolveCustomer).mockResolvedValue(fixture());
+        const user = userEvent.setup();
+        renderReview();
+
+        const panel = await screen.findByRole('region', { name: 'Customer' });
+        expect(panel).toHaveTextContent('New delivery address');
+        await user.click(within(panel).getByRole('button', { name: 'Link to an address' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Link to an address' });
+        await user.click(await within(dialog).findByRole('radio', { name: /Depot/ }));
+        await user.click(within(dialog).getByRole('button', { name: 'Link to an address' }));
+
+        await waitFor(() =>
+            expect(resolveCustomer).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', {
+                issue: 'NEW_ADDRESS',
+                action: 'LINK_ADDRESS',
+                note: null,
+                addressId: 31,
+            }),
+        );
     });
 });

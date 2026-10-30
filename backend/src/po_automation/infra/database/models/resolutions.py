@@ -1,4 +1,4 @@
-"""Append-only log of the actions a reviewer took on flagged PO request lines."""
+"""Append-only log of the actions a reviewer took on flagged PO requests, per line or for the whole request."""
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -12,6 +12,8 @@ ISSUES = (
     "MISSING_CODE",
     "NOT_FULL_SHIPPERS",
     "BELOW_ONE_SHIPPER",
+    "NEW_CUSTOMER",
+    "NEW_ADDRESS",
 )
 ACTIONS = (
     "USE_OUR_PRICE",
@@ -21,8 +23,12 @@ ACTIONS = (
     "APPLY_ROUNDED_QTY",
     "ROUND_UP_TO_ONE_SHIPPER",
     "KEEP_AS_ORDERED",
+    "LINK_CUSTOMER",
+    "CREATE_CUSTOMER",
+    "LINK_ADDRESS",
+    "ADD_ADDRESS",
 )
-FIELDS = ("unit_price", "quantity", "product_code")
+FIELDS = ("unit_price", "quantity", "product_code", "customer", "ship_to_address")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -33,7 +39,7 @@ class PoLineResolution(IdentifierMixin, CreatedAtMixin, Base):
     __tablename__ = "po_line_resolutions"
     __table_args__ = (
         Index("idx_plr_request_line", "request_id", "line_number"),
-        CheckConstraint("line_number > 0", name="plr_line"),
+        CheckConstraint("line_number IS NULL OR line_number > 0", name="plr_line"),
         CheckConstraint(_in("issue", ISSUES), name="plr_issue"),
         CheckConstraint(_in("action", ACTIONS), name="plr_action"),
         CheckConstraint(f"field IS NULL OR {_in('field', FIELDS)}", name="plr_field"),
@@ -42,7 +48,8 @@ class PoLineResolution(IdentifierMixin, CreatedAtMixin, Base):
 
     request_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey("po_requests.id", ondelete="CASCADE"), nullable=False)
     # Copied rather than referenced, so the record survives when the line itself is removed.
-    line_number: Mapped[int] = mapped_column(UNSIGNED_INT, nullable=False)
+    # Null for request-level issues such as a new customer.
+    line_number: Mapped[int | None] = mapped_column(UNSIGNED_INT)
     issue: Mapped[str] = mapped_column(String(32), nullable=False)
     action: Mapped[str] = mapped_column(String(32), nullable=False)
     field: Mapped[str | None] = mapped_column(String(24))

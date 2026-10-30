@@ -2,6 +2,7 @@ import type { DuplicateCheckBody, RequestsQuery } from '@/infra/api/po-automatio
 import type { OrdersQuery } from '@/infra/api/po-automation/contracts/orders';
 import type { ProcessingQuery } from '@/infra/api/po-automation/contracts/processing';
 import type { ProductsQuery } from '@/infra/api/po-automation/contracts/products';
+import type { CustomersQuery } from '@/infra/api/po-automation/contracts/customers';
 import type { CustomerScope } from '@/infra/api/po-automation/customers';
 
 /** Central query identities; feature hooks may be added when their screens are implemented. */
@@ -28,6 +29,11 @@ export const poQueryKeys = {
         all: ['processing'] as const,
         issues: (params: ProcessingQuery = {}) => ['processing', 'issues', params] as const,
         job: (id: number) => ['processing', 'job', id] as const,
+    },
+    customerMaster: {
+        all: ['customer-master'] as const,
+        list: (params: CustomersQuery = {}) => ['customer-master', 'list', params] as const,
+        detail: (id: number) => ['customer-master', 'detail', id] as const,
     },
     products: {
         all: ['products'] as const,

@@ -11,10 +11,14 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from ...api.errors import ApiException
 from ...api.schema import ApiSchema
+from ...infra.database.models.customers import Customer, CustomerAddress
 from ...infra.database.models.documents import SourceDocument
 from ...infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from ...infra.database.models.processing import ProcessingJob
 from ..contact.service import submission_details
+from ..customers.contracts import Address, CustomerLink
+from ..customers.matching import customer_issues, link_request
+from ..customers.service import address_dto
 from ..documents.storage import LocalDocumentStorage
 from ..emails.service import CustomerEmails
 from ..line_checks.service import load_line_checks, refresh_line_checks
@@ -25,8 +29,9 @@ from ..po_processing.contracts import (
     extraction_warnings,
 )
 from ..processing.service import utc_database_now
-from ..resolutions.contracts import ResolutionBody
+from ..resolutions.contracts import CustomerResolutionBody, ResolutionBody
 from ..resolutions.service import (
+    apply_customer_resolution,
     apply_resolution,
     guard_flagged_edits,
     load_resolutions,
@@ -313,6 +318,7 @@ class PurchaseOrderService:
                 raise RuntimeError("Referenced Request document is missing.")
             items = self._draft_items(session, request.id)
             po = self._po_data(request, items)
+            customer, ship_to_address = self._customer_links(session, request.customer_id, request.ship_to_address_id)
             extract_job = session.scalar(
                 select(ProcessingJob).where(
                     ProcessingJob.source_document_id == document.id,
@@ -346,6 +352,9 @@ class PurchaseOrderService:
                 extraction_warnings=request.extraction_warnings or [],
                 line_checks=load_line_checks(session, request.id),
                 resolutions=load_resolutions(session, request.id),
+                customer=customer,
+                ship_to_address=ship_to_address,
+                customer_issues=customer_issues(request),
                 extraction=(
                     self._dto(
                         ExtractionStatus,
@@ -403,6 +412,8 @@ class PurchaseOrderService:
                 session.flush()
                 # Saved lines are re-checked against the current product master.
                 refresh_line_checks(session, request.id, now=utc_database_now())
+            # Corrected buyer or ship-to details may now match the customer master; existing links are kept.
+            link_request(session, request)
             session.flush()
             po = self._po_data(request, self._draft_items(session, request.id))
             request.extraction_warnings = extraction_warnings(po)
@@ -417,6 +428,29 @@ class PurchaseOrderService:
             po = self._po_data(request, self._draft_items(session, request.id))
             request.extraction_warnings = extraction_warnings(po)
         return self.get_request(request_id)
+
+    def resolve_customer(self, request_id: int | str, body: CustomerResolutionBody) -> RequestDetails:
+        """Link or create the request's customer or delivery address, recorded as a resolution."""
+        with self.factory.begin() as session:
+            request = self._request(session, request_id, lock=True)
+            self._editable(request)
+            apply_customer_resolution(session, request, body, now=utc_database_now())
+        return self.get_request(request_id)
+
+    @staticmethod
+    def _customer_links(
+        session: Session, customer_id: int | None, address_id: int | None
+    ) -> tuple[CustomerLink | None, Address | None]:
+        customer = session.get(Customer, customer_id) if customer_id is not None else None
+        address = session.get(CustomerAddress, address_id) if address_id is not None else None
+        return (
+            CustomerLink.model_validate(
+                {"id": customer.id, "name": customer.name, "gstin": customer.gstin}, by_name=True
+            )
+            if customer is not None
+            else None,
+            address_dto(address) if address is not None else None,
+        )
 
     @staticmethod
     def _acceptance_issues(request: PORequest, items: list[PORequestItem]) -> list[str]:
@@ -504,12 +538,12 @@ class PurchaseOrderService:
                     "requests.invalid_po",
                 )
             checks = load_line_checks(session, request.id)
-            blocking = open_blocking_issues(checks)
+            blocking = open_blocking_issues(checks) + len(customer_issues(request))
             if blocking:
                 raise ApiException(
                     422,
-                    "Unresolved line issues",
-                    f"Resolve the {blocking} blocking line issue(s) before accepting this PO.",
+                    "Unresolved issues",
+                    f"Resolve the {blocking} blocking issue(s) before accepting this PO.",
                     "requests.unresolved_issues",
                     data={"blockingIssues": blocking},
                 )
@@ -530,6 +564,8 @@ class PurchaseOrderService:
             order = PurchaseOrder(
                 source_request_id=request.id,
                 accepted_at=now,
+                customer_id=request.customer_id,
+                ship_to_address_id=request.ship_to_address_id,
                 **{name: getattr(request, name) for name in PO_HEADER_COLUMNS},
             )
             session.add(order)
@@ -718,6 +754,7 @@ class PurchaseOrderService:
             if order is None:
                 raise self._not_found("Purchase Order")
             po = self._po_data(order, self._order_items(session, order_id))
+            customer, ship_to_address = self._customer_links(session, order.customer_id, order.ship_to_address_id)
             return self._dto(
                 OrderDetails,
                 contact_submission=submission_details(session, order.source_request.source_document_id),
@@ -726,6 +763,8 @@ class PurchaseOrderService:
                 source_request_reference=order.source_request.reference,
                 po=po,
                 resolutions=load_resolutions(session, order.source_request_id),
+                customer=customer,
+                ship_to_address=ship_to_address,
                 accepted_at=self._timestamp(order.accepted_at),
                 created_at=self._timestamp(order.created_at),
                 updated_at=self._timestamp(order.updated_at),
