@@ -179,6 +179,7 @@ describe('PO Automation server contracts', () => {
             senderEmail: null,
             emailSubject: null,
             po: validPo(),
+            lineChecks: [],
             extractionWarnings: [
                 { code: 'missing_required', field: 'buyer.name', message: 'Required information is missing.' },
             ],

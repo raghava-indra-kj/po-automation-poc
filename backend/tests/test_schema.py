@@ -23,6 +23,7 @@ EXPECTED_TABLES = {
     "purchase_order_items",
     "products",
     "product_discount_slabs",
+    "po_line_checks",
 }
 
 HEADER_FIELDS = {
@@ -170,6 +171,8 @@ def test_relationship_delete_policies() -> None:
         ("purchase_orders", "source_request_id", "po_requests"): "RESTRICT",
         ("purchase_order_items", "purchase_order_id", "purchase_orders"): "CASCADE",
         ("product_discount_slabs", "product_id", "products"): "CASCADE",
+        ("po_line_checks", "request_item_id", "po_request_items"): "CASCADE",
+        ("po_line_checks", "product_id", "products"): "SET NULL",
     }
 
 

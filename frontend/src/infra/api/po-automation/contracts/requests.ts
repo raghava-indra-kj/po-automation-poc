@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { contactDetailsSchema } from './contact';
+import { lineCheckSchema } from './line-checks';
 import { poListFilterShape, refinePOListFilters } from './list-filters';
 import {
     currencySchema,
@@ -93,6 +94,7 @@ export const requestDetailsSchema = z.strictObject({
     emailSubject: z.string().nullable(),
     po: extractedPOSchema,
     extractionWarnings: z.array(z.strictObject({ code: z.string(), field: z.string(), message: z.string() })),
+    lineChecks: z.array(lineCheckSchema),
     extraction: extractionStatusSchema.nullable(),
     rejectionReason: z.string().nullable(),
     reviewedAt: timestampSchema.nullable(),

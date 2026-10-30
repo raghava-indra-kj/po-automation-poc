@@ -16,6 +16,7 @@ from ...infra.database.models.orders import PORequest, PORequestItem, PurchaseOr
 from ...infra.database.models.processing import ProcessingJob
 from ..contact.service import submission_details
 from ..documents.storage import LocalDocumentStorage
+from ..line_checks.service import load_line_checks, refresh_line_checks
 from ..po_processing.contracts import (
     PO_HEADER_COLUMNS,
     PO_ITEM_COLUMNS,
@@ -331,6 +332,7 @@ class PurchaseOrderService:
                 sender_email=request.sender_email,
                 email_subject=request.email_subject,
                 extraction_warnings=request.extraction_warnings or [],
+                line_checks=load_line_checks(session, request.id),
                 extraction=(
                     self._dto(
                         ExtractionStatus,
@@ -384,6 +386,9 @@ class PurchaseOrderService:
                 session.execute(delete(PORequestItem).where(PORequestItem.request_id == request.id))
                 session.flush()
                 session.add_all(PORequestItem(request_id=request.id, **item) for item in updates["items"])
+                session.flush()
+                # Saved lines are re-checked against the current product master.
+                refresh_line_checks(session, request.id, now=utc_database_now())
             session.flush()
             po = self._po_data(request, self._draft_items(session, request.id))
             request.extraction_warnings = extraction_warnings(po)

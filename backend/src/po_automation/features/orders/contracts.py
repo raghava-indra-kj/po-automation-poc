@@ -9,6 +9,7 @@ from pydantic import Field, field_validator, model_validator
 from ...api.schema import ApiSchema
 from ...core.currency import APP_CURRENCY
 from ..contact.contracts import ContactDetails
+from ..line_checks.contracts import LineCheck
 from ..po_processing.contracts import ExtractedPO
 
 OrderSortColumn = Literal[
@@ -194,6 +195,7 @@ class RequestDetails(ApiSchema):
     email_subject: str | None
     po: ExtractedPO
     extraction_warnings: list[dict[str, str]]
+    line_checks: list[LineCheck]
     extraction: ExtractionStatus | None
     rejection_reason: str | None
     reviewed_at: datetime | None

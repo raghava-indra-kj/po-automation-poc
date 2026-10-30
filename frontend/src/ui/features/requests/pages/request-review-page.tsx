@@ -41,6 +41,7 @@ import { activeReviewWarnings, type WarningTarget } from '../review/review-warni
 import { clonePO, isReviewDirty, poValueAtPath, validateReviewPatch } from '../review/review-draft';
 import { ReviewField } from '../review/review-field';
 import { RequestDuplicateBanner } from '../review/request-duplicate-banner';
+import { LineChecksSummary } from '../review/line-check-flags';
 import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
 import '../review/request-review.css';
 
@@ -984,6 +985,9 @@ export default function RequestReviewPage() {
                                             title={t('review.sections.itemsTotals')}
                                             icon={ReceiptText}
                                         >
+                                            {editable && (
+                                                <LineChecksSummary checks={request.lineChecks} isDirty={isDirty} />
+                                            )}
                                             <RequestItemsEditor
                                                 items={draft.items}
                                                 isReadOnly={isReadOnly}
@@ -991,6 +995,7 @@ export default function RequestReviewPage() {
                                                 onChange={changeItems}
                                                 errors={fieldErrors}
                                                 warningTarget={warningTarget}
+                                                lineChecks={request.lineChecks}
                                             />
                                             <div className="po-review-totals" data-review-path="totals" tabIndex={-1}>
                                                 <ReviewFields

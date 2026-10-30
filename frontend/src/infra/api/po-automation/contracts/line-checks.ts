@@ -1,0 +1,24 @@
+import { z } from 'zod';
+import { decimalSchema, timestampSchema } from './common';
+
+export const productMatchStatusSchema = z.enum(['MATCHED', 'NOT_SUPPLIED', 'MISSING_CODE']);
+export const priceStatusSchema = z.enum(['MATCH', 'MISMATCH', 'MISSING_PO_PRICE', 'NOT_CHECKED']);
+export const quantityStatusSchema = z.enum(['FULL_SHIPPERS', 'NOT_FULL_SHIPPERS', 'BELOW_ONE_SHIPPER', 'NOT_CHECKED']);
+
+/** Result of comparing one saved request line with the product master. */
+export const lineCheckSchema = z.strictObject({
+    lineNumber: z.number().int().min(1),
+    productId: z.number().int().nullable(),
+    productName: z.string().nullable(),
+    productMatchStatus: productMatchStatusSchema,
+    listPrice: decimalSchema.nullable(),
+    discountPct: decimalSchema.nullable(),
+    expectedUnitPrice: decimalSchema.nullable(),
+    priceStatus: priceStatusSchema,
+    shipperSize: z.number().int().nullable(),
+    suggestedQuantity: decimalSchema.nullable(),
+    quantityStatus: quantityStatusSchema,
+    checkedAt: timestampSchema,
+});
+
+export type LineCheck = z.infer<typeof lineCheckSchema>;

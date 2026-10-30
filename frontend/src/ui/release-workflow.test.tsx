@@ -82,6 +82,7 @@ const request: RequestDetails = {
         paymentTerms: null,
         notes: null,
     },
+    lineChecks: [],
     extractionWarnings: [],
     extraction: { jobId: 27, status: 'SUCCEEDED', attemptCount: 1, lastErrorCode: null, lastErrorMessage: null },
     rejectionReason: null,

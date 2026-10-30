@@ -289,6 +289,51 @@
             "quantityGroup": "Quantity & Packing",
             "pricingGroup": "Pricing"
         },
+        "checks": {
+            "title": "Line checks",
+            "flags": {
+                "passed": "Checks passed",
+                "notChecked": "Not fully checked",
+                "notSupplied": "Not supplied",
+                "missingCode": "Missing product code",
+                "priceMismatch": "Price mismatch",
+                "missingPoPrice": "No price on PO",
+                "notFullShippers": "Not full shippers",
+                "belowOneShipper": "Below one shipper"
+            },
+            "product": {
+                "label": "Product",
+                "missingCode": "No product code on this line.",
+                "notSupplied": "“{{code}}” is not in the product master.",
+                "removed": "Matched product has since been deleted."
+            },
+            "price": {
+                "label": "Price",
+                "notChecked": "Not checked: the line has no quantity.",
+                "expected": "Expected {{expected}} (list {{list}} less {{discount}}).",
+                "match": "Matches the PO price.",
+                "missing": "The PO has no unit price.",
+                "mismatch": "The PO price is {{price}}."
+            },
+            "quantity": {
+                "label": "Quantity",
+                "notChecked": "Not checked: the line has no quantity.",
+                "full": "Full shippers of {{size}}.",
+                "notFull": "Not in full shippers of {{size}}. Rounded down: {{suggested}}.",
+                "belowOne": "Less than one shipper of {{size}}."
+            },
+            "summary": {
+                "clear_one": "The line matches the product master.",
+                "clear_other": "All {{count}} lines match the product master.",
+                "issues_one": "{{count}} line needs attention.",
+                "issues_other": "{{count}} lines need attention.",
+                "blocking_one": "{{count}} blocking issue",
+                "blocking_other": "{{count}} blocking issues",
+                "warnings_one": "{{count}} warning",
+                "warnings_other": "{{count}} warnings",
+                "unsaved": "Save your changes to check the edited lines again."
+            }
+        },
         "save": {
             "action": "Save Changes",
             "saving": "Saving…",

@@ -3,9 +3,11 @@ import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
+import type { LineCheck } from '@/infra/api/po-automation/contracts/line-checks';
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestAmount, formatRequestQuantity } from '../requests-format';
+import { LineCheckDetails, LineCheckFlags } from './line-check-flags';
 import { newReviewItem } from './review-draft';
 import { ReviewField } from './review-field';
 import type { WarningTarget } from './review-warnings';
@@ -17,6 +19,8 @@ type RequestItemsEditorProps = {
     onChange: (items: POItem[]) => void;
     errors: Record<string, string>;
     warningTarget?: WarningTarget | null;
+    /** Results for the saved lines, matched to draft lines by line number. */
+    lineChecks?: LineCheck[];
 };
 
 type EditableItemKey = Exclude<keyof POItem, 'lineNumber'>;
@@ -47,9 +51,11 @@ export function RequestItemsEditor({
     onChange,
     errors,
     warningTarget,
+    lineChecks = [],
 }: RequestItemsEditorProps) {
     const { t } = useTranslation(commonNamespace);
     const detailsId = useId();
+    const checksByLine = new Map(lineChecks.map((check) => [check.lineNumber, check]));
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
     useEffect(() => {
         const match = warningTarget && /^items\[(\d+)\]\./.exec(warningTarget.path);
@@ -128,6 +134,12 @@ export function RequestItemsEditor({
                                                         number: selected.lineNumber,
                                                     })}
                                                 >
+                                                    {checksByLine.has(selected.lineNumber) && (
+                                                        <LineCheckDetails
+                                                            check={checksByLine.get(selected.lineNumber)!}
+                                                            item={selected}
+                                                        />
+                                                    )}
                                                     {(
                                                         [
                                                             {
@@ -212,6 +224,7 @@ export function RequestItemsEditor({
                                                         t('review.items.line', { number: item.lineNumber })}
                                                 </span>
                                             </div>
+                                            <LineCheckFlags check={checksByLine.get(item.lineNumber)} />
                                         </Table.Cell>
                                         <Table.Cell>
                                             {displayValue

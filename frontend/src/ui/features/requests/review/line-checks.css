@@ -1,0 +1,79 @@
+/* Line check flags, details and summary on the request review screen. */
+.po-line-check-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+}
+.po-line-checks-summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 12px;
+    padding: 10px 13px;
+    color: var(--foreground);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.po-line-checks-summary.is-blocking {
+    background: color-mix(in oklch, var(--danger) 8%, var(--surface));
+    border-color: color-mix(in oklch, var(--danger) 26%, var(--border));
+}
+.po-line-checks-summary.is-warning {
+    background: color-mix(in oklch, var(--warning) 10%, var(--surface));
+    border-color: color-mix(in oklch, var(--warning) 30%, var(--border));
+}
+.po-line-checks-summary.is-clear {
+    background: color-mix(in oklch, var(--success) 10%, var(--surface));
+    border-color: color-mix(in oklch, var(--success) 28%, var(--border));
+}
+.po-line-checks-summary > svg {
+    flex: 0 0 auto;
+    margin-top: 2px;
+}
+.po-line-checks-summary-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.po-line-checks-summary-copy strong {
+    font-weight: 650;
+}
+.po-line-checks-summary-copy span {
+    color: var(--muted);
+}
+.po-line-check-details {
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    background: var(--surface-secondary);
+    border: 1px solid var(--separator);
+    border-radius: 8px;
+    font-size: 12px;
+}
+.po-line-check-details h4 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    font-weight: 650;
+}
+.po-line-check-details dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+}
+.po-line-check-details dl > div {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 10px;
+}
+.po-line-check-details dt {
+    color: var(--muted);
+}
+.po-line-check-details dd {
+    margin: 0;
+    color: var(--foreground);
+}

@@ -44,19 +44,19 @@
 
 *Goal: every request line shows its product, price and shipper-size status.*
 
-- [ ] **3.1 Model & migration** — `PoLineCheck` model and migration for `po_line_checks` (plan §8.3).
-- [ ] **3.2 Check rules** — pure function that takes a line and its product/slabs and returns the
+- [x] **3.1 Model & migration** — `PoLineCheck` model and migration for `po_line_checks` (plan §8.3).
+- [x] **3.2 Check rules** — pure function that takes a line and its product/slabs and returns the
   check result (product match → shipper size → discount slab → expected price → exact match).
-- [ ] **3.3 Check service** — run checks for a whole request and replace its `po_line_checks` rows.
-- [ ] **3.4 After extraction** — run checks when extraction moves a request to `PENDING_REVIEW`,
+- [x] **3.3 Check service** — run checks for a whole request and replace its `po_line_checks` rows.
+- [x] **3.4 After extraction** — run checks when extraction moves a request to `PENDING_REVIEW`,
   in the same transaction.
-- [ ] **3.5 On review edits** — re-run checks after line items are saved on the review screen.
-- [ ] **3.6 Existing requests** — one-off command to check all current `PENDING_REVIEW` requests.
-- [ ] **3.7 Request API** — add check results to each line in the request detail response
+- [x] **3.5 On review edits** — re-run checks after line items are saved on the review screen.
+- [x] **3.6 Existing requests** — one-off command to check all current `PENDING_REVIEW` requests.
+- [x] **3.7 Request API** — add check results to each line in the request detail response
   (additive change only).
-- [ ] **3.8 Review screen flags** — per-line status chips, expected price, suggested quantity,
+- [x] **3.8 Review screen flags** — per-line status chips, expected price, suggested quantity,
   and a summary of blocking issues and warnings.
-- [ ] **3.9 Tests** — rule unit tests (slab boundaries, 36 → 24, below one shipper, exact match,
+- [x] **3.9 Tests** — rule unit tests (slab boundaries, 36 → 24, below one shipper, exact match,
   not supplied, missing code) plus service, API and screen tests.
 
 ## Milestone 4 — Resolution workflow

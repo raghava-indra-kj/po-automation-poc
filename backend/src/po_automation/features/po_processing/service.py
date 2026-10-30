@@ -16,8 +16,9 @@ from ...infra.database.models.processing import ProcessingJob
 from ..documents.contracts import MIME_TYPES, DocumentKind, DocumentReadFailure
 from ..documents.reader import read_document_text
 from ..documents.storage import LocalDocumentStorage
+from ..line_checks.service import refresh_line_checks
 from ..processing.contracts import JobLease, ProcessingFailure, Stage, StageHandler, StageResult
-from ..processing.service import ProcessingService
+from ..processing.service import ProcessingService, utc_database_now
 from .contracts import PO_ITEM_COLUMNS, Classification, ExtractedPO, extraction_warnings, header_values
 from .prompts import EXTRACTION_SYSTEM, IDENTIFICATION_SYSTEM, extraction_user_prompt, identification_user_prompt
 
@@ -232,6 +233,8 @@ class PODocumentPipeline:
             PORequestItem(request_id=request.id, **{name: getattr(item, name) for name in PO_ITEM_COLUMNS})
             for item in po.items
         )
+        session.flush()
+        refresh_line_checks(session, request.id, now=utc_database_now())
         request.status = "PENDING_REVIEW"
 
     @staticmethod

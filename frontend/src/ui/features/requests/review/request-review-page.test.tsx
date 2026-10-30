@@ -109,6 +109,7 @@ function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
             paymentTerms: null,
             notes: null,
         },
+        lineChecks: [],
         extractionWarnings: [
             { code: 'missing_required', field: 'buyer.address', message: 'Buyer address is missing.' },
         ],
@@ -1132,5 +1133,132 @@ describe('Request decision workflow', () => {
         expect(within(reason).getByText('Wrong PO')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
+    });
+});
+
+describe('line checks', () => {
+    function check(lineNumber: number, changes: Partial<RequestDetails['lineChecks'][number]> = {}) {
+        return {
+            lineNumber,
+            productId: 4,
+            productName: 'Hair Color 1N',
+            productMatchStatus: 'MATCHED' as const,
+            listPrice: '245.0000',
+            discountPct: '0.00',
+            expectedUnitPrice: '245.0000',
+            priceStatus: 'MATCH' as const,
+            shipperSize: 3,
+            suggestedQuantity: null,
+            quantityStatus: 'FULL_SHIPPERS' as const,
+            checkedAt: '2026-10-09T10:00:00+00:00',
+            ...changes,
+        };
+    }
+
+    it('summarises the flags and explains why a line was flagged', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1, {
+                        discountPct: '5.00',
+                        expectedUnitPrice: '232.7500',
+                        priceStatus: 'MISMATCH',
+                        shipperSize: 24,
+                        quantityStatus: 'BELOW_ONE_SHIPPER',
+                    }),
+                    check(2, {
+                        productId: null,
+                        productName: null,
+                        productMatchStatus: 'NOT_SUPPLIED',
+                        listPrice: null,
+                        discountPct: null,
+                        expectedUnitPrice: null,
+                        priceStatus: 'NOT_CHECKED',
+                        shipperSize: null,
+                        quantityStatus: 'NOT_CHECKED',
+                    }),
+                ],
+            }),
+        );
+        const user = userEvent.setup();
+        renderReview();
+
+        const summary = await screen.findByRole('status', { name: 'Line checks' });
+        expect(summary).toHaveTextContent('2 lines need attention.');
+        expect(summary).toHaveTextContent('2 blocking issues · 1 warning');
+        expect(screen.getByText('Price mismatch')).toBeInTheDocument();
+        expect(screen.getByText('Below one shipper')).toBeInTheDocument();
+        expect(screen.getByText('Not supplied')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        const first = within(screen.getByRole('region', { name: 'Details for line 1' })).getByRole('region', {
+            name: 'Line checks',
+        });
+        expect(first).toHaveTextContent('Hair Color 1N');
+        expect(first).toHaveTextContent('Expected ₹232.75 (list ₹245.00 less 5%). The PO price is ₹245.00.');
+        expect(first).toHaveTextContent('Less than one shipper of 24.');
+
+        await user.click(screen.getByRole('button', { name: 'Show details for line 2' }));
+        const second = within(screen.getByRole('region', { name: 'Details for line 2' })).getByRole('region', {
+            name: 'Line checks',
+        });
+        expect(second).toHaveTextContent('“DEV-1” is not in the product master.');
+        expect(second).not.toHaveTextContent('Price');
+    });
+
+    it('suggests the rounded-down quantity for a line that is not in full shippers', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1, { shipperSize: 2, suggestedQuantity: '2.000', quantityStatus: 'NOT_FULL_SHIPPERS' }),
+                    check(2, { shipperSize: 2 }),
+                ],
+            }),
+        );
+        const user = userEvent.setup();
+        renderReview();
+
+        const summary = await screen.findByRole('status', { name: 'Line checks' });
+        expect(summary).toHaveTextContent('1 line needs attention.');
+        expect(summary).toHaveTextContent('1 warning');
+        expect(summary).not.toHaveTextContent('blocking');
+        expect(screen.getByText('Not full shippers')).toBeInTheDocument();
+        expect(screen.getByText('Checks passed')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        expect(screen.getByRole('region', { name: 'Line checks' })).toHaveTextContent(
+            'Not in full shippers of 2. Rounded down: 2.',
+        );
+    });
+
+    it('confirms when every line matches and asks to save edited lines', async () => {
+        vi.mocked(getRequest).mockResolvedValue(fixture({ lineChecks: [check(1), check(2, { shipperSize: 2 })] }));
+        const user = userEvent.setup();
+        renderReview();
+
+        const summary = await screen.findByRole('status', { name: 'Line checks' });
+        expect(summary).toHaveTextContent('All 2 lines match the product master.');
+        expect(screen.getAllByText('Checks passed')).toHaveLength(2);
+
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        const quantity = within(screen.getByRole('region', { name: 'Details for line 1' })).getByRole('textbox', {
+            name: 'Quantity',
+        });
+        await user.clear(quantity);
+        await user.type(quantity, '4');
+        expect(summary).toHaveTextContent('Save your changes to check the edited lines again.');
+    });
+
+    it('shows flags without the summary once the request is decided', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                status: 'ACCEPTED',
+                purchaseOrderId: 35,
+                lineChecks: [check(1, { priceStatus: 'MISMATCH' }), check(2)],
+            }),
+        );
+        renderReview();
+        expect(await screen.findByText('Price mismatch')).toBeInTheDocument();
+        expect(screen.queryByRole('status', { name: 'Line checks' })).not.toBeInTheDocument();
     });
 });
