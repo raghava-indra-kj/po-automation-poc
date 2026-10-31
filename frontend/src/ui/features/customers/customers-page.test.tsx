@@ -169,7 +169,6 @@ describe('CustomersPage', () => {
         for (const removed of ['Address 1 city', 'Address 1 state', 'Address 1 PIN code']) {
             expect(within(dialog).queryByRole('textbox', { name: removed })).not.toBeInTheDocument();
         }
-        expect(within(dialog).getByText('Full address as it appears on purchase orders')).toBeInTheDocument();
         await fill(user, dialog, 'Address 1 location name', 'Main plant');
         await fill(user, dialog, 'Address 1', 'Plot 7, Hosur Road, Bengaluru 560068');
         await user.click(within(dialog).getByRole('button', { name: 'Create Customer' }));

@@ -999,8 +999,7 @@
                 "remove": "Remove address {{number}}",
                 "labels": { "name": "Location name", "address": "Address" },
                 "name": "Address {{number}} location name",
-                "address": "Address {{number}}",
-                "addressHint": "Full address as it appears on purchase orders"
+                "address": "Address {{number}}"
             },
             "errors": {
                 "required": "This field is required.",

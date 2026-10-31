@@ -281,7 +281,6 @@ function CustomerForm({
                                                 maxLength={2000}
                                                 multiline
                                                 placeholder={t('customers.form.placeholders.address')}
-                                                hint={t('customers.form.addresses.addressHint')}
                                                 error={addressError && t(addressError)}
                                                 isReadOnly={isPending}
                                                 className="po-customers-address-full"
@@ -333,7 +332,6 @@ function CustomerField({
     multiline,
     className,
     accessibleName,
-    hint,
 }: {
     label: string;
     value: string;
@@ -347,13 +345,9 @@ function CustomerField({
     className?: string;
     /** Fields inside a numbered address card show a short label but keep the number for screen readers. */
     accessibleName?: string;
-    /** Short guidance shown under the field and read with it. */
-    hint?: string;
 }) {
     const inputId = useId();
     const errorId = `${inputId}-error`;
-    const hintId = `${inputId}-hint`;
-    const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ');
     const shared = {
         id: inputId,
         variant: 'secondary' as const,
@@ -361,7 +355,7 @@ function CustomerField({
         maxLength,
         placeholder,
         readOnly: isReadOnly,
-        'aria-describedby': describedBy || undefined,
+        'aria-describedby': error ? errorId : undefined,
     };
     return (
         <TextField
@@ -389,11 +383,6 @@ function CustomerField({
                     inputMode={inputMode}
                     onChange={(event) => onChange(event.target.value)}
                 />
-            )}
-            {hint && (
-                <p id={hintId} className="po-customers-field-hint">
-                    {hint}
-                </p>
             )}
             {error && (
                 <FieldError id={errorId} className="po-products-field-error">
