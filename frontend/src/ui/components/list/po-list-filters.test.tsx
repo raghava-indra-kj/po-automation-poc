@@ -140,15 +140,23 @@ describe('shared right-hand filters drawer', () => {
         await user.click(screen.getByRole('button', { name: 'Advanced Filters' }));
         expect(lookupCustomers).not.toHaveBeenCalled();
         await user.click(screen.getByRole('button', { name: 'Customer' }));
-        expect(await screen.findByRole('button', { name: 'Alpha Ltd' })).toBeInTheDocument();
+        // The option list re-renders as lookups settle, so each step queries again instead of keeping a button.
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Alpha Ltd' })).toBeInTheDocument());
         expect(lookupCustomers).toHaveBeenCalledWith(
             { scope: 'requests', search: undefined, page: 1, pageSize: 20 },
             expect.any(AbortSignal),
         );
         await user.click(screen.getByRole('button', { name: 'Load More' }));
-        expect(await screen.findByRole('button', { name: 'Gamma Ltd' })).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Gamma Ltd' })).toBeInTheDocument());
         await user.type(screen.getByRole('searchbox', { name: 'Search customers' }), 'Beta');
-        expect(await screen.findByRole('button', { name: 'Beta Ltd' })).toBeInTheDocument();
+        // The list is replaced when the debounced search settles; wait for the final lookup before clicking.
+        await waitFor(() =>
+            expect(lookupCustomers).toHaveBeenLastCalledWith(
+                expect.objectContaining({ search: 'Beta' }),
+                expect.any(AbortSignal),
+            ),
+        );
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Beta Ltd' })).toBeInTheDocument());
         await user.click(screen.getByRole('button', { name: 'Beta Ltd' }));
         await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
         expect(applied).toHaveBeenCalledWith(expect.objectContaining({ customer: 'Beta Ltd' }));
@@ -163,7 +171,8 @@ describe('shared right-hand filters drawer', () => {
         await user.click(screen.getByRole('button', { name: 'Customer' }));
         expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load customers.');
         await user.click(screen.getByRole('button', { name: 'Try Again' }));
-        expect(await screen.findByRole('button', { name: 'Alpha Ltd' })).toBeInTheDocument();
+        // Query again on each attempt: the list can be re-rendered right after the retry resolves.
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Alpha Ltd' })).toBeInTheDocument());
         await user.click(screen.getByRole('button', { name: 'Alpha Ltd' }));
         await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
         expect(applied).toHaveBeenCalledWith(expect.objectContaining({ customer: 'Alpha Ltd' }));

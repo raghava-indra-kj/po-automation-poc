@@ -24,6 +24,11 @@ export default defineConfig({
         }),
     ],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+    server: {
+        // `pnpm dev` forwards API calls to the backend started with `uv run backend-dev`, so the relative
+        // VITE_API_BASE_URL=/api/v1 works and no CORS setting is needed.
+        proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false } },
+    },
     test: {
         globals: true,
         environment: 'jsdom',

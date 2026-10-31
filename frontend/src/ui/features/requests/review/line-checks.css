@@ -71,35 +71,6 @@
     font-size: 13px;
     font-weight: 600;
 }
-.po-line-check-clear {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    color: var(--success);
-    font-weight: 500;
-}
-.po-line-check-details dl {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-}
-/* Labels, values and action buttons share one column grid in the line and customer panels. */
-.po-line-check-details dl > div,
-.po-customer-panel dl > div,
-.po-line-check-action-row {
-    display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 12px;
-}
-.po-line-check-details dt {
-    color: var(--muted);
-}
-.po-line-check-details dd {
-    margin: 0;
-    color: var(--foreground);
-}
 .po-line-check-actions {
     display: flex;
     flex-direction: column;
@@ -268,21 +239,27 @@
     font-weight: 600;
 }
 .po-resolve-summary {
-    display: grid;
-    gap: 6px;
     margin: 0;
+    border: 1px solid var(--separator);
     font-size: 12.5px;
 }
 .po-resolve-summary > div {
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    column-gap: 12px;
+    grid-template-columns: 128px minmax(0, 1fr);
+    border-top: 1px solid var(--separator);
+}
+.po-resolve-summary > div:first-child {
+    border-top: 0;
 }
 .po-resolve-summary dt {
+    padding: 8px 12px;
+    background: var(--surface-secondary);
     color: var(--muted);
+    font-weight: 600;
 }
 .po-resolve-summary dd {
     margin: 0;
+    padding: 8px 12px;
     white-space: pre-line;
 }
 .po-resolve-empty {
@@ -290,10 +267,83 @@
     color: var(--muted);
     font-size: 12px;
 }
-/* The flag badge sits on its own row above the message, not inside the sentence. */
-.po-customer-flag {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+/* Customer section as a table: item, status and details in fixed columns, ruled rows. */
+.po-customer-table {
+    margin: 0;
+    border: 1px solid var(--separator);
+}
+.po-customer-table > div {
+    display: grid;
+    grid-template-columns: 128px 152px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--separator);
+}
+.po-customer-table > div:first-child {
+    border-top: 0;
+}
+.po-customer-table-head {
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+.po-customer-table dt {
+    font-weight: 600;
+}
+.po-customer-table dd {
+    margin: 0;
+    min-width: 0;
+    white-space: pre-line;
+}
+.po-customer-muted {
+    color: var(--muted);
+}
+/* The customer table and its action row share the same item column, so buttons line up with the details. */
+.po-customer-panel .po-line-check-action-row {
+    grid-template-columns: 128px minmax(0, 1fr);
+    padding-inline: 12px;
+}
+/* Line checks as a list of points: a green tick for each check that passed, a red cross for each that failed. */
+.po-check-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.po-check-list li {
+    display: grid;
+    grid-template-columns: 16px 112px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 10px;
+}
+.po-check-list li > svg {
+    margin-top: 1px;
+}
+.po-check-list strong {
+    font-weight: 600;
+}
+.po-check-list .is-pass > svg {
+    color: var(--success);
+}
+.po-check-list .is-fail > svg {
+    color: var(--danger);
+}
+.po-check-list .is-fail > span {
+    color: var(--foreground);
+}
+.po-check-list .is-skip > svg,
+.po-check-list .is-skip > span {
+    color: var(--muted);
+}
+/* Action rows sit on the same two-column grid as the points above them. */
+.po-line-check-action-row {
+    display: grid;
+    grid-template-columns: 138px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
 }

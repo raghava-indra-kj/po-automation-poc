@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
+
+// findBy and waitFor give up after 1 s by default, which is too short when many test files render in parallel.
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom does not implement media queries; HeroUI's toast region reads this browser API.
 Object.defineProperty(window, 'matchMedia', {

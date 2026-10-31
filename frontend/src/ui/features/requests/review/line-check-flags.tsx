@@ -1,5 +1,5 @@
 import { Button, Chip } from '@heroui/react';
-import { AlertTriangle, CheckCircle2, CircleAlert, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleAlert, CircleCheck, CircleX, Minus, ShieldCheck } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
@@ -54,6 +54,8 @@ export function LineCheckFlags({ check }: { check: LineCheck | undefined }) {
     );
 }
 
+type CheckState = 'pass' | 'fail' | 'skip';
+
 export type LineResolveHandler = (lineNumber: number, issue: LineIssue, action: ResolutionAction) => void;
 
 /** What the line was compared with, the actions that resolve its open issues, and what was already done. */
@@ -75,66 +77,76 @@ export function LineCheckDetails({
     const headingId = useId();
     const matched = check.productMatchStatus === 'MATCHED';
     const open = openIssues(check);
-    // Only what needs attention is listed; a line that passed everything says so in one line.
-    const rows: { label: string; text: string }[] = [];
+    // Every check is a point: passed, failed, or not checked (for example when the line has no quantity).
+    const points: { key: string; label: string; text: string; state: CheckState }[] = [];
+    const labels = {
+        product: t('review.checks.product.label'),
+        price: t('review.checks.price.label'),
+        quantity: t('review.checks.quantity.label'),
+        unit: t('review.checks.unit.label'),
+    };
+    const point = (key: keyof typeof labels, text: string, state: CheckState) =>
+        points.push({ key, label: labels[key], text, state });
+    const waiting = t('review.checks.waitingForProduct');
 
     if (check.productMatchStatus === 'MISSING_CODE') {
-        rows.push({ label: t('review.checks.product.label'), text: t('review.checks.product.missingCode') });
+        point('product', t('review.checks.product.missingCode'), 'fail');
     } else if (check.productMatchStatus === 'NOT_SUPPLIED') {
-        rows.push({
-            label: t('review.checks.product.label'),
-            text: t('review.checks.product.notSupplied', { code: item.productCode ?? '' }),
-        });
+        point('product', t('review.checks.product.notSupplied', { code: item.productCode ?? '' }), 'fail');
     } else if (check.productName === null) {
-        rows.push({ label: t('review.checks.product.label'), text: t('review.checks.product.removed') });
+        point('product', t('review.checks.product.removed'), 'fail');
+    } else {
+        point('product', check.productName, 'pass');
     }
 
-    if (matched) {
-        const ours = formatINRAmount(check.expectedUnitPrice);
-        if (check.priceStatus === 'NOT_CHECKED') {
-            rows.push({ label: t('review.checks.price.label'), text: t('review.checks.price.notChecked') });
-        } else if (check.priceStatus === 'MISSING_PO_PRICE') {
-            rows.push({ label: t('review.checks.price.label'), text: t('review.checks.price.missing', { ours }) });
-        } else if (check.priceStatus === 'MISMATCH') {
-            const difference = Number(item.unitPrice) - Number(check.expectedUnitPrice);
-            const discount = Number(check.discountPct ?? 0);
-            rows.push({
-                label: t('review.checks.price.label'),
-                text: t(difference > 0 ? 'review.checks.price.higher' : 'review.checks.price.lower', {
-                    price: formatINRAmount(item.unitPrice, 4),
-                    ours,
-                    slab: discount > 0 ? ` ${t('review.checks.price.slab', { discount: `${discount}%` })}` : '',
-                    difference: formatINRAmount(Math.abs(difference).toFixed(2)),
-                }),
-            });
-        }
-
-        const quantity = formatRequestQuantity(item.quantity, null);
-        if (check.quantityStatus === 'NOT_CHECKED') {
-            rows.push({ label: t('review.checks.quantity.label'), text: t('review.checks.quantity.notChecked') });
-        } else if (check.quantityStatus === 'NOT_FULL_SHIPPERS') {
-            rows.push({
-                label: t('review.checks.quantity.label'),
-                text: t('review.checks.quantity.notFull', {
-                    quantity,
-                    size: check.shipperSize,
-                    suggested: formatRequestQuantity(check.suggestedQuantity, null),
-                }),
-            });
-        } else if (check.quantityStatus === 'BELOW_ONE_SHIPPER') {
-            rows.push({
-                label: t('review.checks.quantity.label'),
-                text: t('review.checks.quantity.belowOne', { quantity, size: check.shipperSize }),
-            });
-        }
-
-        if (check.unitStatus === 'MISMATCH') {
-            rows.push({
-                label: t('review.checks.unit.label'),
-                text: t('review.checks.unit.mismatch', { ordered: item.uom, unit: check.productUom }),
-            });
-        }
+    const ours = formatINRAmount(check.expectedUnitPrice);
+    const price = formatINRAmount(item.unitPrice, 4);
+    const slab = Number(check.discountPct ?? 0);
+    const slabText = slab > 0 ? ` ${t('review.checks.price.slab', { discount: `${slab}%` })}` : '';
+    if (!matched) point('price', waiting, 'skip');
+    else if (check.priceStatus === 'NOT_CHECKED') point('price', t('review.checks.price.notChecked'), 'skip');
+    else if (check.priceStatus === 'MATCH')
+        point('price', t('review.checks.price.pass', { price, slab: slabText }), 'pass');
+    else if (check.priceStatus === 'MISSING_PO_PRICE')
+        point('price', t('review.checks.price.missing', { ours }), 'fail');
+    else {
+        const difference = Number(item.unitPrice) - Number(check.expectedUnitPrice);
+        point(
+            'price',
+            t(difference > 0 ? 'review.checks.price.higher' : 'review.checks.price.lower', {
+                price,
+                ours,
+                slab: slabText,
+                difference: formatINRAmount(Math.abs(difference).toFixed(2)),
+            }),
+            'fail',
+        );
     }
+
+    const quantity = formatRequestQuantity(item.quantity, null);
+    if (!matched) point('quantity', waiting, 'skip');
+    else if (check.quantityStatus === 'NOT_CHECKED') point('quantity', t('review.checks.quantity.notChecked'), 'skip');
+    else if (check.quantityStatus === 'FULL_SHIPPERS')
+        point('quantity', t('review.checks.quantity.pass', { quantity, size: check.shipperSize }), 'pass');
+    else if (check.quantityStatus === 'BELOW_ONE_SHIPPER')
+        point('quantity', t('review.checks.quantity.belowOne', { quantity, size: check.shipperSize }), 'fail');
+    else
+        point(
+            'quantity',
+            t('review.checks.quantity.notFull', {
+                quantity,
+                size: check.shipperSize,
+                suggested: formatRequestQuantity(check.suggestedQuantity, null),
+            }),
+            'fail',
+        );
+
+    if (!matched) point('unit', waiting, 'skip');
+    else if (check.unitStatus === 'MATCH')
+        point('unit', t('review.checks.unit.pass', { unit: check.productUom }), 'pass');
+    else if (check.unitStatus === 'MISMATCH')
+        point('unit', t('review.checks.unit.mismatch', { ordered: item.uom, unit: check.productUom }), 'fail');
+    else point('unit', t('review.checks.unit.notChecked'), 'skip');
 
     // The accent shows the most serious issue still open on the line.
     const tone = open.some((issue) => lineIssueSeverity[issue] === 'blocking')
@@ -149,21 +161,21 @@ export function LineCheckDetails({
                 <ShieldCheck size={15} aria-hidden="true" />
                 {t('review.checks.title')}
             </h4>
-            {rows.length > 0 ? (
-                <dl>
-                    {rows.map((row) => (
-                        <div key={row.label}>
-                            <dt>{row.label}</dt>
-                            <dd>{row.text}</dd>
-                        </div>
-                    ))}
-                </dl>
-            ) : (
-                <p className="po-line-check-clear">
-                    <CheckCircle2 size={14} aria-hidden="true" />
-                    {t('review.checks.allPassed')}
-                </p>
-            )}
+            <ul className="po-check-list">
+                {points.map((entry) => {
+                    const Icon = entry.state === 'pass' ? CircleCheck : entry.state === 'fail' ? CircleX : Minus;
+                    return (
+                        <li key={entry.key} className={`is-${entry.state}`}>
+                            <Icon size={16} aria-hidden="true" />
+                            <strong>{entry.label}</strong>
+                            <span>
+                                <span className="sr-only">{t(`review.checks.state.${entry.state}`)}: </span>
+                                {entry.text}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
             {onResolve && open.length > 0 && (
                 <div className="po-line-check-actions">
                     {open.map((issue) => (

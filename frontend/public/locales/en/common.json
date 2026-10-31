@@ -327,17 +327,21 @@
                 "missing": "No price on the PO · ours {{ours}}",
                 "higher": "PO {{price}} · ours {{ours}}{{slab}} · {{difference}} higher",
                 "lower": "PO {{price}} · ours {{ours}}{{slab}} · {{difference}} lower",
-                "slab": "({{discount}} slab)"
+                "slab": "({{discount}} slab)",
+                "pass": "PO {{price}} matches our price{{slab}}"
             },
             "quantity": {
                 "label": "Quantity",
                 "notChecked": "Not checked: the line has no quantity",
                 "notFull": "{{quantity}} doesn't fill shippers of {{size}} · nearest full: {{suggested}}",
-                "belowOne": "{{quantity}} is less than one shipper of {{size}}"
+                "belowOne": "{{quantity}} is less than one shipper of {{size}}",
+                "pass": "{{quantity}} fills shippers of {{size}}"
             },
             "unit": {
                 "label": "Unit",
-                "mismatch": "Ordered in {{ordered}} · we sell per {{unit}} · quantity taken as {{unit}}"
+                "mismatch": "Ordered in {{ordered}} · we sell per {{unit}} · quantity taken as {{unit}}",
+                "pass": "Same unit as the product ({{unit}})",
+                "notChecked": "Not checked: no unit on the PO"
             },
             "summary": {
                 "clear_one": "The line matches the product master.",
@@ -354,7 +358,8 @@
                 "resolveBeforeAccept": "Resolve the blocking issues before accepting this PO.",
                 "unsaved": "Save your changes to check the edited lines again."
             },
-            "allPassed": "All checks passed"
+            "waitingForProduct": "Not checked until the product is matched",
+            "state": { "pass": "Passed", "fail": "Failed", "skip": "Not checked" }
         },
         "customer": {
             "title": "Customer",
@@ -366,7 +371,10 @@
             "pickCustomer": "Customer",
             "pickAddress": "Delivery address",
             "noAddresses": "This customer has no addresses yet. Add one on the Customers screen.",
-            "unnamedAddress": "Address"
+            "unnamedAddress": "Address",
+            "columns": { "item": "Item", "status": "Status", "details": "Details" },
+            "linked": "Linked",
+            "waiting": "Waiting"
         },
         "resolutions": {
             "title": "Resolutions",

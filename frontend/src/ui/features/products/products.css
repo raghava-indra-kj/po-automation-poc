@@ -20,9 +20,15 @@
     color: var(--foreground);
     white-space: nowrap;
 }
+/* SKU and unit are as wide as their values need; the product name takes the remaining width. */
+.po-list-table--products .po-products-sku-column {
+    width: 148px;
+}
+.po-list-table--products .po-products-uom-column {
+    width: 112px;
+}
 .po-products-name {
     display: block;
-    max-width: 360px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

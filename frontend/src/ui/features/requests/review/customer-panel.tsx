@@ -42,27 +42,47 @@ export function CustomerPanel({
                 {t('review.customer.title')}
             </h3>
             <div className="po-customer-panel-body">
-                <dl>
+                <dl className="po-customer-table">
+                    <div className="po-customer-table-head" aria-hidden="true">
+                        <span>{t('review.customer.columns.item')}</span>
+                        <span>{t('review.customer.columns.status')}</span>
+                        <span>{t('review.customer.columns.details')}</span>
+                    </div>
                     <div>
                         <dt>{t('review.customer.customer')}</dt>
+                        <dd className="po-customer-status">
+                            <Chip size="sm" variant="soft" color={customer ? 'success' : 'danger'}>
+                                {t(customer ? 'review.customer.linked' : 'review.checks.flags.newCustomer')}
+                            </Chip>
+                        </dd>
                         <dd>
                             {customer ? (
                                 <>
                                     <strong>{customer.name}</strong>
-                                    {customer.gstin && <span> · {customer.gstin}</span>}
+                                    {customer.gstin && <span className="po-customer-muted"> · {customer.gstin}</span>}
                                 </>
                             ) : (
-                                <div className="po-customer-flag">
-                                    <Chip size="sm" variant="soft" color="danger">
-                                        {t('review.checks.flags.newCustomer')}
-                                    </Chip>
-                                    <span>{t('review.customer.notInMaster', { name: po.buyer.name || '—' })}</span>
-                                </div>
+                                t('review.customer.notInMaster', { name: po.buyer.name || '—' })
                             )}
                         </dd>
                     </div>
                     <div>
                         <dt>{t('review.customer.deliveryAddress')}</dt>
+                        <dd className="po-customer-status">
+                            <Chip
+                                size="sm"
+                                variant="soft"
+                                color={shipToAddress ? 'success' : customer ? 'danger' : 'default'}
+                            >
+                                {t(
+                                    shipToAddress
+                                        ? 'review.customer.linked'
+                                        : customer
+                                          ? 'review.checks.flags.newAddress'
+                                          : 'review.customer.waiting',
+                                )}
+                            </Chip>
+                        </dd>
                         <dd>
                             {shipToAddress ? (
                                 <>
@@ -70,14 +90,7 @@ export function CustomerPanel({
                                     {shipToAddress.address}
                                 </>
                             ) : customer ? (
-                                <div className="po-customer-flag">
-                                    <Chip size="sm" variant="soft" color="danger">
-                                        {t('review.checks.flags.newAddress')}
-                                    </Chip>
-                                    <span>
-                                        {t('review.customer.addressNotSaved', { address: po.shipTo.address || '—' })}
-                                    </span>
-                                </div>
+                                t('review.customer.addressNotSaved', { address: po.shipTo.address || '—' })
                             ) : (
                                 t('review.customer.afterCustomer')
                             )}
@@ -210,10 +223,8 @@ function ResolveCustomerForm({
             ? [
                   { label: t('review.resolutions.summary.customer'), value: po.buyer.name || '—' },
                   { label: t('review.resolutions.summary.gstin'), value: po.buyer.gstin || '—' },
-                  {
-                      label: t('review.resolutions.summary.address'),
-                      value: [po.shipTo.name, po.shipTo.address].filter(Boolean).join('\n') || '—',
-                  },
+                  { label: t('review.resolutions.summary.location'), value: po.shipTo.name || '—' },
+                  { label: t('review.resolutions.summary.address'), value: po.shipTo.address || '—' },
               ]
             : target.action === 'ADD_ADDRESS'
               ? [

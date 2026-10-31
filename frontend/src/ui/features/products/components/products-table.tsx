@@ -53,7 +53,9 @@ export function ProductsTable({
                                 <Table.Column id="name" className="po-products-name-column">
                                     {t('products.table.name')}
                                 </Table.Column>
-                                <Table.Column id="uom">{t('products.table.uom')}</Table.Column>
+                                <Table.Column id="uom" className="po-products-uom-column">
+                                    {t('products.table.uom')}
+                                </Table.Column>
                                 <Table.Column id="shipperSize" className="po-list-numeric">
                                     {t('products.table.shipperSize')}
                                 </Table.Column>

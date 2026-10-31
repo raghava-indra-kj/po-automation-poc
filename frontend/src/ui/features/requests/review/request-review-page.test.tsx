@@ -1290,14 +1290,19 @@ describe('line checks', () => {
         // Only the checks that failed are listed, each with what the PO says and what we expect.
         expect(first).toHaveTextContent('PO ₹245.00 · ours ₹232.75 (5% slab) · ₹12.25 higher');
         expect(first).toHaveTextContent('3 is less than one shipper of 24');
-        expect(first).not.toHaveTextContent('Unit');
+        // Every check is listed: the unit passed, so it is a point with a tick rather than missing.
+        expect(within(first).getByText('Unit').closest('li')).toHaveClass('is-pass');
+        expect(within(first).getByText('Price').closest('li')).toHaveClass('is-fail');
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 2' }));
         const second = within(screen.getByRole('region', { name: 'Details for line 2' })).getByRole('region', {
             name: 'Line checks',
         });
         expect(second).toHaveTextContent('DEV-1 is not in our products');
-        expect(second).not.toHaveTextContent('Price');
+        // With no product, the checks that need it are listed as not checked.
+        expect(within(second).getByText('Product').closest('li')).toHaveClass('is-fail');
+        expect(within(second).getByText('Price').closest('li')).toHaveClass('is-skip');
+        expect(second).toHaveTextContent('Not checked until the product is matched');
     });
 
     it('suggests the rounded-down quantity for a line that is not in full shippers', async () => {
@@ -1341,7 +1346,10 @@ describe('line checks', () => {
         expect(screen.queryByText('Checks passed')).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
-        expect(screen.getByRole('region', { name: 'Line checks' })).toHaveTextContent('All checks passed');
+        const checks = within(screen.getByRole('region', { name: 'Line checks' })).getAllByRole('listitem');
+        expect(checks).toHaveLength(4);
+        checks.forEach((entry) => expect(entry).toHaveClass('is-pass'));
+        expect(checks[1]).toHaveTextContent('matches our price');
         const quantity = within(screen.getByRole('region', { name: 'Details for line 1' })).getByRole('textbox', {
             name: 'Quantity',
         });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Input, Label, Modal, Popover, Spinner, TextField, Select, ListBox } from '@heroui/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Check, ChevronDown, ListFilter, Search } from 'lucide-react';
@@ -35,6 +35,9 @@ export function CustomerLookup({
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
     const [lookupSearch, setLookupSearch] = useState('');
+    // Retry and Load More disappear or become disabled while focused; focus returns to the search box so the
+    // dropdown does not lose its place and close.
+    const searchRef = useRef<HTMLInputElement>(null);
     useEffect(() => {
         const timer = window.setTimeout(() => setLookupSearch(search.trim().slice(0, 200)), 250);
         return () => window.clearTimeout(timer);
@@ -72,6 +75,7 @@ export function CustomerLookup({
                             aria-label={t('listFilters.searchCustomers')}
                             placeholder={t('listFilters.searchCustomers')}
                             maxLength={200}
+                            ref={searchRef}
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
@@ -102,9 +106,10 @@ export function CustomerLookup({
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    onPress={() =>
-                                        void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())
-                                    }
+                                    onPress={() => {
+                                        searchRef.current?.focus();
+                                        void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch());
+                                    }}
                                 >
                                     {t('listFilters.retry')}
                                 </Button>
@@ -115,7 +120,10 @@ export function CustomerLookup({
                                 size="sm"
                                 variant="ghost"
                                 isDisabled={query.isFetchingNextPage}
-                                onPress={() => void query.fetchNextPage()}
+                                onPress={() => {
+                                    searchRef.current?.focus();
+                                    void query.fetchNextPage();
+                                }}
                             >
                                 {t(
                                     query.isFetchingNextPage
