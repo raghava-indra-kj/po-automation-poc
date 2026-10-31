@@ -131,6 +131,8 @@
     margin: 0;
     padding: 0;
     border: 0;
+    /* A fieldset is as wide as its content by default; without this a long address widens the dialog. */
+    min-width: 0;
 }
 .po-resolve-products legend {
     margin-bottom: 6px;
