@@ -3,12 +3,13 @@
 *Status: version 1, final — the stable base, signed off in Stabilization Milestone S5. Last updated:
 2026-10-31.*
 *This document lists every table and column of version 1: the 19 tables built by migrations
-0001–0010, plus the order-line changes made by Stabilization Milestone S2 (migration 0011). Later
+0001–0010, plus the order-line changes made by Stabilization Milestone S2 (migration 0011) and the
+unit check added by Milestone S6 (migration 0012). Later
 features add to this schema under the rules in §3. The work that makes this schema true is tracked in
 [stabilization-roadmap.md](stabilization-roadmap.md).*
 
 **Legend** — **Existing**: built, unchanged · **Changed (S2)**: column added or made required by
-migration 0011.
+migration 0011 · **Changed (S6)**: column or allowed value added by migration 0012.
 
 ---
 
@@ -26,7 +27,8 @@ migration 0011.
   `fk_<table>_<column>_<referred table>`; unique keys and indexes are named explicitly (listed with
   each table).
 - **Units:** every product has one unit (`products.uom`). In version 1 a PO quantity is read in the
-  product's unit; the PO line's own `uom` text is kept for display only. There is no unit conversion.
+  product's unit. The PO line keeps the customer's `uom` text; when it is filled in and differs from the
+  product's unit the line gets the warning *Unit differs* (S6). There is no unit conversion.
 
 ## 2. What "stable" means
 
@@ -74,8 +76,8 @@ These hold for every accepted purchase order once the stabilization roadmap is d
 | 12 | Master data | `customer_addresses` | Existing |
 | 13 | Review | `po_requests` | Existing |
 | 14 | Review | `po_request_items` | Existing |
-| 15 | Review | `po_line_checks` | Existing |
-| 16 | Review | `po_line_resolutions` | Existing |
+| 15 | Review | `po_line_checks` | Changed (S6) |
+| 16 | Review | `po_line_resolutions` | Changed (S6) |
 | 17 | Review | `outbound_emails` | Existing |
 | 18 | Orders | `purchase_orders` | Changed (S2) |
 | 19 | Orders | `purchase_order_items` | Changed (S2) |
@@ -282,11 +284,11 @@ A customer linked to a request or purchase order cannot be deleted (409 `custome
 |---|---|---|---|
 | `id` | BIGINT UNSIGNED | No | PK |
 | `customer_id` | BIGINT UNSIGNED | No | FK → `customers`, CASCADE |
-| `name` | VARCHAR(255) | Yes | e.g. "Warehouse Two" |
-| `address` | TEXT | No | |
-| `city` | VARCHAR(100) | Yes | |
-| `region` | VARCHAR(100) | Yes | |
-| `postal_code` | VARCHAR(20) | Yes | |
+| `name` | VARCHAR(255) | Yes | Location name, e.g. "Warehouse Two"; matches the PO's ship-to name field |
+| `address` | TEXT | No | The full address as printed on purchase orders; matched against `ship_to_address` |
+| `city` | VARCHAR(100) | Yes | Kept, no longer edited (S6): POs carry the address as one text |
+| `region` | VARCHAR(100) | Yes | Kept, no longer edited (S6) |
+| `postal_code` | VARCHAR(20) | Yes | Kept, no longer edited (S6) |
 | `is_default` | BOOLEAN | No | Default false; at most one per customer (service) |
 | `created_at`, `updated_at` | DATETIME(6) | No | |
 
@@ -378,6 +380,7 @@ values are copied at check time.
 | `shipper_size` | INT UNSIGNED | Yes | |
 | `suggested_quantity` | DECIMAL(18,3) | Yes | Rounded down to full shippers |
 | `quantity_status` | VARCHAR(24) | No | `FULL_SHIPPERS` / `NOT_FULL_SHIPPERS` / `BELOW_ONE_SHIPPER` / `NOT_CHECKED` |
+| `unit_status` | VARCHAR(16) | No | **New (S6).** `MATCH` / `MISMATCH` / `NOT_CHECKED`; default `NOT_CHECKED`. PO unit compared with `products.uom` ignoring case and spaces; `MISMATCH` raises the warning `UNIT_MISMATCH` |
 | `checked_at` | DATETIME(6) | No | |
 
 Checks are re-run after extraction and after review edits and resolutions. Stabilization adds two
@@ -392,7 +395,7 @@ Append-only log of reviewer actions, per line or for the whole request.
 | `id` | BIGINT UNSIGNED | No | PK |
 | `request_id` | BIGINT UNSIGNED | No | FK → `po_requests`, CASCADE |
 | `line_number` | INT UNSIGNED | Yes | > 0; copied, not referenced; null for request-level issues |
-| `issue` | VARCHAR(32) | No | `PRICE_MISMATCH` / `MISSING_PO_PRICE` / `NOT_SUPPLIED` / `MISSING_CODE` / `NOT_FULL_SHIPPERS` / `BELOW_ONE_SHIPPER` / `NEW_CUSTOMER` / `NEW_ADDRESS` |
+| `issue` | VARCHAR(32) | No | `PRICE_MISMATCH` / `MISSING_PO_PRICE` / `NOT_SUPPLIED` / `MISSING_CODE` / `NOT_FULL_SHIPPERS` / `BELOW_ONE_SHIPPER` / `UNIT_MISMATCH` (S6) / `NEW_CUSTOMER` / `NEW_ADDRESS` |
 | `action` | VARCHAR(32) | No | `USE_OUR_PRICE` / `KEEP_CUSTOMER_PRICE` / `MAP_PRODUCT` / `REMOVE_LINE` / `APPLY_ROUNDED_QTY` / `ROUND_UP_TO_ONE_SHIPPER` / `KEEP_AS_ORDERED` / `LINK_CUSTOMER` / `CREATE_CUSTOMER` / `LINK_ADDRESS` / `ADD_ADDRESS` |
 | `field` | VARCHAR(24) | Yes | `unit_price` / `quantity` / `product_code` / `customer` / `ship_to_address` |
 | `old_value`, `new_value` | VARCHAR(255) | Yes | |

@@ -191,6 +191,66 @@ final.*
 
 ---
 
+## Milestone S6 — Master data alignment
+
+*Goal: customer addresses and PO lines hold the same kind of data as the master records they are
+matched against, so matching is reliable and no line is silently read in the wrong unit. Found by
+comparing every request, order, customer and product field (2026-10-31). Everything here only adds
+to the version 1 schema (migration rules above).*
+
+**Findings this milestone answers**
+
+| Area | Master data | Requests and orders | Problem |
+|---|---|---|---|
+| Ship-to address | `name`, `address`, `city`, `region`, `postal_code` | `ship_to_name` + `ship_to_address` (one text block) | Matching compares the PO's full text with the master `address` only, so splitting city, state and PIN into their own fields makes every PO flag *New address*; addresses created from POs leave those fields empty |
+| Unit | `products.uom` | `uom` (customer's text) | Never checked: "2 CS" is read as 2 product units with no warning |
+| HSN and GST rate | — | `hsn_code`, `tax_rate` (customer's values) | Needed by invoicing; added to products in that milestone, not here |
+| Code, description, quantity, price | `sku`, `name`, shipper size, list price and slabs | `product_code`, `description`, `quantity`, `unit_price` | Already checked or kept as the customer's text; no change |
+
+**A — Customer address matches the PO's shape**
+
+- [x] **S6.1 Address form** — the address card shows only **Location name** and **Address** (the
+  full address as printed on purchase orders), with the hint "Full address as it appears on purchase
+  orders". City, State and PIN code leave the form.
+- [x] **S6.2 Keep the API and columns** — `city`, `region` and `postal_code` stay in the database
+  and the customer API (nullable, no longer edited), so nothing breaks and the columns are there if
+  needed later. Existing values are kept, not cleared.
+- [x] **S6.3 Layout and text** — Location name first, Address across the full width; remove the
+  city, state and PIN labels and placeholders that are no longer used.
+- [x] **S6.4 Tests** — customer form tests for the two fields and the hint; the saved address sends
+  null city, state and PIN for new addresses and keeps existing values on edit.
+
+**B — Unit check (warning)**
+
+- [x] **S6.5 Schema** — migration `0012`: `po_line_checks.unit_status` (`MATCH` / `MISMATCH` /
+  `NOT_CHECKED`, default `NOT_CHECKED`); `UNIT_MISMATCH` added to the allowed issues of
+  `po_line_resolutions`. Additive only, with downgrade.
+- [x] **S6.6 Rule** — a matched line whose unit is filled in and differs from the product's unit
+  (ignoring case and spaces) gets the warning **Unit differs**. An empty unit is not flagged. No
+  synonym list and no conversion: "Pcs" and "pieces" are flagged and the reviewer keeps them.
+- [x] **S6.7 Resolution** — the reviewer chooses **Keep as ordered** (the quantity is already in our
+  unit), **Remove line**, or corrects the line; a line flagged only for its unit stays editable
+  (product code, quantity and price), and changing the quantity asks for the keep decision again.
+  Like the shipper warnings it does not block Accept, and an untouched warning is recorded as kept on
+  Accept.
+- [x] **S6.8 Screens and email** — the flag on the review screen and line details, and the line in
+  the customer discrepancy email.
+- [x] **S6.9 Tests** — rule cases (same unit, different case, different unit, empty unit, unmatched
+  product), migration, resolution, Accept, screen and email tests.
+
+**Close-out**
+
+- [x] **S6.10 Documents** — schema document (address field use, `unit_status`, `UNIT_MISMATCH`),
+  plan decision 7 (units) and flag tables; tick this milestone.
+- [x] **S6.11 Verify and commit** — full backend and frontend checks as in S5.1, local database on
+  `0012` (no data created); one commit together with the pending product and customer dialog
+  updates, then push.
+
+*Done when: customer addresses are entered as Location name and full Address, PO lines with a
+different unit show the Unit differs warning, all checks pass and the work is pushed.*
+
+---
+
 ## API and screen impact (whole roadmap)
 
 | Change | Kind |
@@ -199,12 +259,15 @@ final.*
 | `POST` accept can return 422 `requests.unresolved_issues` in stale cases that passed before | Existing error, new cases |
 | Request flags may change after a product is created, edited or deleted | Behaviour |
 | Response bodies | Unchanged |
+| S6: line checks gain `unitStatus` and the issue `UNIT_MISMATCH` | Additive response field and value |
 
 ## Not in this roadmap
 
 | Item | Status |
 |---|---|
 | Shipping decisions, stock and invoicing | Separate roadmaps, after version 1 is signed off |
+| HSN code and GST rate on products | Invoicing milestone; invoices take them from the product master |
+| City, state and PIN as separate address data | Not captured (S6.2 keeps the columns); revisit if area grouping or PIN filters are needed |
 | Unit conversion (`product_units`) | Deferred; see S1.3 |
 | PO header totals (subtotal, tax, grand total) after a resolution changes a line | By design: resolutions recalculate the line amount only; header totals stay as the customer sent them |
 | Readiness indicators on the Requests list (old Milestone 8) | Unchanged; can follow version 1 |

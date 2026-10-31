@@ -17,10 +17,29 @@
     font-size: 12.5px;
     font-weight: 650;
 }
+/* Location name, then the full address as printed on purchase orders across the card. */
+.po-customers-address-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+}
+.po-customers-address-full {
+    grid-column: 1 / -1;
+}
 .po-customers-default {
     display: flex;
     align-items: center;
     gap: 6px;
     font-size: 12px;
     cursor: pointer;
+}
+@media (max-width: 560px) {
+    .po-customers-address-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.po-customers-field-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11.5px;
 }

@@ -3,7 +3,7 @@ import type { LineIssue } from '@/infra/api/po-automation/contracts/resolutions'
 
 export type LineIssueSeverity = 'blocking' | 'warning';
 
-/** Product and price problems block acceptance; shipper-size problems are warnings. */
+/** Product and price problems block acceptance; shipper-size and unit problems are warnings. */
 export const lineIssueSeverity: Record<LineIssue, LineIssueSeverity> = {
     PRICE_MISMATCH: 'blocking',
     MISSING_PO_PRICE: 'blocking',
@@ -11,6 +11,7 @@ export const lineIssueSeverity: Record<LineIssue, LineIssueSeverity> = {
     MISSING_CODE: 'blocking',
     NOT_FULL_SHIPPERS: 'warning',
     BELOW_ONE_SHIPPER: 'warning',
+    UNIT_MISMATCH: 'warning',
 };
 
 /** Translation keys under `review.checks.flags`. */
@@ -21,7 +22,16 @@ export const lineIssueKey = {
     MISSING_CODE: 'missingCode',
     NOT_FULL_SHIPPERS: 'notFullShippers',
     BELOW_ONE_SHIPPER: 'belowOneShipper',
+    UNIT_MISMATCH: 'unitMismatch',
 } as const satisfies Record<LineIssue, string>;
+
+/**
+ * Whether the line's product code, quantity and price change only through resolution actions.
+ * A line flagged only for its unit stays editable, so the reviewer can correct its unit and quantity.
+ */
+export function isLineLocked(check: LineCheck | undefined): boolean {
+    return (check?.issues ?? []).some((issue) => issue !== 'UNIT_MISMATCH');
+}
 
 /** Issues still waiting for a reviewer decision. */
 export function openIssues(check: LineCheck): LineIssue[] {

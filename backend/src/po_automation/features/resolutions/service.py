@@ -119,7 +119,7 @@ def open_blocking_issues(checks: list[LineCheck]) -> int:
 
 
 def log_untouched_warnings(session: Session, request_id: int, checks: list[LineCheck], *, now: datetime) -> None:
-    """On acceptance, shipper warnings nobody acted on are recorded as kept as ordered."""
+    """On acceptance, shipper and unit warnings nobody acted on are recorded as kept as ordered."""
     quantities = {
         item.line_number: decimal_text(item.quantity)
         for item in session.scalars(select(PORequestItem).where(PORequestItem.request_id == request_id))
@@ -143,14 +143,17 @@ def log_untouched_warnings(session: Session, request_id: int, checks: list[LineC
 
 
 def guard_flagged_edits(session: Session, request_id: int, items: list[dict[str, Any]]) -> None:
-    """Flagged lines change only through resolution actions, so every change is recorded."""
+    """Flagged lines change only through resolution actions, so every change is recorded.
+
+    A line whose only flag is a different unit stays editable: the reviewer may correct its unit and quantity.
+    """
     incoming = {item["line_number"]: item for item in items}
     current = {
         item.line_number: item
         for item in session.scalars(select(PORequestItem).where(PORequestItem.request_id == request_id))
     }
     for check in load_line_checks(session, request_id):
-        if not check.issues or check.line_number not in current:
+        if not [issue for issue in check.issues if issue != "UNIT_MISMATCH"] or check.line_number not in current:
             continue
         saved = current[check.line_number]
         replacement = incoming.get(check.line_number)

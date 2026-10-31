@@ -116,9 +116,9 @@ beforeEach(() => {
                     id: 11,
                     name: 'Warehouse Two',
                     address: 'Peenya',
-                    city: null,
-                    region: null,
-                    postalCode: null,
+                    city: 'Bengaluru',
+                    region: 'Karnataka',
+                    postalCode: '560058',
                     isDefault: true,
                 },
             ],
@@ -163,8 +163,15 @@ describe('CustomersPage', () => {
         await fill(user, dialog, 'Customer name', 'Kaveri Precision');
         await fill(user, dialog, 'Contact email', 'PO@Kaveri.Example');
         await user.click(within(dialog).getByRole('button', { name: 'Add Address' }));
-        await fill(user, dialog, 'Address 1', 'Plot 7, Hosur Road');
-        await fill(user, dialog, 'Address 1 region', 'Karnataka');
+        // A single address is the default without a choice to make.
+        expect(within(dialog).queryByRole('radio', { name: 'Default' })).not.toBeInTheDocument();
+        // Only the location name and the full address as printed on POs are entered.
+        for (const removed of ['Address 1 city', 'Address 1 state', 'Address 1 PIN code']) {
+            expect(within(dialog).queryByRole('textbox', { name: removed })).not.toBeInTheDocument();
+        }
+        expect(within(dialog).getByText('Full address as it appears on purchase orders')).toBeInTheDocument();
+        await fill(user, dialog, 'Address 1 location name', 'Main plant');
+        await fill(user, dialog, 'Address 1', 'Plot 7, Hosur Road, Bengaluru 560068');
         await user.click(within(dialog).getByRole('button', { name: 'Create Customer' }));
 
         expect(await screen.findByText('Customer Kaveri Precision created.')).toBeInTheDocument();
@@ -174,15 +181,37 @@ describe('CustomersPage', () => {
             contactEmail: 'po@kaveri.example',
             addresses: [
                 {
-                    name: null,
-                    address: 'Plot 7, Hosur Road',
+                    name: 'Main plant',
+                    address: 'Plot 7, Hosur Road, Bengaluru 560068',
                     city: null,
-                    region: 'Karnataka',
+                    region: null,
                     postalCode: null,
                     isDefault: true,
                 },
             ],
         });
+    });
+
+    it('offers the default choice once a second address is added', async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await screen.findByText('Velvet Roots');
+
+        await user.click(screen.getByRole('button', { name: 'New Customer' }));
+        const dialog = await screen.findByRole('dialog', { name: 'New Customer' });
+        await user.click(within(dialog).getByRole('button', { name: 'Add Address' }));
+        await user.click(within(dialog).getByRole('button', { name: 'Add Address' }));
+
+        const choices = within(dialog).getAllByRole('radio', { name: 'Default' });
+        expect(choices).toHaveLength(2);
+        expect(choices[0]).toBeChecked();
+        await user.click(choices[1]);
+        expect(choices[1]).toBeChecked();
+        expect(choices[0]).not.toBeChecked();
+
+        await user.click(within(dialog).getByRole('button', { name: 'Remove address 1' }));
+        expect(within(dialog).queryByRole('radio', { name: 'Default' })).not.toBeInTheDocument();
+        expect(within(dialog).getByRole('textbox', { name: 'Address 1' })).toBeInTheDocument();
     });
 
     it('keeps existing address ids when editing and shows a duplicate GSTIN on its field', async () => {
@@ -207,7 +236,14 @@ describe('CustomersPage', () => {
 
         await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
         expect(await screen.findByText('Customer Velvet Roots saved.')).toBeInTheDocument();
-        expect(vi.mocked(updateCustomer).mock.calls[1][1].addresses[0]).toMatchObject({ id: 11, isDefault: true });
+        // City, state and PIN are no longer edited, but values saved earlier are kept.
+        expect(vi.mocked(updateCustomer).mock.calls[1][1].addresses[0]).toMatchObject({
+            id: 11,
+            city: 'Bengaluru',
+            region: 'Karnataka',
+            postalCode: '560058',
+            isDefault: true,
+        });
     });
 
     it('deletes a customer after confirmation', async () => {

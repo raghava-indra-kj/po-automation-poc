@@ -68,6 +68,9 @@ def _discrepancy_line(check: LineCheck, item: PORequestItem | None, issue: str) 
                 f"{line}: {quantity} is not a whole number of shippers of {check.shipper_size}; "
                 f"the nearest full quantity is {decimal_text(check.suggested_quantity)}."
             )
+        case "UNIT_MISMATCH":
+            unit = item.uom if item is not None else None
+            return f"{line}: ordered in {unit}, but we sell this product per {check.product_uom}."
         case _:
             return f"{line}: {quantity} is less than one shipper of {check.shipper_size}."
 

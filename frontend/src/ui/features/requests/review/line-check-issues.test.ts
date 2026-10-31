@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LineCheck } from '@/infra/api/po-automation/contracts/line-checks';
-import { openIssues, summarizeLineChecks } from './line-check-issues';
+import { isLineLocked, openIssues, summarizeLineChecks } from './line-check-issues';
 
 function check(changes: Partial<LineCheck> = {}): LineCheck {
     return {
@@ -15,6 +15,8 @@ function check(changes: Partial<LineCheck> = {}): LineCheck {
         shipperSize: 24,
         suggestedQuantity: null,
         quantityStatus: 'FULL_SHIPPERS',
+        productUom: 'pieces',
+        unitStatus: 'MATCH',
         issues: [],
         keptIssues: [],
         checkedAt: '2026-10-30T10:00:00Z',
@@ -23,6 +25,20 @@ function check(changes: Partial<LineCheck> = {}): LineCheck {
 }
 
 describe('line check issues', () => {
+    it('keeps a line editable when its only flag is a different unit', () => {
+        expect(isLineLocked(check())).toBe(false);
+        expect(isLineLocked(check({ unitStatus: 'MISMATCH', issues: ['UNIT_MISMATCH'] }))).toBe(false);
+        expect(isLineLocked(check({ issues: ['UNIT_MISMATCH', 'NOT_FULL_SHIPPERS'] }))).toBe(true);
+        expect(isLineLocked(undefined)).toBe(false);
+    });
+
+    it('counts a different unit as a warning', () => {
+        expect(summarizeLineChecks([check({ unitStatus: 'MISMATCH', issues: ['UNIT_MISMATCH'] })])).toMatchObject({
+            blocking: 0,
+            warnings: 1,
+        });
+    });
+
     it('leaves out issues the reviewer kept as sent', () => {
         expect(openIssues(check())).toEqual([]);
         expect(openIssues(check({ issues: ['PRICE_MISMATCH', 'NOT_FULL_SHIPPERS'] }))).toEqual([

@@ -9,6 +9,7 @@ import type commonMessages from '../../../../../public/locales/en/common.json';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestAmount, formatRequestQuantity } from '../requests-format';
 import { LineCheckDetails, LineCheckFlags, type LineResolveHandler } from './line-check-flags';
+import { isLineLocked } from './line-check-issues';
 import { newReviewItem } from './review-draft';
 import { ReviewField } from './review-field';
 import type { WarningTarget } from './review-warnings';
@@ -67,7 +68,7 @@ export function RequestItemsEditor({
     const { t } = useTranslation(commonNamespace);
     const detailsId = useId();
     const checksByLine = new Map(lineChecks.map((check) => [check.lineNumber, check]));
-    const isFlagged = (lineNumber: number) => (checksByLine.get(lineNumber)?.issues.length ?? 0) > 0;
+    const isFlagged = (lineNumber: number) => isLineLocked(checksByLine.get(lineNumber));
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
     useEffect(() => {
         const match = warningTarget && /^items\[(\d+)\]\./.exec(warningTarget.path);

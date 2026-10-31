@@ -42,7 +42,7 @@ than a minimal POC needs).
 | 4 | Price check | **Exact match** (to the paisa) between the PO unit price and our expected unit price. Flagged in both directions. |
 | 5 | Shipper size | **Flag only** and show the rounded-down quantity. The system never changes a value on its own; the reviewer applies it. |
 | 6 | Not supplied | A line whose product code is not in the product master is flagged. Matching is by **exact code** (trimmed, case-insensitive); no description matching. |
-| 7 | Units | The PO quantity is assumed to be in the product's unit. No UoM conversion table. **Version 1 policy** ([database-schema.md](database-schema.md) §1): the PO line keeps the customer's `uom` text for display only. Unit conversion is deferred; if it is added later it follows the schema's migration rules (new table and columns only, existing lines get factor 1). |
+| 7 | Units | The PO quantity is assumed to be in the product's unit. No UoM conversion table. **Version 1 policy** ([database-schema.md](database-schema.md) §1): the PO line keeps the customer's `uom` text. **Since Stabilization S6** a filled-in unit that differs from the product's unit (ignoring case and spaces) is the warning *Unit differs*, resolved with Keep as ordered or by correcting the line; a line flagged only for its unit stays editable. Unit conversion is deferred; if it is added later it follows the schema's migration rules (new table and columns only, existing lines get factor 1). |
 | 8 | Customers | No customer table (discounts are the same for everyone). |
 | 9 | Blocking | Price and product issues **block** acceptance; shipper-size issues are **warnings** (see §5). |
 | 10 | Resolution | Reviewer resolves flags only through fixed actions; every action is logged with an optional **note**. |
@@ -91,6 +91,7 @@ resolution action.
 | `MISSING_PO_PRICE` | `price_status` | Yes |
 | `NOT_FULL_SHIPPERS` | `quantity_status` | No — warning |
 | `BELOW_ONE_SHIPPER` | `quantity_status` | No — warning |
+| `UNIT_MISMATCH` (S6) | `unit_status` | No — warning |
 
 Price mismatches block because the customer stated that pricing mismatches stop processing.
 

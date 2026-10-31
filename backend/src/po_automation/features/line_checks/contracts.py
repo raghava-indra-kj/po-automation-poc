@@ -7,7 +7,13 @@ from typing import Literal
 from ...api.schema import ApiSchema
 
 Issue = Literal[
-    "PRICE_MISMATCH", "MISSING_PO_PRICE", "NOT_SUPPLIED", "MISSING_CODE", "NOT_FULL_SHIPPERS", "BELOW_ONE_SHIPPER"
+    "PRICE_MISMATCH",
+    "MISSING_PO_PRICE",
+    "NOT_SUPPLIED",
+    "MISSING_CODE",
+    "NOT_FULL_SHIPPERS",
+    "BELOW_ONE_SHIPPER",
+    "UNIT_MISMATCH",
 ]
 
 
@@ -25,6 +31,9 @@ class LineCheck(ApiSchema):
     shipper_size: int | None
     suggested_quantity: Decimal | None
     quantity_status: Literal["FULL_SHIPPERS", "NOT_FULL_SHIPPERS", "BELOW_ONE_SHIPPER", "NOT_CHECKED"]
+    # The product's unit, read live like its name; the line's own unit is on the line.
+    product_uom: str | None
+    unit_status: Literal["MATCH", "MISMATCH", "NOT_CHECKED"]
     issues: list[Issue]
     # Issues the reviewer chose to keep as sent, valid only while the kept value is still on the line.
     kept_issues: list[Issue]

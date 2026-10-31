@@ -1175,6 +1175,8 @@ describe('line checks', () => {
             shipperSize: 3,
             suggestedQuantity: null,
             quantityStatus: 'FULL_SHIPPERS' as const,
+            productUom: 'pieces',
+            unitStatus: 'MATCH' as const,
             issues: [] as RequestDetails['lineChecks'][number]['issues'],
             keptIssues: [] as RequestDetails['lineChecks'][number]['keptIssues'],
             checkedAt: '2026-10-09T10:00:00+00:00',
@@ -1217,6 +1219,33 @@ describe('line checks', () => {
         expect(await screen.findByText('Not supplied')).toBeInTheDocument();
         expect(getRequest).toHaveBeenCalledTimes(2);
         expect(screen.getByText('Resolve the 1 blocking issue(s) before accepting this PO.')).toBeInTheDocument();
+    });
+
+    it('flags a different unit as a warning, explains it and offers to keep the quantity', async () => {
+        const items = fixture().po.items.map((item) => (item.lineNumber === 1 ? { ...item, uom: 'CS' } : item));
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                po: { ...fixture().po, items },
+                lineChecks: [
+                    check(1, { shipperSize: 1, unitStatus: 'MISMATCH', issues: ['UNIT_MISMATCH'] }),
+                    check(2, { shipperSize: 1 }),
+                ],
+            }),
+        );
+        const user = userEvent.setup();
+        renderReview();
+
+        const summary = await screen.findByRole('status', { name: 'Line checks' });
+        expect(summary).toHaveTextContent('1 warning');
+        expect(screen.getByText('Unit differs')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(details).toHaveTextContent(
+            'The PO says CS; the product is sold per pieces. Quantities are not converted.',
+        );
+        expect(within(details).getByRole('button', { name: 'Keep as ordered' })).toBeInTheDocument();
+        // Only a unit flag: the line stays editable, so the locked-fields hint is not shown.
+        expect(within(details).queryByText(/change only through these actions/)).not.toBeInTheDocument();
     });
 
     it('summarises the flags and explains why a line was flagged', async () => {

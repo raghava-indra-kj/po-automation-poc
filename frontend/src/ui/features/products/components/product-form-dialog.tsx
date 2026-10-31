@@ -166,7 +166,7 @@ function ProductForm({
             }}
         >
             <Modal.Body className="po-products-dialog-body">
-                <div className="po-products-form-grid">
+                <div className="po-products-form-grid po-product-fields">
                     <ProductField
                         label={t('products.form.sku')}
                         value={draft.sku}
@@ -211,6 +211,7 @@ function ProductForm({
                         maxLength={19}
                         inputMode="decimal"
                         placeholder={t('products.form.placeholders.listPrice')}
+                        className="po-products-form-end"
                         error={errors.listPrice && t(errors.listPrice)}
                         isReadOnly={isPending}
                         onChange={(listPrice) => change({ ...draft, listPrice })}
@@ -233,81 +234,91 @@ function ProductForm({
                         </Button>
                     </header>
                     {draft.discountSlabs.length > 0 && (
-                        <ol className="po-products-slab-list">
-                            {draft.discountSlabs.map((slab, index) => {
-                                const rowError = errors[`discountSlabs.${index}`];
-                                const number = index + 1;
-                                return (
-                                    <li key={slab.key} className="po-products-slab">
-                                        <div className="po-products-slab-fields">
-                                            <ProductField
-                                                label={t('products.form.slabs.minQuantity', { number })}
-                                                value={slab.minQuantity}
-                                                maxLength={19}
-                                                inputMode="decimal"
-                                                placeholder={t('products.form.placeholders.minQuantity')}
-                                                error={
-                                                    errors[`discountSlabs.${index}.minQuantity`] &&
-                                                    t(errors[`discountSlabs.${index}.minQuantity`])
-                                                }
-                                                isReadOnly={isPending}
-                                                onChange={(minQuantity) => changeSlab(index, { minQuantity })}
-                                            />
-                                            <ProductField
-                                                label={t('products.form.slabs.maxQuantity', { number })}
-                                                value={slab.maxQuantity}
-                                                maxLength={19}
-                                                inputMode="decimal"
-                                                placeholder={t('products.form.placeholders.maxQuantity')}
-                                                error={
-                                                    errors[`discountSlabs.${index}.maxQuantity`] &&
-                                                    t(errors[`discountSlabs.${index}.maxQuantity`])
-                                                }
-                                                isReadOnly={isPending}
-                                                onChange={(maxQuantity) => changeSlab(index, { maxQuantity })}
-                                            />
-                                            <ProductField
-                                                label={t('products.form.slabs.discountPct', { number })}
-                                                value={slab.discountPct}
-                                                maxLength={6}
-                                                inputMode="decimal"
-                                                placeholder={t('products.form.placeholders.discountPct')}
-                                                error={
-                                                    errors[`discountSlabs.${index}.discountPct`] &&
-                                                    t(errors[`discountSlabs.${index}.discountPct`])
-                                                }
-                                                isReadOnly={isPending}
-                                                onChange={(discountPct) => changeSlab(index, { discountPct })}
-                                            />
-                                            <Button
-                                                isIconOnly
-                                                size="sm"
-                                                variant="ghost"
-                                                className="po-products-delete po-products-slab-remove"
-                                                aria-label={t('products.form.slabs.remove', { number })}
-                                                isDisabled={isPending}
-                                                onPress={() =>
-                                                    change({
-                                                        ...draft,
-                                                        discountSlabs: draft.discountSlabs.filter(
-                                                            (_, slabIndex) => slabIndex !== index,
-                                                        ),
-                                                    })
-                                                }
-                                            >
-                                                <Trash2 size={16} aria-hidden="true" />
-                                            </Button>
-                                        </div>
-                                        {rowError && (
-                                            <p className="po-products-form-error" role="alert">
-                                                <CircleAlert size={14} aria-hidden="true" />
-                                                {t(rowError)}
-                                            </p>
-                                        )}
-                                    </li>
-                                );
-                            })}
-                        </ol>
+                        <div className="po-products-slab-table">
+                            <div className="po-products-slab-headings" aria-hidden="true">
+                                <span>{t('products.form.slabs.columns.minQuantity')}</span>
+                                <span>{t('products.form.slabs.columns.maxQuantity')}</span>
+                                <span>{t('products.form.slabs.columns.discountPct')}</span>
+                            </div>
+                            <ol className="po-products-slab-list">
+                                {draft.discountSlabs.map((slab, index) => {
+                                    const rowError = errors[`discountSlabs.${index}`];
+                                    const number = index + 1;
+                                    return (
+                                        <li key={slab.key} className="po-products-slab">
+                                            <div className="po-products-slab-fields">
+                                                <ProductField
+                                                    label={t('products.form.slabs.minQuantity', { number })}
+                                                    isLabelHidden
+                                                    value={slab.minQuantity}
+                                                    maxLength={19}
+                                                    inputMode="decimal"
+                                                    placeholder={t('products.form.placeholders.minQuantity')}
+                                                    error={
+                                                        errors[`discountSlabs.${index}.minQuantity`] &&
+                                                        t(errors[`discountSlabs.${index}.minQuantity`])
+                                                    }
+                                                    isReadOnly={isPending}
+                                                    onChange={(minQuantity) => changeSlab(index, { minQuantity })}
+                                                />
+                                                <ProductField
+                                                    label={t('products.form.slabs.maxQuantity', { number })}
+                                                    isLabelHidden
+                                                    value={slab.maxQuantity}
+                                                    maxLength={19}
+                                                    inputMode="decimal"
+                                                    placeholder={t('products.form.placeholders.maxQuantity')}
+                                                    error={
+                                                        errors[`discountSlabs.${index}.maxQuantity`] &&
+                                                        t(errors[`discountSlabs.${index}.maxQuantity`])
+                                                    }
+                                                    isReadOnly={isPending}
+                                                    onChange={(maxQuantity) => changeSlab(index, { maxQuantity })}
+                                                />
+                                                <ProductField
+                                                    label={t('products.form.slabs.discountPct', { number })}
+                                                    isLabelHidden
+                                                    value={slab.discountPct}
+                                                    maxLength={6}
+                                                    inputMode="decimal"
+                                                    placeholder={t('products.form.placeholders.discountPct')}
+                                                    error={
+                                                        errors[`discountSlabs.${index}.discountPct`] &&
+                                                        t(errors[`discountSlabs.${index}.discountPct`])
+                                                    }
+                                                    isReadOnly={isPending}
+                                                    onChange={(discountPct) => changeSlab(index, { discountPct })}
+                                                />
+                                                <Button
+                                                    isIconOnly
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    className="po-products-delete"
+                                                    aria-label={t('products.form.slabs.remove', { number })}
+                                                    isDisabled={isPending}
+                                                    onPress={() =>
+                                                        change({
+                                                            ...draft,
+                                                            discountSlabs: draft.discountSlabs.filter(
+                                                                (_, slabIndex) => slabIndex !== index,
+                                                            ),
+                                                        })
+                                                    }
+                                                >
+                                                    <Trash2 size={16} aria-hidden="true" />
+                                                </Button>
+                                            </div>
+                                            {rowError && (
+                                                <p className="po-products-form-error" role="alert">
+                                                    <CircleAlert size={14} aria-hidden="true" />
+                                                    {t(rowError)}
+                                                </p>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        </div>
                     )}
                 </section>
 
@@ -347,6 +358,7 @@ function ProductField({
     placeholder,
     inputMode,
     className,
+    isLabelHidden = false,
 }: {
     label: string;
     value: string;
@@ -357,6 +369,8 @@ function ProductField({
     placeholder?: string;
     inputMode?: 'numeric' | 'decimal';
     className?: string;
+    /** For fields under a shared column heading: the label stays for screen readers only. */
+    isLabelHidden?: boolean;
 }) {
     const inputId = useId();
     const errorId = `${inputId}-error`;
@@ -367,7 +381,7 @@ function ProductField({
             isInvalid={Boolean(error)}
             validationBehavior="aria"
         >
-            <Label htmlFor={inputId} className="po-products-field-label">
+            <Label htmlFor={inputId} className={isLabelHidden ? 'sr-only' : 'po-products-field-label'}>
                 {label}
             </Label>
             <Input

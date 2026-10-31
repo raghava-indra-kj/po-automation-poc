@@ -5,6 +5,7 @@ import { lineIssueSchema } from './resolutions';
 export const productMatchStatusSchema = z.enum(['MATCHED', 'NOT_SUPPLIED', 'MISSING_CODE']);
 export const priceStatusSchema = z.enum(['MATCH', 'MISMATCH', 'MISSING_PO_PRICE', 'NOT_CHECKED']);
 export const quantityStatusSchema = z.enum(['FULL_SHIPPERS', 'NOT_FULL_SHIPPERS', 'BELOW_ONE_SHIPPER', 'NOT_CHECKED']);
+export const unitStatusSchema = z.enum(['MATCH', 'MISMATCH', 'NOT_CHECKED']);
 
 /** Result of comparing one saved request line with the product master. */
 export const lineCheckSchema = z.strictObject({
@@ -19,6 +20,9 @@ export const lineCheckSchema = z.strictObject({
     shipperSize: z.number().int().nullable(),
     suggestedQuantity: decimalSchema.nullable(),
     quantityStatus: quantityStatusSchema,
+    /** The product's unit, read live; the line's own unit is on the line. */
+    productUom: z.string().nullable(),
+    unitStatus: unitStatusSchema,
     issues: z.array(lineIssueSchema),
     /** Issues the reviewer kept as sent; valid while the kept value is still on the line. */
     keptIssues: z.array(lineIssueSchema),

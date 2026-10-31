@@ -188,11 +188,15 @@ describe('ProductsPage', () => {
         await fill(user, dialog, 'SKU', 'DEMO-L518-050');
         await fill(user, dialog, 'Product name', 'LOCTITE 518 gasket sealant');
         await fill(user, dialog, 'Unit of measure', 'Pack');
-        await fill(user, dialog, 'Shipper size (units)', '24');
-        await fill(user, dialog, 'List price (INR per unit)', '1100');
+        await fill(user, dialog, 'Units per shipper', '24');
+        await fill(user, dialog, 'List price (₹ per unit)', '1100');
 
         // Slab ordering and "and above" slabs are covered by the product-form validation tests.
         await user.click(within(dialog).getByRole('button', { name: 'Add Slab' }));
+        // Column headings are shown once; each slab field keeps its own accessible name.
+        for (const heading of ['From quantity', 'To quantity', 'Discount (%)']) {
+            expect(within(dialog).getByText(heading)).toBeInTheDocument();
+        }
         await fill(user, dialog, 'Slab 1 from quantity', '48');
         await fill(user, dialog, 'Slab 1 to quantity', '95');
         await fill(user, dialog, 'Slab 1 discount %', '5');
@@ -219,7 +223,7 @@ describe('ProductsPage', () => {
 
         await user.click(screen.getByRole('button', { name: 'New Product' }));
         const dialog = await screen.findByRole('dialog', { name: 'New Product' });
-        await fill(user, dialog, 'Shipper size (units)', '0');
+        await fill(user, dialog, 'Units per shipper', '0');
         await user.click(within(dialog).getByRole('button', { name: 'Add Slab' }));
         await fill(user, dialog, 'Slab 1 from quantity', '10');
         await fill(user, dialog, 'Slab 1 to quantity', '5');
@@ -263,8 +267,8 @@ describe('ProductsPage', () => {
         await fill(user, dialog, 'SKU', 'demo-l243-050');
         await fill(user, dialog, 'Product name', 'Copy');
         await fill(user, dialog, 'Unit of measure', 'Bottle');
-        await fill(user, dialog, 'Shipper size (units)', '24');
-        await fill(user, dialog, 'List price (INR per unit)', '850');
+        await fill(user, dialog, 'Units per shipper', '24');
+        await fill(user, dialog, 'List price (₹ per unit)', '850');
         await user.click(within(dialog).getByRole('button', { name: 'Create Product' }));
 
         expect(await within(dialog).findByText('A product with this SKU already exists.')).toBeInTheDocument();
@@ -282,7 +286,7 @@ describe('ProductsPage', () => {
 
         await user.click(screen.getByRole('button', { name: 'Edit DEMO-L243-050' }));
         const dialog = await screen.findByRole('dialog', { name: 'Edit Product' });
-        const price = await within(dialog).findByRole('textbox', { name: 'List price (INR per unit)' });
+        const price = await within(dialog).findByRole('textbox', { name: 'List price (₹ per unit)' });
         expect(price).toHaveValue('850');
         expect(within(dialog).getByRole('textbox', { name: 'Slab 1 from quantity' })).toHaveValue('96');
         expect(within(dialog).getByRole('textbox', { name: 'Slab 1 to quantity' })).toHaveValue('');

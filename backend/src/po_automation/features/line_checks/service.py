@@ -20,6 +20,8 @@ KEEP_ACTIONS = {
     "PRICE_MISMATCH": ("KEEP_CUSTOMER_PRICE", "unit_price"),
     "NOT_FULL_SHIPPERS": ("KEEP_AS_ORDERED", "quantity"),
     "BELOW_ONE_SHIPPER": ("KEEP_AS_ORDERED", "quantity"),
+    # Keeping a different unit confirms the quantity is already in our unit, so a new quantity asks again.
+    "UNIT_MISMATCH": ("KEEP_AS_ORDERED", "quantity"),
 }
 
 
@@ -67,7 +69,7 @@ def _product_terms(session: Session, codes: set[str]) -> dict[str, ProductTerms]
         slabs[slab.product_id].append(DiscountSlabTerms(slab.min_quantity, slab.max_quantity, slab.discount_pct))
     return {
         product.sku.lower(): ProductTerms(
-            product.id, product.list_price, product.shipper_size, tuple(slabs[product.id])
+            product.id, product.list_price, product.shipper_size, tuple(slabs[product.id]), product.uom
         )
         for product in products
     }
@@ -84,7 +86,11 @@ def refresh_line_checks(session: Session, request_id: int, *, now: datetime) -> 
     for item in items:
         code = normalize_code(item.product_code)
         result = check_line(
-            item.product_code, item.quantity, item.unit_price, products.get(code) if code is not None else None
+            item.product_code,
+            item.quantity,
+            item.unit_price,
+            products.get(code) if code is not None else None,
+            item.uom,
         )
         session.add(
             PoLineCheck(
@@ -98,6 +104,7 @@ def refresh_line_checks(session: Session, request_id: int, *, now: datetime) -> 
                 shipper_size=result.shipper_size,
                 suggested_quantity=result.suggested_quantity,
                 quantity_status=result.quantity_status,
+                unit_status=result.unit_status,
                 checked_at=now,
             )
         )
@@ -131,9 +138,9 @@ def refresh_pending_line_checks(session: Session, skus: Iterable[str], *, now: d
 
 
 def load_line_checks(session: Session, request_id: int) -> list[LineCheck]:
-    """Saved results in line order; the product name is read live and is null once the product is deleted."""
+    """Saved results in line order; product name and unit are read live and are null once the product is deleted."""
     rows = session.execute(
-        select(PoLineCheck, PORequestItem, Product.name)
+        select(PoLineCheck, PORequestItem, Product.name, Product.uom)
         .join(PORequestItem, PORequestItem.id == PoLineCheck.request_item_id)
         .outerjoin(Product, Product.id == PoLineCheck.product_id)
         .where(PORequestItem.request_id == request_id)
@@ -145,14 +152,20 @@ def load_line_checks(session: Session, request_id: int) -> list[LineCheck]:
     ):
         latest[(resolution.line_number, resolution.issue)] = resolution
     results = []
-    for check, item, product_name in rows:
-        issues = line_issues(check.product_match_status, check.price_status, check.quantity_status)
-        results.append(_line_check(check, item, product_name, issues, _kept_issues(issues, item, latest)))
+    for check, item, product_name, product_uom in rows:
+        issues = line_issues(check.product_match_status, check.price_status, check.quantity_status, check.unit_status)
+        kept = _kept_issues(issues, item, latest)
+        results.append(_line_check(check, item, product_name, product_uom, issues, kept))
     return results
 
 
 def _line_check(
-    check: PoLineCheck, item: PORequestItem, product_name: str | None, issues: list[str], kept: list[str]
+    check: PoLineCheck,
+    item: PORequestItem,
+    product_name: str | None,
+    product_uom: str | None,
+    issues: list[str],
+    kept: list[str],
 ) -> LineCheck:
     return LineCheck.model_validate(
         {
@@ -167,6 +180,8 @@ def _line_check(
             "shipper_size": check.shipper_size,
             "suggested_quantity": check.suggested_quantity,
             "quantity_status": check.quantity_status,
+            "product_uom": product_uom,
+            "unit_status": check.unit_status,
             "issues": issues,
             "kept_issues": kept,
             "checked_at": check.checked_at.replace(tzinfo=UTC),

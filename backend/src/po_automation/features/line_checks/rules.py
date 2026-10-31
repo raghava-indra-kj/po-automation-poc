@@ -19,6 +19,7 @@ class ProductTerms:
     list_price: Decimal
     shipper_size: int
     slabs: tuple[DiscountSlabTerms, ...] = ()
+    uom: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,13 +33,16 @@ class LineCheckResult:
     shipper_size: int | None
     suggested_quantity: Decimal | None
     quantity_status: str
+    unit_status: str = "NOT_CHECKED"
 
 
 BLOCKING_ISSUES = frozenset({"PRICE_MISMATCH", "MISSING_PO_PRICE", "NOT_SUPPLIED", "MISSING_CODE"})
 
 
-def line_issues(product_match_status: str, price_status: str, quantity_status: str) -> list[str]:
-    """Problems a reviewer must resolve; product and price problems block acceptance, shipper ones warn."""
+def line_issues(
+    product_match_status: str, price_status: str, quantity_status: str, unit_status: str = "NOT_CHECKED"
+) -> list[str]:
+    """Problems a reviewer must resolve; product and price problems block acceptance, shipper and unit ones warn."""
     issues = []
     if product_match_status in ("NOT_SUPPLIED", "MISSING_CODE"):
         issues.append(product_match_status)
@@ -48,7 +52,18 @@ def line_issues(product_match_status: str, price_status: str, quantity_status: s
         issues.append("MISSING_PO_PRICE")
     if quantity_status in ("NOT_FULL_SHIPPERS", "BELOW_ONE_SHIPPER"):
         issues.append(quantity_status)
+    if unit_status == "MISMATCH":
+        issues.append("UNIT_MISMATCH")
     return issues
+
+
+def unit_status_for(order_unit: str | None, product_unit: str) -> str:
+    """Units compare ignoring case and spacing; there is no conversion, so a different unit is only flagged."""
+    ordered = " ".join((order_unit or "").split()).lower()
+    ours = " ".join(product_unit.split()).lower()
+    if not ordered or not ours:
+        return "NOT_CHECKED"
+    return "MATCH" if ordered == ours else "MISMATCH"
 
 
 def discount_for(quantity: Decimal, slabs: tuple[DiscountSlabTerms, ...]) -> Decimal:
@@ -68,12 +83,14 @@ def check_line(
     quantity: Decimal | None,
     unit_price: Decimal | None,
     product: ProductTerms | None,
+    uom: str | None = None,
 ) -> LineCheckResult:
     """Product match first; price and shipper size are only checked for a supplied product with a quantity."""
     if product is None:
         status = "MISSING_CODE" if product_code is None or not product_code.strip() else "NOT_SUPPLIED"
         return LineCheckResult(None, status, None, None, None, "NOT_CHECKED", None, None, "NOT_CHECKED")
 
+    unit_status = unit_status_for(uom, product.uom)
     if quantity is None or quantity <= 0:
         # The discount slab, and so the expected price, depends on the quantity.
         return LineCheckResult(
@@ -86,6 +103,7 @@ def check_line(
             product.shipper_size,
             None,
             "NOT_CHECKED",
+            unit_status,
         )
 
     shipper_size = Decimal(product.shipper_size)
@@ -114,4 +132,5 @@ def check_line(
         product.shipper_size,
         suggested_quantity,
         quantity_status,
+        unit_status,
     )

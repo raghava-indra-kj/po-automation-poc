@@ -58,6 +58,9 @@ def test_initial_migration_generates_all_mysql_tables() -> None:
     assert "ALTER TABLE purchase_orders MODIFY customer_id BIGINT UNSIGNED NOT NULL" in ddl
     assert "ALTER TABLE purchase_orders MODIFY ship_to_address_id BIGINT UNSIGNED NOT NULL" in ddl
     assert "CREATE INDEX idx_poi_product ON purchase_order_items (product_id)" in ddl
+    assert "ALTER TABLE po_line_checks ADD COLUMN unit_status VARCHAR(16) NOT NULL DEFAULT 'NOT_CHECKED'" in ddl
+    assert "ck_po_line_checks_plc_unit CHECK (unit_status IN ('MATCH', 'MISMATCH', 'NOT_CHECKED'))" in ddl
+    assert "'BELOW_ONE_SHIPPER', 'UNIT_MISMATCH', 'NEW_CUSTOMER', 'NEW_ADDRESS'" in ddl
     assert (
         "ADD CONSTRAINT fk_purchase_order_items_product_id_products FOREIGN KEY(product_id) "
         "REFERENCES products (id) ON DELETE RESTRICT"
@@ -68,7 +71,8 @@ def test_initial_migration_has_reverse_downgrade() -> None:
     config = Config(str(ROOT / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
     revision = script.get_current_head()
-    assert revision == "0011_order_product_links"
+    assert revision == "0012_line_unit_check"
+    assert script.get_revision("0012_line_unit_check").down_revision == "0011_order_product_links"
     assert script.get_revision("0011_order_product_links").down_revision == "0010_customer_master"
     assert script.get_revision("0010_customer_master").down_revision == "0009_outbound_emails"
     assert script.get_revision("0009_outbound_emails").down_revision == "0008_po_line_resolutions"

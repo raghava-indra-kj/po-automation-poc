@@ -12,6 +12,7 @@ from ..base import ID_TYPE, UNSIGNED_INT, UTC_DATETIME, Base, IdentifierMixin
 PRODUCT_MATCH_STATUSES = ("MATCHED", "NOT_SUPPLIED", "MISSING_CODE")
 PRICE_STATUSES = ("MATCH", "MISMATCH", "MISSING_PO_PRICE", "NOT_CHECKED")
 QUANTITY_STATUSES = ("FULL_SHIPPERS", "NOT_FULL_SHIPPERS", "BELOW_ONE_SHIPPER", "NOT_CHECKED")
+UNIT_STATUSES = ("MATCH", "MISMATCH", "NOT_CHECKED")
 
 
 def _status_check(column: str, values: tuple[str, ...]) -> str:
@@ -25,6 +26,7 @@ class PoLineCheck(IdentifierMixin, Base):
         CheckConstraint(_status_check("product_match_status", PRODUCT_MATCH_STATUSES), name="plc_product_match"),
         CheckConstraint(_status_check("price_status", PRICE_STATUSES), name="plc_price"),
         CheckConstraint(_status_check("quantity_status", QUANTITY_STATUSES), name="plc_quantity"),
+        CheckConstraint(_status_check("unit_status", UNIT_STATUSES), name="plc_unit"),
         {"mysql_engine": "InnoDB"},
     )
 
@@ -41,4 +43,6 @@ class PoLineCheck(IdentifierMixin, Base):
     shipper_size: Mapped[int | None] = mapped_column(UNSIGNED_INT)
     suggested_quantity: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 3))
     quantity_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    # The PO line's unit compared with the product's unit; a different unit is a warning, never converted.
+    unit_status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="NOT_CHECKED")
     checked_at: Mapped[datetime] = mapped_column(UTC_DATETIME, nullable=False)

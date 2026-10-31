@@ -8,6 +8,7 @@ export const lineIssueSchema = z.enum([
     'MISSING_CODE',
     'NOT_FULL_SHIPPERS',
     'BELOW_ONE_SHIPPER',
+    'UNIT_MISMATCH',
 ]);
 export const resolutionActionSchema = z.enum([
     'USE_OUR_PRICE',
@@ -40,6 +41,7 @@ export const allowedActions: Record<LineIssue, ResolutionAction[]> = {
     MISSING_CODE: ['MAP_PRODUCT', 'REMOVE_LINE'],
     NOT_FULL_SHIPPERS: ['APPLY_ROUNDED_QTY', 'KEEP_AS_ORDERED'],
     BELOW_ONE_SHIPPER: ['ROUND_UP_TO_ONE_SHIPPER', 'KEEP_AS_ORDERED', 'REMOVE_LINE'],
+    UNIT_MISMATCH: ['KEEP_AS_ORDERED', 'REMOVE_LINE'],
 };
 
 /** One recorded reviewer action; `lineNumber` is null for request-level issues such as a new customer. */

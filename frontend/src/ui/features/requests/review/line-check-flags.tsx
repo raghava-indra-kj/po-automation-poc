@@ -13,7 +13,7 @@ import {
 import { formatINRAmount } from '@/core/formatting/currency';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestQuantity } from '../requests-format';
-import { lineIssueKey, lineIssueSeverity, openIssues, summarizeLineChecks } from './line-check-issues';
+import { isLineLocked, lineIssueKey, lineIssueSeverity, openIssues, summarizeLineChecks } from './line-check-issues';
 import { ResolutionHistory, resolutionActionKey } from './resolution-history';
 import './line-checks.css';
 
@@ -115,6 +115,14 @@ export function LineCheckDetails({
             });
     }
 
+    let unit: string | null = null;
+    if (matched) {
+        if (check.unitStatus === 'MATCH') unit = t('review.checks.unit.match', { unit: check.productUom });
+        else if (check.unitStatus === 'MISMATCH')
+            unit = t('review.checks.unit.mismatch', { ordered: item.uom, unit: check.productUom });
+        else unit = t('review.checks.unit.notChecked');
+    }
+
     return (
         <section className="po-line-check-details" aria-labelledby={headingId}>
             <h4 id={headingId}>
@@ -136,6 +144,12 @@ export function LineCheckDetails({
                     <div>
                         <dt>{t('review.checks.quantity.label')}</dt>
                         <dd>{quantity}</dd>
+                    </div>
+                )}
+                {unit && (
+                    <div>
+                        <dt>{t('review.checks.unit.label')}</dt>
+                        <dd>{unit}</dd>
                     </div>
                 )}
             </dl>
@@ -169,7 +183,7 @@ export function LineCheckDetails({
                     {resolveDisabledReason && <p className="po-line-check-hint">{resolveDisabledReason}</p>}
                 </div>
             )}
-            {check.issues.length > 0 && onResolve && (
+            {isLineLocked(check) && onResolve && (
                 <p className="po-line-check-hint">{t('review.resolutions.lockedFields')}</p>
             )}
             {resolutions.length > 0 && (

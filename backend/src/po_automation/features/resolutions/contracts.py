@@ -32,6 +32,7 @@ ALLOWED_ACTIONS: dict[str, frozenset[str]] = {
     "MISSING_CODE": frozenset({"MAP_PRODUCT", "REMOVE_LINE"}),
     "NOT_FULL_SHIPPERS": frozenset({"APPLY_ROUNDED_QTY", "KEEP_AS_ORDERED"}),
     "BELOW_ONE_SHIPPER": frozenset({"ROUND_UP_TO_ONE_SHIPPER", "KEEP_AS_ORDERED", "REMOVE_LINE"}),
+    "UNIT_MISMATCH": frozenset({"KEEP_AS_ORDERED", "REMOVE_LINE"}),
 }
 
 

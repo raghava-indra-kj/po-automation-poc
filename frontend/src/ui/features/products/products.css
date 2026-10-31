@@ -104,6 +104,9 @@
 .po-products-form-wide {
     grid-column: span 2;
 }
+.po-products-form-full {
+    grid-column: 1 / -1;
+}
 .po-products-field {
     display: flex;
     flex-direction: column;
@@ -147,13 +150,40 @@
 }
 .po-products-slabs-header h3 {
     margin: 0;
-    font-size: 13.5px;
+    color: var(--foreground);
+    font-size: 14px;
     font-weight: 650;
+}
+/* Product fields and discount slabs share one grid (three field columns and a narrow column for the
+   slab remove buttons), so every field edge lines up. */
+.po-product-fields,
+.po-products-slab-headings,
+.po-products-slab-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 32px;
+    column-gap: 14px;
+}
+.po-product-fields .po-products-form-wide {
+    grid-column: 2 / -1;
+}
+.po-product-fields .po-products-form-end {
+    grid-column: 3 / -1;
+}
+/* Column headings are shown once; each slab field keeps its own label for screen readers. */
+.po-products-slab-table {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.po-products-slab-headings {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--foreground);
 }
 .po-products-slab-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -164,23 +194,15 @@
     gap: 8px;
 }
 .po-products-slab-fields {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-    align-items: start;
-    gap: 12px;
-}
-.po-products-slab-remove {
-    margin-top: 22px;
+    align-items: center;
 }
 @media (max-width: 560px) {
-    .po-products-form-grid,
-    .po-products-slab-fields {
+    .po-products-form-grid {
         grid-template-columns: minmax(0, 1fr);
     }
-    .po-products-form-wide {
+    .po-products-form-wide,
+    .po-product-fields .po-products-form-wide,
+    .po-product-fields .po-products-form-end {
         grid-column: auto;
-    }
-    .po-products-slab-remove {
-        margin-top: 0;
     }
 }

@@ -187,7 +187,7 @@ function CustomerForm({
                         placeholder={t('customers.form.placeholders.name')}
                         error={errors.name && t(errors.name)}
                         isReadOnly={isPending}
-                        className="po-products-form-wide"
+                        className="po-products-form-full"
                         onChange={(name) => change({ ...draft, name })}
                     />
                     <CustomerField
@@ -239,16 +239,19 @@ function CustomerForm({
                                     <li key={address.key} className="po-customers-address">
                                         <div className="po-customers-address-header">
                                             <strong>{t('customers.form.addresses.heading', { number })}</strong>
-                                            <label className="po-customers-default">
-                                                <input
-                                                    type="radio"
-                                                    name="default-address"
-                                                    checked={address.isDefault}
-                                                    disabled={isPending}
-                                                    onChange={() => changeAddress(index, { isDefault: true })}
-                                                />
-                                                {t('customers.form.addresses.default')}
-                                            </label>
+                                            {/* A single address is always the default, so there is nothing to choose. */}
+                                            {draft.addresses.length > 1 && (
+                                                <label className="po-customers-default">
+                                                    <input
+                                                        type="radio"
+                                                        name="default-address"
+                                                        checked={address.isDefault}
+                                                        disabled={isPending}
+                                                        onChange={() => changeAddress(index, { isDefault: true })}
+                                                    />
+                                                    {t('customers.form.addresses.default')}
+                                                </label>
+                                            )}
                                             <Button
                                                 isIconOnly
                                                 size="sm"
@@ -261,9 +264,10 @@ function CustomerForm({
                                                 <Trash2 size={16} aria-hidden="true" />
                                             </Button>
                                         </div>
-                                        <div className="po-products-form-grid">
+                                        <div className="po-customers-address-fields">
                                             <CustomerField
-                                                label={t('customers.form.addresses.name', { number })}
+                                                label={t('customers.form.addresses.labels.name')}
+                                                accessibleName={t('customers.form.addresses.name', { number })}
                                                 value={address.name}
                                                 maxLength={255}
                                                 placeholder={t('customers.form.placeholders.addressName')}
@@ -271,39 +275,17 @@ function CustomerForm({
                                                 onChange={(name) => changeAddress(index, { name })}
                                             />
                                             <CustomerField
-                                                label={t('customers.form.addresses.address', { number })}
+                                                label={t('customers.form.addresses.labels.address')}
+                                                accessibleName={t('customers.form.addresses.address', { number })}
                                                 value={address.address}
                                                 maxLength={2000}
                                                 multiline
                                                 placeholder={t('customers.form.placeholders.address')}
+                                                hint={t('customers.form.addresses.addressHint')}
                                                 error={addressError && t(addressError)}
                                                 isReadOnly={isPending}
-                                                className="po-products-form-wide"
+                                                className="po-customers-address-full"
                                                 onChange={(value) => changeAddress(index, { address: value })}
-                                            />
-                                            <CustomerField
-                                                label={t('customers.form.addresses.city', { number })}
-                                                value={address.city}
-                                                maxLength={100}
-                                                placeholder={t('customers.form.placeholders.city')}
-                                                isReadOnly={isPending}
-                                                onChange={(city) => changeAddress(index, { city })}
-                                            />
-                                            <CustomerField
-                                                label={t('customers.form.addresses.region', { number })}
-                                                value={address.region}
-                                                maxLength={100}
-                                                placeholder={t('customers.form.placeholders.region')}
-                                                isReadOnly={isPending}
-                                                onChange={(region) => changeAddress(index, { region })}
-                                            />
-                                            <CustomerField
-                                                label={t('customers.form.addresses.postalCode', { number })}
-                                                value={address.postalCode}
-                                                maxLength={20}
-                                                placeholder={t('customers.form.placeholders.postalCode')}
-                                                isReadOnly={isPending}
-                                                onChange={(postalCode) => changeAddress(index, { postalCode })}
                                             />
                                         </div>
                                     </li>
@@ -350,6 +332,8 @@ function CustomerField({
     inputMode,
     multiline,
     className,
+    accessibleName,
+    hint,
 }: {
     label: string;
     value: string;
@@ -361,9 +345,15 @@ function CustomerField({
     inputMode?: 'email';
     multiline?: boolean;
     className?: string;
+    /** Fields inside a numbered address card show a short label but keep the number for screen readers. */
+    accessibleName?: string;
+    /** Short guidance shown under the field and read with it. */
+    hint?: string;
 }) {
     const inputId = useId();
     const errorId = `${inputId}-error`;
+    const hintId = `${inputId}-hint`;
+    const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ');
     const shared = {
         id: inputId,
         variant: 'secondary' as const,
@@ -371,7 +361,7 @@ function CustomerField({
         maxLength,
         placeholder,
         readOnly: isReadOnly,
-        'aria-describedby': error ? errorId : undefined,
+        'aria-describedby': describedBy || undefined,
     };
     return (
         <TextField
@@ -381,7 +371,14 @@ function CustomerField({
             validationBehavior="aria"
         >
             <Label htmlFor={inputId} className="po-products-field-label">
-                {label}
+                {accessibleName ? (
+                    <>
+                        <span aria-hidden="true">{label}</span>
+                        <span className="sr-only">{accessibleName}</span>
+                    </>
+                ) : (
+                    label
+                )}
             </Label>
             {multiline ? (
                 <TextArea {...shared} rows={2} onChange={(event) => onChange(event.target.value)} />
@@ -392,6 +389,11 @@ function CustomerField({
                     inputMode={inputMode}
                     onChange={(event) => onChange(event.target.value)}
                 />
+            )}
+            {hint && (
+                <p id={hintId} className="po-customers-field-hint">
+                    {hint}
+                </p>
             )}
             {error && (
                 <FieldError id={errorId} className="po-products-field-error">
