@@ -169,6 +169,7 @@ function ProductForm({
                 <div className="po-products-form-grid po-product-fields">
                     <ProductField
                         label={t('products.form.sku')}
+                        isRequired
                         value={draft.sku}
                         maxLength={100}
                         placeholder={t('products.form.placeholders.sku')}
@@ -178,6 +179,7 @@ function ProductForm({
                     />
                     <ProductField
                         label={t('products.form.name')}
+                        isRequired
                         value={draft.name}
                         maxLength={255}
                         placeholder={t('products.form.placeholders.name')}
@@ -188,6 +190,7 @@ function ProductForm({
                     />
                     <ProductField
                         label={t('products.form.uom')}
+                        isRequired
                         value={draft.uom}
                         maxLength={40}
                         placeholder={t('products.form.placeholders.uom')}
@@ -197,6 +200,7 @@ function ProductForm({
                     />
                     <ProductField
                         label={t('products.form.shipperSize')}
+                        isRequired
                         value={draft.shipperSize}
                         maxLength={10}
                         inputMode="numeric"
@@ -207,6 +211,7 @@ function ProductForm({
                     />
                     <ProductField
                         label={t('products.form.listPrice')}
+                        isRequired
                         value={draft.listPrice}
                         maxLength={19}
                         inputMode="decimal"
@@ -236,9 +241,9 @@ function ProductForm({
                     {draft.discountSlabs.length > 0 && (
                         <div className="po-products-slab-table">
                             <div className="po-products-slab-headings" aria-hidden="true">
-                                <span>{t('products.form.slabs.columns.minQuantity')}</span>
+                                <span className="label--required">{t('products.form.slabs.columns.minQuantity')}</span>
                                 <span>{t('products.form.slabs.columns.maxQuantity')}</span>
-                                <span>{t('products.form.slabs.columns.discountPct')}</span>
+                                <span className="label--required">{t('products.form.slabs.columns.discountPct')}</span>
                             </div>
                             <ol className="po-products-slab-list">
                                 {draft.discountSlabs.map((slab, index) => {
@@ -249,6 +254,7 @@ function ProductForm({
                                             <div className="po-products-slab-fields">
                                                 <ProductField
                                                     label={t('products.form.slabs.minQuantity', { number })}
+                                                    isRequired
                                                     isLabelHidden
                                                     value={slab.minQuantity}
                                                     maxLength={19}
@@ -277,6 +283,7 @@ function ProductForm({
                                                 />
                                                 <ProductField
                                                     label={t('products.form.slabs.discountPct', { number })}
+                                                    isRequired
                                                     isLabelHidden
                                                     value={slab.discountPct}
                                                     maxLength={6}
@@ -359,6 +366,7 @@ function ProductField({
     inputMode,
     className,
     isLabelHidden = false,
+    isRequired = false,
 }: {
     label: string;
     value: string;
@@ -371,6 +379,8 @@ function ProductField({
     className?: string;
     /** For fields under a shared column heading: the label stays for screen readers only. */
     isLabelHidden?: boolean;
+    /** Marks the label with the red asterisk; checks stay with the form's own validation. */
+    isRequired?: boolean;
 }) {
     const inputId = useId();
     const errorId = `${inputId}-error`;
@@ -378,6 +388,7 @@ function ProductField({
         <TextField
             className={className ? `po-products-field ${className}` : 'po-products-field'}
             isReadOnly={isReadOnly}
+            isRequired={isRequired}
             isInvalid={Boolean(error)}
             validationBehavior="aria"
         >

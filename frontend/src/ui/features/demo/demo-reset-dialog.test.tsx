@@ -64,7 +64,11 @@ describe('demo reset dialog', () => {
         renderDialog();
         const confirm = await screen.findByRole('button', { name: 'Reset' });
         expect(screen.getByText('Are you sure you want to reset demo data?')).toBeInTheDocument();
-        expect(screen.getByText('This will delete all demo data.')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'Deletes all requests, purchase orders, documents, customer emails and Gmail sync history. Products, customers and the Gmail connection are kept.',
+            ),
+        ).toBeInTheDocument();
         expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
         expect(screen.queryByRole('radio')).not.toBeInTheDocument();
         expect(confirm).toBeEnabled();

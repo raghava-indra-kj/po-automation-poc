@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { Button, Table } from '@heroui/react';
+import { Table } from '@heroui/react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ProductList } from '@/infra/api/po-automation/contracts/products';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatINRAmount } from '@/core/formatting/currency';
 import { EmptyState } from '@/ui/components/empty-state';
+import { ListIconButton } from '@/ui/components/list/list-icon-button';
 import { ListPagination } from '@/ui/components/list/list-pagination';
 import { formatProductUpdatedAt } from '../products-format';
 
@@ -103,28 +104,18 @@ export function ProductsTable({
                                             </span>
                                         </Table.Cell>
                                         <Table.Cell>
-                                            <div className="po-products-actions">
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    aria-label={t('products.actions.editProduct', { sku: product.sku })}
+                                            <div className="po-list-icon-actions">
+                                                <ListIconButton
+                                                    label={t('products.actions.editProduct', { sku: product.sku })}
+                                                    icon={<Pencil size={16} aria-hidden="true" />}
                                                     onPress={() => onEdit(product.id)}
-                                                >
-                                                    <Pencil size={16} aria-hidden="true" />
-                                                    {t('products.actions.edit')}
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    className="po-products-delete"
-                                                    aria-label={t('products.actions.deleteProduct', {
-                                                        sku: product.sku,
-                                                    })}
+                                                />
+                                                <ListIconButton
+                                                    label={t('products.actions.deleteProduct', { sku: product.sku })}
+                                                    icon={<Trash2 size={16} aria-hidden="true" />}
+                                                    tone="danger"
                                                     onPress={() => onDelete(product.id)}
-                                                >
-                                                    <Trash2 size={16} aria-hidden="true" />
-                                                    {t('products.actions.delete')}
-                                                </Button>
+                                                />
                                             </div>
                                         </Table.Cell>
                                     </Table.Row>

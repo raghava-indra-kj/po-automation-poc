@@ -182,6 +182,7 @@ function CustomerForm({
                 <div className="po-products-form-grid">
                     <CustomerField
                         label={t('customers.form.name')}
+                        isRequired
                         value={draft.name}
                         maxLength={255}
                         placeholder={t('customers.form.placeholders.name')}
@@ -276,6 +277,7 @@ function CustomerForm({
                                             />
                                             <CustomerField
                                                 label={t('customers.form.addresses.labels.address')}
+                                                isRequired
                                                 accessibleName={t('customers.form.addresses.address', { number })}
                                                 value={address.address}
                                                 maxLength={2000}
@@ -332,6 +334,7 @@ function CustomerField({
     multiline,
     className,
     accessibleName,
+    isRequired = false,
 }: {
     label: string;
     value: string;
@@ -345,6 +348,8 @@ function CustomerField({
     className?: string;
     /** Fields inside a numbered address card show a short label but keep the number for screen readers. */
     accessibleName?: string;
+    /** Marks the label with the red asterisk; checks stay with the form's own validation. */
+    isRequired?: boolean;
 }) {
     const inputId = useId();
     const errorId = `${inputId}-error`;
@@ -361,6 +366,7 @@ function CustomerField({
         <TextField
             className={className ? `po-products-field ${className}` : 'po-products-field'}
             isReadOnly={isReadOnly}
+            isRequired={isRequired}
             isInvalid={Boolean(error)}
             validationBehavior="aria"
         >

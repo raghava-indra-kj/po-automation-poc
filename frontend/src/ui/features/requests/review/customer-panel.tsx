@@ -37,86 +37,88 @@ export function CustomerPanel({
             className={`po-customer-panel${customerIssues.length ? ' is-flagged' : ''}`}
             aria-labelledby={headingId}
         >
-            <h3 id={headingId}>
-                <Users size={15} aria-hidden="true" />
+            <h3 id={headingId} className="po-customer-panel-heading">
+                <Users size={16} aria-hidden="true" />
                 {t('review.customer.title')}
             </h3>
-            <dl>
-                <div>
-                    <dt>{t('review.customer.customer')}</dt>
-                    <dd>
-                        {customer ? (
-                            <>
-                                <strong>{customer.name}</strong>
-                                {customer.gstin && <span> · {customer.gstin}</span>}
-                            </>
-                        ) : (
-                            <>
-                                <Chip size="sm" variant="soft" color="danger">
-                                    {t('review.checks.flags.newCustomer')}
-                                </Chip>{' '}
-                                {t('review.customer.notInMaster', { name: po.buyer.name || '—' })}
-                            </>
-                        )}
-                    </dd>
-                </div>
-                <div>
-                    <dt>{t('review.customer.deliveryAddress')}</dt>
-                    <dd>
-                        {shipToAddress ? (
-                            <>
-                                {shipToAddress.name && <strong>{shipToAddress.name}: </strong>}
-                                {shipToAddress.address}
-                            </>
-                        ) : customer ? (
-                            <>
-                                <Chip size="sm" variant="soft" color="danger">
-                                    {t('review.checks.flags.newAddress')}
-                                </Chip>{' '}
-                                {t('review.customer.addressNotSaved', { address: po.shipTo.address || '—' })}
-                            </>
-                        ) : (
-                            t('review.customer.afterCustomer')
-                        )}
-                    </dd>
-                </div>
-            </dl>
-            {onResolve && customerIssues.length > 0 && (
-                <div className="po-line-check-actions">
-                    {customerIssues.map((issue) => (
-                        <div
-                            key={issue}
-                            className="po-line-check-action-row"
-                            role="group"
-                            aria-label={t('review.resolutions.resolveIssue', {
-                                issue: t(`review.checks.flags.${resolutionIssueKey[issue]}`),
-                            })}
-                        >
-                            <span>{t(`review.checks.flags.${resolutionIssueKey[issue]}`)}</span>
-                            <div className="po-line-check-action-buttons">
-                                {allowedCustomerActions[issue].map((action) => (
-                                    <Button
-                                        key={action}
-                                        size="sm"
-                                        variant="secondary"
-                                        isDisabled={Boolean(resolveDisabledReason)}
-                                        onPress={() => onResolve({ issue, action })}
-                                    >
-                                        {t(`review.resolutions.actions.${resolutionActionKey[action]}`)}
-                                    </Button>
-                                ))}
+            <div className="po-customer-panel-body">
+                <dl>
+                    <div>
+                        <dt>{t('review.customer.customer')}</dt>
+                        <dd>
+                            {customer ? (
+                                <>
+                                    <strong>{customer.name}</strong>
+                                    {customer.gstin && <span> · {customer.gstin}</span>}
+                                </>
+                            ) : (
+                                <>
+                                    <Chip size="sm" variant="soft" color="danger">
+                                        {t('review.checks.flags.newCustomer')}
+                                    </Chip>{' '}
+                                    {t('review.customer.notInMaster', { name: po.buyer.name || '—' })}
+                                </>
+                            )}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{t('review.customer.deliveryAddress')}</dt>
+                        <dd>
+                            {shipToAddress ? (
+                                <>
+                                    {shipToAddress.name && <strong>{shipToAddress.name}: </strong>}
+                                    {shipToAddress.address}
+                                </>
+                            ) : customer ? (
+                                <>
+                                    <Chip size="sm" variant="soft" color="danger">
+                                        {t('review.checks.flags.newAddress')}
+                                    </Chip>{' '}
+                                    {t('review.customer.addressNotSaved', { address: po.shipTo.address || '—' })}
+                                </>
+                            ) : (
+                                t('review.customer.afterCustomer')
+                            )}
+                        </dd>
+                    </div>
+                </dl>
+                {onResolve && customerIssues.length > 0 && (
+                    <div className="po-line-check-actions">
+                        {customerIssues.map((issue) => (
+                            <div
+                                key={issue}
+                                className="po-line-check-action-row"
+                                role="group"
+                                aria-label={t('review.resolutions.resolveIssue', {
+                                    issue: t(`review.checks.flags.${resolutionIssueKey[issue]}`),
+                                })}
+                            >
+                                <span>{t(`review.checks.flags.${resolutionIssueKey[issue]}`)}</span>
+                                <div className="po-line-check-action-buttons">
+                                    {allowedCustomerActions[issue].map((action) => (
+                                        <Button
+                                            key={action}
+                                            size="sm"
+                                            variant="secondary"
+                                            isDisabled={Boolean(resolveDisabledReason)}
+                                            onPress={() => onResolve({ issue, action })}
+                                        >
+                                            {t(`review.resolutions.actions.${resolutionActionKey[action]}`)}
+                                        </Button>
+                                    ))}
+                                </div>
                             </div>
-                        </div>
-                    ))}
-                    {resolveDisabledReason && <p className="po-line-check-hint">{resolveDisabledReason}</p>}
-                </div>
-            )}
-            {history.length > 0 && (
-                <div className="po-line-check-history">
-                    <h5>{t('review.resolutions.title')}</h5>
-                    <ResolutionHistory resolutions={history} showLine={false} />
-                </div>
-            )}
+                        ))}
+                        {resolveDisabledReason && <p className="po-line-check-hint">{resolveDisabledReason}</p>}
+                    </div>
+                )}
+                {history.length > 0 && (
+                    <div className="po-line-check-history">
+                        <h5>{t('review.resolutions.title')}</h5>
+                        <ResolutionHistory resolutions={history} showLine={false} />
+                    </div>
+                )}
+            </div>
         </section>
     );
 }
@@ -150,7 +152,12 @@ export function ResolveCustomerDialog({
                 isKeyboardDismissDisabled={isPending}
             >
                 <Modal.Container size="sm" placement="center" scroll="inside">
-                    <Modal.Dialog aria-label={title} className="po-review-decision-dialog">
+                    <Modal.Dialog
+                        aria-label={title}
+                        className={`po-review-decision-dialog${
+                            target?.action === 'LINK_CUSTOMER' || target?.action === 'LINK_ADDRESS' ? ' is-picker' : ''
+                        }`}
+                    >
                         <Modal.Header className="po-review-decision-header">
                             <Modal.Heading>{title}</Modal.Heading>
                             {!isPending && <Modal.CloseTrigger />}
@@ -195,15 +202,36 @@ function ResolveCustomerForm({
     const picking = target.action === 'LINK_CUSTOMER' || target.action === 'LINK_ADDRESS';
     const actionKey = resolutionActionKey[target.action];
     const { po } = request;
+    // Creating shows what will be saved; linking needs only the picker.
+    const summary =
+        target.action === 'CREATE_CUSTOMER'
+            ? [
+                  { label: t('review.resolutions.summary.customer'), value: po.buyer.name || '—' },
+                  { label: t('review.resolutions.summary.gstin'), value: po.buyer.gstin || '—' },
+                  {
+                      label: t('review.resolutions.summary.address'),
+                      value: [po.shipTo.name, po.shipTo.address].filter(Boolean).join('\n') || '—',
+                  },
+              ]
+            : target.action === 'ADD_ADDRESS'
+              ? [
+                    { label: t('review.resolutions.summary.location'), value: po.shipTo.name || '—' },
+                    { label: t('review.resolutions.summary.address'), value: po.shipTo.address || '—' },
+                ]
+              : null;
     return (
         <>
             <Modal.Body className="po-review-decision-body">
-                <p>
-                    {t(`review.resolutions.confirm.${actionKey}`, {
-                        name: po.buyer.name || '—',
-                        address: po.shipTo.address || '—',
-                    })}
-                </p>
+                {summary && (
+                    <dl className="po-resolve-summary">
+                        {summary.map((row) => (
+                            <div key={row.label}>
+                                <dt>{row.label}</dt>
+                                <dd>{row.value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
                 {target.action === 'LINK_CUSTOMER' && (
                     <CustomerPicker selected={choice} onSelect={setChoice} isDisabled={isPending} />
                 )}
@@ -277,7 +305,7 @@ function CustomerPicker({
     const items = customers.data?.items ?? [];
     return (
         <fieldset className="po-resolve-products" disabled={isDisabled}>
-            <legend>{t('review.customer.pickCustomer')}</legend>
+            <legend className="label--required">{t('review.customer.pickCustomer')}</legend>
             <Input
                 type="search"
                 variant="secondary"
@@ -290,7 +318,11 @@ function CustomerPicker({
             {customers.isPending ? (
                 <p role="status">{t('customers.table.loading')}</p>
             ) : items.length === 0 ? (
-                <p>{t('customers.table.noMatchesTitle')}</p>
+                <p className="po-resolve-empty">
+                    {search.trim()
+                        ? t('review.resolutions.noCustomersMatch', { search: search.trim() })
+                        : t('review.resolutions.noCustomers')}
+                </p>
             ) : (
                 <ul>
                     {items.map((customer) => (
@@ -329,7 +361,7 @@ function AddressPicker({
     const addresses = customer.data?.addresses ?? [];
     return (
         <fieldset className="po-resolve-products" disabled={isDisabled}>
-            <legend>{t('review.customer.pickAddress')}</legend>
+            <legend className="label--required">{t('review.customer.pickAddress')}</legend>
             {customer.isPending ? (
                 <p role="status">{t('customers.form.loading')}</p>
             ) : addresses.length === 0 ? (

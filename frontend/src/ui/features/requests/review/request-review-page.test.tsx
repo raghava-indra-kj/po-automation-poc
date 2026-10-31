@@ -1240,9 +1240,7 @@ describe('line checks', () => {
         expect(screen.getByText('Unit differs')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
-        expect(details).toHaveTextContent(
-            'The PO says CS; the product is sold per pieces. Quantities are not converted.',
-        );
+        expect(details).toHaveTextContent('Ordered in CS · we sell per pieces · quantity taken as pieces');
         expect(within(details).getByRole('button', { name: 'Keep as ordered' })).toBeInTheDocument();
         // Only a unit flag: the line stays editable, so the locked-fields hint is not shown.
         expect(within(details).queryByText(/change only through these actions/)).not.toBeInTheDocument();
@@ -1289,15 +1287,16 @@ describe('line checks', () => {
         const first = within(screen.getByRole('region', { name: 'Details for line 1' })).getByRole('region', {
             name: 'Line checks',
         });
-        expect(first).toHaveTextContent('Hair Color 1N');
-        expect(first).toHaveTextContent('Expected ₹232.75 (list ₹245.00 less 5%). The PO price is ₹245.00.');
-        expect(first).toHaveTextContent('Less than one shipper of 24.');
+        // Only the checks that failed are listed, each with what the PO says and what we expect.
+        expect(first).toHaveTextContent('PO ₹245.00 · ours ₹232.75 (5% slab) · ₹12.25 higher');
+        expect(first).toHaveTextContent('3 is less than one shipper of 24');
+        expect(first).not.toHaveTextContent('Unit');
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 2' }));
         const second = within(screen.getByRole('region', { name: 'Details for line 2' })).getByRole('region', {
             name: 'Line checks',
         });
-        expect(second).toHaveTextContent('“DEV-1” is not in the product master.');
+        expect(second).toHaveTextContent('DEV-1 is not in our products');
         expect(second).not.toHaveTextContent('Price');
     });
 
@@ -1323,11 +1322,12 @@ describe('line checks', () => {
         expect(summary).toHaveTextContent('1 warning');
         expect(summary).not.toHaveTextContent('blocking');
         expect(screen.getByText('Not full shippers')).toBeInTheDocument();
-        expect(screen.getByText('Checks passed')).toBeInTheDocument();
+        // A line that passed every check carries no badge.
+        expect(screen.queryByText('Checks passed')).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         expect(screen.getByRole('region', { name: 'Line checks' })).toHaveTextContent(
-            'Not in full shippers of 2. Rounded down: 2.',
+            "3 doesn't fill shippers of 2 · nearest full: 2",
         );
     });
 
@@ -1338,9 +1338,10 @@ describe('line checks', () => {
 
         const summary = await screen.findByRole('status', { name: 'Line checks' });
         expect(summary).toHaveTextContent('All 2 lines match the product master.');
-        expect(screen.getAllByText('Checks passed')).toHaveLength(2);
+        expect(screen.queryByText('Checks passed')).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        expect(screen.getByRole('region', { name: 'Line checks' })).toHaveTextContent('All checks passed');
         const quantity = within(screen.getByRole('region', { name: 'Details for line 1' })).getByRole('textbox', {
             name: 'Quantity',
         });
@@ -1396,8 +1397,10 @@ describe('line checks', () => {
         await user.click(within(actions).getByRole('button', { name: 'Use our price' }));
 
         const dialog = await screen.findByRole('dialog', { name: 'Use our price' });
-        expect(dialog).toHaveTextContent('Line 1 (Price mismatch): replace the PO price with our expected price.');
-        await user.type(within(dialog).getByRole('textbox', { name: 'Note (optional)' }), 'Agreed by phone');
+        // The dialog names the line and shows the change the action makes.
+        expect(dialog).toHaveTextContent('Line 1');
+        expect(dialog).toHaveTextContent('Unit price ₹245.00 → ₹232.75');
+        await user.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Agreed by phone');
         await user.click(within(dialog).getByRole('button', { name: 'Use our price' }));
 
         await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Use our price' })).not.toBeInTheDocument());
@@ -1557,7 +1560,9 @@ describe('customer panel', () => {
 
         await user.click(within(panel).getByRole('button', { name: 'Create customer from PO' }));
         const dialog = await screen.findByRole('dialog', { name: 'Create customer from PO' });
-        expect(dialog).toHaveTextContent('Create the customer “Velvet Roots” from this PO.');
+        // A summary of the customer that will be created, instead of a sentence.
+        expect(dialog).toHaveTextContent('CustomerVelvet Roots');
+        expect(dialog).toHaveTextContent('Delivery address');
         await user.click(within(dialog).getByRole('button', { name: 'Create customer from PO' }));
 
         await waitFor(() =>

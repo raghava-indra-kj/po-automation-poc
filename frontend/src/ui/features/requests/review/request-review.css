@@ -945,6 +945,15 @@
     border: 1px solid var(--border);
     border-radius: var(--po-list-card-radius, 12px);
 }
+/* Action and reject dialogs need room for the line and its change; pickers for a full row per choice.
+   The modal keeps its own gutter, so on narrow screens they use the available width. */
+.modal__dialog.po-review-decision-dialog {
+    width: 100%;
+    max-width: 480px;
+}
+.modal__dialog.po-review-decision-dialog.is-picker {
+    max-width: 560px;
+}
 .po-review-decision-dialog .po-review-decision-header {
     display: flex;
     flex-direction: row;

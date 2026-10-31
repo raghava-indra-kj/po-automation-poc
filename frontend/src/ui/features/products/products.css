@@ -27,11 +27,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.po-products-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
 .po-products-delete {
     color: var(--danger);
 }

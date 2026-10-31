@@ -1,11 +1,16 @@
+import type { TFunction } from 'i18next';
 import { useId, useState } from 'react';
 import { Button, Input, Label, Modal, Spinner, TextArea, TextField } from '@heroui/react';
 import { CircleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { POItem } from '@/infra/api/po-automation/contracts/common';
+import type { LineCheck } from '@/infra/api/po-automation/contracts/line-checks';
+import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
 import type { LineIssue, ResolutionAction } from '@/infra/api/po-automation/contracts/resolutions';
+import { formatINRAmount } from '@/core/formatting/currency';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { useProductsList } from '@/ui/features/products/products-queries';
-import { lineIssueKey } from './line-check-issues';
+import { formatRequestQuantity } from '../requests-format';
 import { resolutionActionKey } from './resolution-history';
 
 export type ResolveTarget = { lineNumber: number; issue: LineIssue; action: ResolutionAction };
@@ -13,18 +18,22 @@ export type ResolveTarget = { lineNumber: number; issue: LineIssue; action: Reso
 /** Confirms one resolution action with an optional note; mapping a product also asks which product. */
 export function ResolveLineDialog({
     target,
+    request,
     isPending,
     error,
     onClose,
     onConfirm,
 }: {
     target: ResolveTarget | null;
+    request: RequestDetails | undefined;
     isPending: boolean;
     error: string | null;
     onClose: () => void;
     onConfirm: (note: string | null, productId: number | null) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
+    const item = request?.po.items.find((line) => line.lineNumber === target?.lineNumber);
+    const check = request?.lineChecks.find((line) => line.lineNumber === target?.lineNumber);
     const title = target ? t(`review.resolutions.actions.${resolutionActionKey[target.action]}`) : '';
     return (
         <Modal>
@@ -37,7 +46,10 @@ export function ResolveLineDialog({
                 isKeyboardDismissDisabled={isPending}
             >
                 <Modal.Container size="sm" placement="center" scroll="inside">
-                    <Modal.Dialog aria-label={title} className="po-review-decision-dialog">
+                    <Modal.Dialog
+                        aria-label={title}
+                        className={`po-review-decision-dialog${target?.action === 'MAP_PRODUCT' ? ' is-picker' : ''}`}
+                    >
                         <Modal.Header className="po-review-decision-header">
                             <Modal.Heading>{title}</Modal.Heading>
                             {!isPending && <Modal.CloseTrigger />}
@@ -47,6 +59,8 @@ export function ResolveLineDialog({
                             <ResolveLineForm
                                 key={`${target.lineNumber}-${target.issue}-${target.action}`}
                                 target={target}
+                                item={item}
+                                check={check}
                                 isPending={isPending}
                                 error={error}
                                 onClose={onClose}
@@ -60,14 +74,56 @@ export function ResolveLineDialog({
     );
 }
 
+/** What the action will change on the line, in the line's own values; null when the picker says it all. */
+function lineChange(
+    t: TFunction<'common'>,
+    target: ResolveTarget,
+    item: POItem | undefined,
+    check: LineCheck | undefined,
+): string | null {
+    const quantity = formatRequestQuantity(item?.quantity ?? null, item?.uom ?? null);
+    switch (target.action) {
+        case 'USE_OUR_PRICE':
+            return t('review.resolutions.change.useOurPrice', {
+                from: formatINRAmount(item?.unitPrice ?? null, 4),
+                to: formatINRAmount(check?.expectedUnitPrice ?? null),
+            });
+        case 'KEEP_CUSTOMER_PRICE':
+            return t('review.resolutions.change.keepCustomerPrice', {
+                price: formatINRAmount(item?.unitPrice ?? null, 4),
+                ours: formatINRAmount(check?.expectedUnitPrice ?? null),
+            });
+        case 'APPLY_ROUNDED_QTY':
+            return t('review.resolutions.change.quantity', {
+                from: quantity,
+                to: formatRequestQuantity(check?.suggestedQuantity ?? null, item?.uom ?? null),
+            });
+        case 'ROUND_UP_TO_ONE_SHIPPER':
+            return t('review.resolutions.change.quantity', {
+                from: quantity,
+                to: formatRequestQuantity(check?.shipperSize?.toString() ?? null, item?.uom ?? null),
+            });
+        case 'KEEP_AS_ORDERED':
+            return t('review.resolutions.change.keepAsOrdered', { quantity });
+        case 'REMOVE_LINE':
+            return t('review.resolutions.change.removeLine', { number: target.lineNumber });
+        default:
+            return null;
+    }
+}
+
 function ResolveLineForm({
     target,
+    item,
+    check,
     isPending,
     error,
     onClose,
     onConfirm,
 }: {
     target: ResolveTarget;
+    item: POItem | undefined;
+    check: LineCheck | undefined;
     isPending: boolean;
     error: string | null;
     onClose: () => void;
@@ -79,15 +135,17 @@ function ResolveLineForm({
     const [productId, setProductId] = useState<number | null>(null);
     const mapping = target.action === 'MAP_PRODUCT';
     const actionKey = resolutionActionKey[target.action];
+    const change = lineChange(t, target, item, check);
     return (
         <>
             <Modal.Body className="po-review-decision-body">
-                <p>
-                    {t(`review.resolutions.confirm.${actionKey}`, {
-                        number: target.lineNumber,
-                        issue: t(`review.checks.flags.${lineIssueKey[target.issue]}`),
-                    })}
+                {/* The line as the PO states it, so the reviewer knows what the action applies to. */}
+                <p className="po-resolve-context">
+                    <strong>{t('review.resolutions.context', { number: target.lineNumber })}</strong>
+                    {item?.productCode && <span>{item.productCode}</span>}
+                    {item?.description && <span>{item.description}</span>}
                 </p>
+                {change && <p className="po-resolve-change">{change}</p>}
                 {mapping && <ProductPicker selected={productId} onSelect={setProductId} isDisabled={isPending} />}
                 <TextField className="po-review-reject-field" isReadOnly={isPending}>
                     <Label htmlFor={noteId} className="po-review-reject-label">
@@ -145,7 +203,7 @@ function ProductPicker({
     const items = products.data?.items ?? [];
     return (
         <fieldset className="po-resolve-products" disabled={isDisabled}>
-            <legend>{t('review.resolutions.pickProduct')}</legend>
+            <legend className="label--required">{t('review.resolutions.pickProduct')}</legend>
             <Input
                 type="search"
                 variant="secondary"
@@ -158,7 +216,11 @@ function ProductPicker({
             {products.isPending ? (
                 <p role="status">{t('products.table.loading')}</p>
             ) : items.length === 0 ? (
-                <p>{t('products.table.noMatchesTitle')}</p>
+                <p className="po-resolve-empty">
+                    {search.trim()
+                        ? t('review.resolutions.noProductsMatch', { search: search.trim() })
+                        : t('review.resolutions.noProducts')}
+                </p>
             ) : (
                 <ul>
                     {items.map((product) => (

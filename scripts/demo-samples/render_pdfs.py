@@ -11,6 +11,7 @@ import html
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from string import Template
 
@@ -144,6 +145,17 @@ def verify(order: Order, pdf: Path) -> list[str]:
     return problems
 
 
+def write_download() -> None:
+    """The app's "Download Sample PDFs" zip: the guide and both folders, rebuilt with every generation."""
+    samples = ROOT / "demo-samples"
+    target = ROOT / "frontend" / "public" / "demo" / "henkel-demo-purchase-orders.zip"
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.write(samples / "purchase-orders.md", "purchase-orders.md")
+        for order in ORDERS:
+            archive.write(samples / pdf_path(order), pdf_path(order))
+    print(f"Rebuilt {target.relative_to(ROOT)}")
+
+
 if __name__ == "__main__":
     if "--preview" in sys.argv:
         numbers = {int(value) for value in sys.argv[sys.argv.index("--preview") + 1 :]}
@@ -162,3 +174,4 @@ if __name__ == "__main__":
     if problems:
         raise SystemExit("\n".join(problems))
     print(f"All {len(ORDERS)} PDFs printed on one page and match the order data.")
+    write_download()

@@ -303,7 +303,6 @@
         "checks": {
             "title": "Line checks",
             "flags": {
-                "passed": "Checks passed",
                 "notChecked": "Not fully checked",
                 "notSupplied": "Not supplied",
                 "missingCode": "Missing product code",
@@ -318,30 +317,27 @@
             },
             "product": {
                 "label": "Product",
-                "missingCode": "No product code on this line.",
-                "notSupplied": "“{{code}}” is not in the product master.",
-                "removed": "Matched product has since been deleted."
+                "missingCode": "No product code on the PO",
+                "notSupplied": "{{code}} is not in our products",
+                "removed": "The matched product has since been deleted"
             },
             "price": {
                 "label": "Price",
-                "notChecked": "Not checked: the line has no quantity.",
-                "expected": "Expected {{expected}} (list {{list}} less {{discount}}).",
-                "match": "Matches the PO price.",
-                "missing": "The PO has no unit price.",
-                "mismatch": "The PO price is {{price}}."
+                "notChecked": "Not checked: the line has no quantity",
+                "missing": "No price on the PO · ours {{ours}}",
+                "higher": "PO {{price}} · ours {{ours}}{{slab}} · {{difference}} higher",
+                "lower": "PO {{price}} · ours {{ours}}{{slab}} · {{difference}} lower",
+                "slab": "({{discount}} slab)"
             },
             "quantity": {
                 "label": "Quantity",
-                "notChecked": "Not checked: the line has no quantity.",
-                "full": "Full shippers of {{size}}.",
-                "notFull": "Not in full shippers of {{size}}. Rounded down: {{suggested}}.",
-                "belowOne": "Less than one shipper of {{size}}."
+                "notChecked": "Not checked: the line has no quantity",
+                "notFull": "{{quantity}} doesn't fill shippers of {{size}} · nearest full: {{suggested}}",
+                "belowOne": "{{quantity}} is less than one shipper of {{size}}"
             },
             "unit": {
                 "label": "Unit",
-                "match": "Same unit as the product ({{unit}}).",
-                "mismatch": "The PO says {{ordered}}; the product is sold per {{unit}}. Quantities are not converted.",
-                "notChecked": "Not checked: the line has no unit."
+                "mismatch": "Ordered in {{ordered}} · we sell per {{unit}} · quantity taken as {{unit}}"
             },
             "summary": {
                 "clear_one": "The line matches the product master.",
@@ -357,7 +353,8 @@
                 "resolved": "All line issues are resolved.",
                 "resolveBeforeAccept": "Resolve the blocking issues before accepting this PO.",
                 "unsaved": "Save your changes to check the edited lines again."
-            }
+            },
+            "allPassed": "All checks passed"
         },
         "customer": {
             "title": "Customer",
@@ -366,8 +363,8 @@
             "notInMaster": "“{{name}}” is not in the customer list.",
             "addressNotSaved": "“{{address}}” is not one of this customer’s addresses.",
             "afterCustomer": "Linked after the customer is linked.",
-            "pickCustomer": "Customer for this PO",
-            "pickAddress": "Delivery address for this PO",
+            "pickCustomer": "Customer",
+            "pickAddress": "Delivery address",
             "noAddresses": "This customer has no addresses yet. Add one on the Customers screen.",
             "unnamedAddress": "Address"
         },
@@ -376,15 +373,15 @@
             "lineIssue": "Line {{number}} · {{issue}}",
             "note": "Note: {{note}}",
             "resolveIssue": "Resolve {{issue}}",
-            "lockedFields": "Product code, quantity and unit price on a flagged line change only through these actions.",
+            "lockedFields": "Use these actions to change this line.",
             "saveFirst": "Save or discard your changes before resolving lines.",
             "busy": "Wait for the current save to finish.",
             "applied": "Line updated and checked again.",
             "applying": "Applying…",
             "failed": "The action could not be applied. Refresh the request and try again.",
-            "noteLabel": "Note (optional)",
-            "notePlaceholder": "Anything worth recording, e.g. who agreed to it",
-            "pickProduct": "Product to use for this line",
+            "noteLabel": "Note",
+            "notePlaceholder": "Enter any additional notes",
+            "pickProduct": "Product",
             "actions": {
                 "useOurPrice": "Use our price",
                 "keepCustomerPrice": "Keep customer price",
@@ -398,19 +395,6 @@
                 "linkAddress": "Link to an address",
                 "addAddress": "Add address from PO"
             },
-            "confirm": {
-                "useOurPrice": "Line {{number}} ({{issue}}): replace the PO price with our expected price.",
-                "keepCustomerPrice": "Line {{number}} ({{issue}}): keep the price the customer sent.",
-                "mapProduct": "Line {{number}} ({{issue}}): use one of our products for this line.",
-                "removeLine": "Line {{number}} ({{issue}}): remove this line from the PO.",
-                "applyRoundedQty": "Line {{number}} ({{issue}}): round the quantity down to full shippers.",
-                "roundUpToOneShipper": "Line {{number}} ({{issue}}): raise the quantity to one full shipper.",
-                "keepAsOrdered": "Line {{number}} ({{issue}}): keep the quantity the customer ordered.",
-                "linkCustomer": "Choose the customer this PO from “{{name}}” belongs to.",
-                "createCustomer": "Create the customer “{{name}}” from this PO. Its ship-to address becomes the customer’s default delivery address.",
-                "linkAddress": "Choose the customer address this PO delivers to.",
-                "addAddress": "Add “{{address}}” as a delivery address of this customer."
-            },
             "history": {
                 "useOurPrice": "Used our price: {{old}} → {{new}}",
                 "keepCustomerPrice": "Kept the customer price {{new}}",
@@ -423,7 +407,25 @@
                 "createCustomer": "Created customer {{new}} from the PO",
                 "linkAddress": "Linked to delivery address {{new}}",
                 "addAddress": "Added delivery address {{new}}"
-            }
+            },
+            "context": "Line {{number}}",
+            "change": {
+                "useOurPrice": "Unit price {{from}} → {{to}}",
+                "keepCustomerPrice": "Keeps {{price}} (ours {{ours}})",
+                "quantity": "Quantity {{from}} → {{to}}",
+                "keepAsOrdered": "Keeps {{quantity}}",
+                "removeLine": "Removes line {{number}} from the PO"
+            },
+            "summary": {
+                "customer": "Customer",
+                "gstin": "GSTIN",
+                "location": "Location name",
+                "address": "Delivery address"
+            },
+            "noProducts": "No products yet. Add one on the Products screen.",
+            "noProductsMatch": "No products match “{{search}}”.",
+            "noCustomers": "No customers yet. Add one on the Customers screen.",
+            "noCustomersMatch": "No customers match “{{search}}”."
         },
         "save": {
             "action": "Save Changes",
@@ -839,7 +841,7 @@
             "open": "Reset Demo Data",
             "title": "Reset Demo Data",
             "confirmation": "Are you sure you want to reset demo data?",
-            "description": "This will delete all demo data.",
+            "description": "Deletes all requests, purchase orders, documents, customer emails and Gmail sync history. Products, customers and the Gmail connection are kept.",
             "cancel": "Cancel",
             "confirmAction": "Reset",
             "resetting": "Resetting…",
@@ -901,7 +903,7 @@
                 "shipperSize": "Enter units per shipper",
                 "listPrice": "Enter list price",
                 "minQuantity": "Enter quantity",
-                "maxQuantity": "Optional",
+                "maxQuantity": "No limit",
                 "discountPct": "Enter %"
             },
             "create": "Create Product",

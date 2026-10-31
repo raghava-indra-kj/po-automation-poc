@@ -44,31 +44,54 @@
 .po-line-checks-summary-copy span {
     color: var(--muted);
 }
+/* A flat band across the top of the line details: text aligns with the fields below it, and the left
+   accent shows the most serious open issue, like the flat sections around it. */
 .po-line-check-details {
-    margin-bottom: 16px;
-    padding: 12px 14px;
+    margin: -16px -16px 16px;
+    padding: 12px 16px 14px;
     background: var(--surface-secondary);
-    border: 1px solid var(--separator);
-    border-radius: 8px;
+    border-bottom: 1px solid var(--separator);
+    box-shadow: inset 3px 0 0 var(--po-check-accent, var(--separator));
     font-size: 12px;
+}
+.po-line-check-details.is-blocking {
+    --po-check-accent: var(--danger);
+}
+.po-line-check-details.is-warning {
+    --po-check-accent: var(--warning);
+}
+.po-line-check-details.is-clear {
+    --po-check-accent: var(--success);
 }
 .po-line-check-details h4 {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin: 0 0 8px;
-    font-size: 12.5px;
-    font-weight: 650;
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.po-line-check-clear {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--success);
+    font-weight: 500;
 }
 .po-line-check-details dl {
     display: grid;
     gap: 6px;
     margin: 0;
 }
-.po-line-check-details dl > div {
+/* Labels, values and action buttons share one column grid in the line and customer panels. */
+.po-line-check-details dl > div,
+.po-customer-panel dl > div,
+.po-line-check-action-row {
     display: grid;
-    grid-template-columns: 80px minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
 }
 .po-line-check-details dt {
     color: var(--muted);
@@ -85,14 +108,7 @@
     padding-top: 10px;
     border-top: 1px solid var(--separator);
 }
-.po-line-check-action-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-}
 .po-line-check-action-row > span {
-    min-width: 120px;
     font-weight: 600;
 }
 .po-line-check-action-buttons {
@@ -150,6 +166,9 @@
     font-size: 12px;
     font-weight: 600;
 }
+.po-resolve-products input[type='radio'] {
+    flex: 0 0 auto;
+}
 .po-resolve-products ul {
     display: flex;
     flex-direction: column;
@@ -163,44 +182,57 @@
 .po-resolve-products label {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    min-width: 0;
     padding: 6px 8px;
     border: 1px solid var(--separator);
     border-radius: 6px;
     font-size: 12px;
     cursor: pointer;
 }
-.po-resolve-products label span {
-    color: var(--muted);
+/* The code or name never wraps; the description takes the rest of the row and is shortened if needed. */
+.po-resolve-products label strong {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
+.po-resolve-products label span {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* Styled as one of the flat review sections: full width, a heading strip, no rounded corners. */
 .po-customer-panel {
-    margin-bottom: 14px;
-    padding: 12px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 9px;
+    flex: 0 0 auto;
+    border-bottom: 1px solid var(--separator);
     font-size: 12px;
 }
-.po-customer-panel.is-flagged {
-    border-color: color-mix(in oklch, var(--danger) 30%, var(--border));
-}
-.po-customer-panel h3 {
+.po-customer-panel-heading {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin: 0 0 8px;
+    gap: 8px;
+    min-height: 40px;
+    margin: 0;
+    padding: 8px 16px;
+    background: var(--surface-secondary);
     font-size: 13px;
-    font-weight: 650;
+    font-weight: 600;
+}
+.po-customer-panel-heading > svg {
+    flex-shrink: 0;
+    color: var(--accent);
+}
+.po-customer-panel-body {
+    padding: 12px 16px 14px;
+}
+.po-customer-panel.is-flagged .po-customer-panel-body {
+    box-shadow: inset 3px 0 0 var(--danger);
 }
 .po-customer-panel dl {
     display: grid;
     gap: 6px;
     margin: 0;
-}
-.po-customer-panel dl > div {
-    display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
-    gap: 10px;
 }
 .po-customer-panel dt {
     color: var(--muted);
@@ -208,4 +240,53 @@
 .po-customer-panel dd {
     margin: 0;
     white-space: pre-line;
+}
+/* Action dialogs: the line the action applies to, the change it makes, and what will be created. */
+.po-resolve-context {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+.po-resolve-context strong {
+    color: var(--foreground);
+    font-weight: 600;
+}
+.po-resolve-context span + span::before,
+.po-resolve-context strong + span::before {
+    margin-right: 8px;
+    content: '·';
+}
+.po-resolve-change {
+    margin: 0;
+    padding: 8px 12px;
+    background: var(--surface-secondary);
+    border-left: 3px solid var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+}
+.po-resolve-summary {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    font-size: 12.5px;
+}
+.po-resolve-summary > div {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    column-gap: 12px;
+}
+.po-resolve-summary dt {
+    color: var(--muted);
+}
+.po-resolve-summary dd {
+    margin: 0;
+    white-space: pre-line;
+}
+.po-resolve-empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
 }

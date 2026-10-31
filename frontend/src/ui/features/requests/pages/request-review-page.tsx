@@ -1206,6 +1206,7 @@ export default function RequestReviewPage() {
             <DiscardChangesDialog blocker={blocker} isSaving={saving.isPending || deciding} />
             <ResolveLineDialog
                 target={resolveTarget}
+                request={requestQuery.data}
                 isPending={resolving.isPending}
                 error={
                     resolving.isError ? getSafeErrorMessage(resolving.error) || t('review.resolutions.failed') : null

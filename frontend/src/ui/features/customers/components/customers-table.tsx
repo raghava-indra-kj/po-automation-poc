@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Button, Table } from '@heroui/react';
+import { Table } from '@heroui/react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CustomerList } from '@/infra/api/po-automation/contracts/customers';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { EmptyState } from '@/ui/components/empty-state';
+import { ListIconButton } from '@/ui/components/list/list-icon-button';
 import { ListPagination } from '@/ui/components/list/list-pagination';
 import { formatProductUpdatedAt } from '../../products/products-format';
 
@@ -96,30 +97,20 @@ export function CustomersTable({
                                             </span>
                                         </Table.Cell>
                                         <Table.Cell>
-                                            <div className="po-products-actions">
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    aria-label={t('customers.actions.editCustomer', {
-                                                        name: customer.name,
-                                                    })}
+                                            <div className="po-list-icon-actions">
+                                                <ListIconButton
+                                                    label={t('customers.actions.editCustomer', { name: customer.name })}
+                                                    icon={<Pencil size={16} aria-hidden="true" />}
                                                     onPress={() => onEdit(customer.id)}
-                                                >
-                                                    <Pencil size={16} aria-hidden="true" />
-                                                    {t('customers.actions.edit')}
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    className="po-products-delete"
-                                                    aria-label={t('customers.actions.deleteCustomer', {
+                                                />
+                                                <ListIconButton
+                                                    label={t('customers.actions.deleteCustomer', {
                                                         name: customer.name,
                                                     })}
+                                                    icon={<Trash2 size={16} aria-hidden="true" />}
+                                                    tone="danger"
                                                     onPress={() => onDelete(customer.id)}
-                                                >
-                                                    <Trash2 size={16} aria-hidden="true" />
-                                                    {t('customers.actions.delete')}
-                                                </Button>
+                                                />
                                             </div>
                                         </Table.Cell>
                                     </Table.Row>

@@ -474,6 +474,33 @@
         background 0.15s,
         color 0.15s;
 }
+/* Icon-only row actions (edit, delete), right-aligned like the column heading. */
+.po-list-icon-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+}
+.po-list-icon-button {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    color: var(--foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.po-list-icon-button:hover {
+    color: var(--accent);
+    background: var(--color-primary-50);
+}
+.po-list-icon-button.is-danger {
+    color: var(--danger);
+}
+.po-list-icon-button.is-danger:hover {
+    color: var(--danger);
+    background: color-mix(in oklch, var(--danger) 8%, var(--surface));
+}
 .po-list-row-action:hover {
     color: var(--accent);
     background: var(--color-primary-50);
