@@ -52,12 +52,12 @@ export function CustomerPanel({
                                     {customer.gstin && <span> · {customer.gstin}</span>}
                                 </>
                             ) : (
-                                <>
+                                <div className="po-customer-flag">
                                     <Chip size="sm" variant="soft" color="danger">
                                         {t('review.checks.flags.newCustomer')}
-                                    </Chip>{' '}
-                                    {t('review.customer.notInMaster', { name: po.buyer.name || '—' })}
-                                </>
+                                    </Chip>
+                                    <span>{t('review.customer.notInMaster', { name: po.buyer.name || '—' })}</span>
+                                </div>
                             )}
                         </dd>
                     </div>
@@ -70,12 +70,14 @@ export function CustomerPanel({
                                     {shipToAddress.address}
                                 </>
                             ) : customer ? (
-                                <>
+                                <div className="po-customer-flag">
                                     <Chip size="sm" variant="soft" color="danger">
                                         {t('review.checks.flags.newAddress')}
-                                    </Chip>{' '}
-                                    {t('review.customer.addressNotSaved', { address: po.shipTo.address || '—' })}
-                                </>
+                                    </Chip>
+                                    <span>
+                                        {t('review.customer.addressNotSaved', { address: po.shipTo.address || '—' })}
+                                    </span>
+                                </div>
                             ) : (
                                 t('review.customer.afterCustomer')
                             )}
