@@ -1,6 +1,12 @@
 # PO Validation — Feature Plan & Database Schema
 
-*Status: §1–§12 implemented (Milestones 1–7). Last updated: 2026-10-30.*
+*Status: §1–§12 implemented (Milestones 1–7), stabilized as version 1 (see below). §13 is planned
+(Milestones 8–11). Last updated: 2026-10-31.*
+
+**Version 1 is stable.** [stabilization-roadmap.md](stabilization-roadmap.md) is complete and
+[database-schema.md](database-schema.md) is the final version 1 schema. Later features (stock,
+shipping, invoicing) only add tables and columns, following that document's migration rules (§3);
+their design is in [order-fulfilment-schema.md](order-fulfilment-schema.md).
 
 This document records what the next POC version will build, the decisions behind it, the final
 database schema, and the order in which it will be built. It is the single reference for this work.
@@ -36,11 +42,11 @@ than a minimal POC needs).
 | 4 | Price check | **Exact match** (to the paisa) between the PO unit price and our expected unit price. Flagged in both directions. |
 | 5 | Shipper size | **Flag only** and show the rounded-down quantity. The system never changes a value on its own; the reviewer applies it. |
 | 6 | Not supplied | A line whose product code is not in the product master is flagged. Matching is by **exact code** (trimmed, case-insensitive); no description matching. |
-| 7 | Units | The PO quantity is assumed to be in the product's unit. No UoM conversion table. |
+| 7 | Units | The PO quantity is assumed to be in the product's unit. No UoM conversion table. **Version 1 policy** ([database-schema.md](database-schema.md) §1): the PO line keeps the customer's `uom` text for display only. Unit conversion is deferred; if it is added later it follows the schema's migration rules (new table and columns only, existing lines get factor 1). |
 | 8 | Customers | No customer table (discounts are the same for everyone). |
 | 9 | Blocking | Price and product issues **block** acceptance; shipper-size issues are **warnings** (see §5). |
 | 10 | Resolution | Reviewer resolves flags only through fixed actions; every action is logged with an optional **note**. |
-| 11 | Re-checks | Checks re-run whenever a line is edited. Changing master data does not update existing results. |
+| 11 | Re-checks | Checks re-run whenever a line is edited. **Since Stabilization S3–S4:** they also re-run on Accept, and creating, editing or deleting a product re-checks the requests waiting for review that have a line with its SKU. Accepted and rejected requests keep their results. |
 | 12 | Existing POs | `PENDING_REVIEW` requests are checked; `ACCEPTED` / `REJECTED` are left untouched. |
 | 13 | Excel export | No change for now. |
 | 14 | Customer emails | Three automatic emails in the same Gmail thread to the PO's sender (see §7). |
@@ -386,6 +392,154 @@ Flags are derived, not stored: no `customer_id` → `NEW_CUSTOMER`; a customer b
 ### 12.6 Not in this milestone
 
 - Shipping fields on addresses (partial delivery allowed, maximum kg per delivery), product weights,
-  stock and the shipment decision — the next milestone.
+  stock and the shipment decision — planned in §13.
 - Combining shipments across customers.
 - Customer-specific prices or discounts; changing the list filters to use customer links.
+
+---
+
+## 13. Readiness, stock, shipping and invoicing (Milestones 8–11)
+
+### 13.1 Goal
+
+1. Show on the lists what needs attention, so records do not have to be opened one by one.
+2. Know what stock is available, reserved and arriving for each product, with a history of every change.
+3. Decide automatically whether an accepted PO ships in **one shipment**, **multiple shipments** or is
+   put **on hold**, always with the reason, and let a reviewer override it.
+4. Raise invoices for dispatched shipments.
+
+### 13.2 Decisions *(recommended defaults — confirm or change before each milestone starts)*
+
+| # | Topic | Decision |
+|---|---|---|
+| S1 | Wording | Problems a reviewer must decide on are **exceptions**: blocking ones read **Action required**, warnings read **Advisory**. Internal code names stay as they are. |
+| S2 | Request readiness | Pending requests are **Ready to accept**, **Action required (n)** or **Advisory (n)**; the Requests list can be filtered by readiness. |
+| S3 | Warehouses | One warehouse for the POC; no location column yet. |
+| S4 | Stock history | Every stock change writes an append-only movement; stock levels are never edited without one. |
+| S5 | Low stock | Optional reorder level per product; at or below it the product shows **Low stock**. |
+| S6 | Weights | Weight per unit on each product. A product without a weight shows **Setup incomplete**, and loads containing it are planned without a weight check, with the reason stated. |
+| S7 | Vehicle capacity | One setting (`APP_VEHICLE_CAPACITY_KG`, default 1,000 kg); no vehicle-types table yet. |
+| S8 | Delivery rules | Each customer address has *partial delivery allowed* (default yes) and an optional *max kg per delivery*. |
+| S9 | When shipping is decided | Previewed during review; fixed on Accept, when shipments are created and stock reserved. |
+| S10 | Reservation | Only shipments going out now reserve stock; held orders and backorders reserve nothing until re-planned. |
+| S11 | Override | On Accept the reviewer may choose *ship what is available now* or *hold until complete* instead of the system decision; the choice is recorded. |
+| S12 | Dispatch | Marking a shipment dispatched happens in this app and reduces on-hand and reserved stock. |
+| S13 | Invoices | One invoice per dispatched shipment; invoicing details are confirmed when Milestone 11 starts. |
+| S14 | Later | Combining shipments of different customers (consolidation) is out of scope for Milestones 8–11. |
+
+### 13.3 Wording on screens
+
+| Concept | Shown as | Colour |
+|---|---|---|
+| Blocking exceptions | Action required (n) | Red |
+| Warning exceptions | Advisory (n) | Amber |
+| No open exceptions | Ready to accept | Green |
+| Shipping outcome | Ships complete · Ships in n parts · On hold – awaiting stock | Neutral / amber |
+| Stock | In stock · Low stock · Out of stock | Green / amber / red |
+| Missing setup data | Setup incomplete | Amber |
+| Shipment status | Planned · On hold · Dispatched | Neutral / amber / green |
+
+### 13.4 Modules
+
+| Module | New / extended | Responsibility |
+|---|---|---|
+| Readiness summary | New (read-only) | Exception counts and readiness for lists and filters |
+| Inventory (`features/inventory`) | New | Stock levels, movements, receive and adjust |
+| Product master | Extended | Weight per unit, reorder level, stock status in the list |
+| Customer master | Extended | Delivery rules on addresses |
+| Shipping (`features/shipping`) | New | Decision rules, preview, shipments, reservation, dispatch, override, re-plan |
+| Invoicing (`features/invoicing`) | New (Milestone 11) | Company profile, invoices per dispatched shipment |
+
+### 13.5 Shipping decision rules
+
+For an accepted PO, using available stock (on hand − reserved), weights, the delivery address rules
+and the vehicle capacity:
+
+1. **Ship now / backorder:** for each line, ship now = the lower of the ordered quantity and the
+   available stock; the rest is backorder.
+2. **Hold:** if nothing can ship now, or there is a backorder and the address does not allow partial
+   delivery → **HOLD**: one shipment *on hold* with the full quantities.
+3. **Load limit:** the lower of the vehicle capacity and the address's max kg per delivery.
+4. **Split by weight:** ship-now quantities fill shipments in line order up to the load limit; a line
+   is split across shipments in whole units when needed.
+5. **Backorder shipment:** when partial delivery is allowed, the backorder becomes one more shipment
+   *on hold*, planned for the next receipt date when known.
+6. **Decision:** exactly one shipment and no backorder → **ONE_SHIPMENT**; otherwise
+   **MULTIPLE_SHIPMENTS**; rule 2 → **HOLD**.
+
+Every decision carries its reason, for example *"Ships in 2 parts: 1,450 kg exceeds the 1,000 kg
+vehicle capacity"* or *"On hold – awaiting stock: DEMO-L243-050 short by 24, partial delivery not
+allowed"*.
+
+**Re-plan:** after stock is received, a held order or backorder can be re-planned with the same rules.
+
+### 13.6 Database schema
+
+**New `stock_levels`**
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | No | PK |
+| `product_id` | BIGINT UNSIGNED | No | FK → `products.id`, unique, ON DELETE RESTRICT |
+| `on_hand` | DECIMAL(18,3) | No | ≥ 0 |
+| `reserved` | DECIMAL(18,3) | No | ≥ 0 and ≤ `on_hand` |
+| `next_receipt_date` | DATE | Yes | Expected arrival |
+| `next_receipt_quantity` | DECIMAL(18,3) | Yes | |
+| `updated_at` | DATETIME(6) | No | |
+
+**New `stock_movements`** (append-only)
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | No | PK |
+| `product_id` | BIGINT UNSIGNED | No | FK → `products.id`, ON DELETE RESTRICT |
+| `movement_type` | VARCHAR(16) | No | `RECEIPT` / `ADJUSTMENT` / `RESERVE` / `RELEASE` / `DISPATCH` |
+| `quantity` | DECIMAL(18,3) | No | Signed change to on hand or reserved |
+| `on_hand_after`, `reserved_after` | DECIMAL(18,3) | No | Balances after the movement |
+| `shipment_id` | BIGINT UNSIGNED | Yes | FK → `shipments.id` for reservation, release and dispatch |
+| `note` | TEXT | Yes | |
+| `created_at` | DATETIME(6) | No | |
+
+**New `shipments`**
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | No | PK |
+| `purchase_order_id` | BIGINT UNSIGNED | No | FK → `purchase_orders.id`, ON DELETE CASCADE |
+| `sequence` | INT UNSIGNED | No | 1, 2, …; unique per PO |
+| `kind` | VARCHAR(16) | No | `NOW` / `BACKORDER` |
+| `status` | VARCHAR(16) | No | `PLANNED` / `ON_HOLD` / `DISPATCHED` / `CANCELLED` |
+| `total_kg` | DECIMAL(18,3) | Yes | Null when a product has no weight |
+| `planned_date` | DATE | Yes | |
+| `dispatched_at` | DATETIME(6) | Yes | |
+| `created_at`, `updated_at` | DATETIME(6) | No | |
+
+**New `shipment_items`**
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | No | PK |
+| `shipment_id` | BIGINT UNSIGNED | No | FK → `shipments.id`, ON DELETE CASCADE |
+| `purchase_order_item_id` | BIGINT UNSIGNED | No | FK → `purchase_order_items.id` |
+| `product_id` | BIGINT UNSIGNED | Yes | FK → `products.id`, ON DELETE SET NULL |
+| `quantity` | DECIMAL(18,3) | No | > 0 |
+| `weight_kg` | DECIMAL(18,3) | Yes | |
+
+**Changes to existing tables (additive)**
+
+| Table | Change |
+|---|---|
+| `products` | `net_weight_kg` DECIMAL(18,3) nullable; `reorder_level` DECIMAL(18,3) nullable |
+| `customer_addresses` | `partial_delivery_allowed` BOOLEAN default true; `max_kg_per_delivery` DECIMAL(18,3) nullable |
+| `purchase_orders` | `shipping_decision` (`ONE_SHIPMENT` / `MULTIPLE_SHIPMENTS` / `HOLD`), `shipping_reason` TEXT, `shipping_decided_by` (`SYSTEM` / `REVIEWER`) — nullable for orders accepted before Milestone 10 |
+
+**Invoicing (Milestone 11, detailed when it starts):** `company_profile` (one row: name, GSTIN,
+address, state), `invoices` (one per dispatched shipment, number, status, totals) and
+`invoice_lines`.
+
+### 13.7 Not in Milestones 8–11
+
+- Multiple warehouses and stock transfers.
+- Vehicle types, carriers, freight charges and routes.
+- Combining shipments across customers (consolidation).
+- Cancelling or editing shipments after dispatch; returns and credit notes.

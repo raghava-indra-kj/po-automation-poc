@@ -128,10 +128,10 @@ class PurchaseOrder(IdentifierMixin, POHeaderMixin, TimestampsMixin, Base):
     buyer_name: Mapped[str] = mapped_column(String(255), nullable=False)
     supplier_name: Mapped[str] = mapped_column(String(255), nullable=False)
     accepted_at: Mapped[datetime] = mapped_column(UTC_DATETIME, nullable=False)
-    # Links to the customer master; copied from the request on acceptance.
-    customer_id: Mapped[int | None] = mapped_column(ID_TYPE, ForeignKey("customers.id", ondelete="RESTRICT"))
-    ship_to_address_id: Mapped[int | None] = mapped_column(
-        ID_TYPE, ForeignKey("customer_addresses.id", ondelete="RESTRICT")
+    # Links to the customer master; copied from the request on acceptance, which requires both.
+    customer_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey("customers.id", ondelete="RESTRICT"), nullable=False)
+    ship_to_address_id: Mapped[int] = mapped_column(
+        ID_TYPE, ForeignKey("customer_addresses.id", ondelete="RESTRICT"), nullable=False
     )
 
     source_request: Mapped[PORequest] = relationship(back_populates="purchase_order")
@@ -142,12 +142,16 @@ class PurchaseOrderItem(IdentifierMixin, POItemMixin, Base):
     __tablename__ = "purchase_order_items"
     __table_args__ = (
         UniqueConstraint("purchase_order_id", "line_number", name="uq_poi_line"),
+        Index("idx_poi_product", "product_id"),
         CheckConstraint("line_number > 0", name="poi_line"),
         CheckConstraint("quantity > 0", name="poi_quantity"),
         {"mysql_engine": "InnoDB"},
     )
 
     purchase_order_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey("purchase_orders.id", ondelete="CASCADE"))
+    # Copied from the line check on acceptance, which refuses lines without a matched product.
+    product_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey("products.id", ondelete="RESTRICT"), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     quantity: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 3), nullable=False)
+    unit_price: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 4), nullable=False)
     purchase_order: Mapped[PurchaseOrder] = relationship(back_populates="items")

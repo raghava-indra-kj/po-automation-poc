@@ -26,13 +26,7 @@ export function OrderErpSyncButton({ list = false }: { list?: boolean }) {
         timer.current = window.setTimeout(() => {
             timer.current = null;
             setSyncing(false);
-            feedback.add(
-                {
-                    title: t('orders.erpSync.complete'),
-                    variant: 'success',
-                },
-                { timeout: 4000 },
-            );
+            feedback.add({ title: t('orders.erpSync.complete'), variant: 'success' }, { timeout: 4000 });
         }, 1000);
     }
 

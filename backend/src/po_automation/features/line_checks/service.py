@@ -1,6 +1,7 @@
 """Run the line check rules for a whole request inside the caller's transaction."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -8,7 +9,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ...infra.database.models.line_checks import PoLineCheck
-from ...infra.database.models.orders import PORequestItem
+from ...infra.database.models.orders import PORequest, PORequestItem
 from ...infra.database.models.products import Product, ProductDiscountSlab
 from ...infra.database.models.resolutions import PoLineResolution
 from .contracts import LineCheck
@@ -101,6 +102,32 @@ def refresh_line_checks(session: Session, request_id: int, *, now: datetime) -> 
             )
         )
     session.flush()
+
+
+def refresh_pending_line_checks(session: Session, skus: Iterable[str], *, now: datetime) -> int:
+    """Re-check requests awaiting review that have a line for one of these SKUs, e.g. after a product is saved."""
+    codes = {code for sku in skus if (code := normalize_code(sku)) is not None}
+    if not codes:
+        return 0
+    # The checks read the product master from the database; the caller's changes must be there first.
+    session.flush()
+    lines = session.execute(
+        select(PORequestItem.request_id, PORequestItem.product_code)
+        .join(PORequest, PORequest.id == PORequestItem.request_id)
+        .where(PORequest.status == "PENDING_REVIEW", PORequestItem.product_code.is_not(None))
+    ).all()
+    request_ids = {request_id for request_id, code in lines if normalize_code(code) in codes}
+    if not request_ids:
+        return 0
+    requests = session.scalars(
+        select(PORequest.id)
+        .where(PORequest.id.in_(request_ids), PORequest.status == "PENDING_REVIEW")
+        .order_by(PORequest.id)
+        .with_for_update()
+    ).all()
+    for request_id in requests:
+        refresh_line_checks(session, request_id, now=now)
+    return len(requests)
 
 
 def load_line_checks(session: Session, request_id: int) -> list[LineCheck]:

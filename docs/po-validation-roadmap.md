@@ -144,5 +144,82 @@ flagged and resolved before acceptance. Design and decisions: plan §12.*
 - [x] **7.10 Tests** — matching order and edge cases (duplicate names, missing GSTIN, no ship-to),
   manual links kept on re-match, each action, accept blocking, delete refusal, API and screen tests.
 
-> Next after Milestone 7: shipping master data (address delivery rules, product weights, stock,
-> vehicle capacity) and the one / multiple / hold shipment decision — to be planned separately.
+## Milestone 8 — Readiness on lists
+
+*Goal: the Requests list shows which requests are ready to accept and which need action, using the
+checks that already exist; screens use the new "exceptions" wording. Design: plan §13 (S1, S2).*
+
+- [ ] **8.1 Readiness rules** — one place that turns line checks and customer links into exception
+  counts (action required, advisory) and a readiness value for a request.
+- [ ] **8.2 Requests API** — exception counts and readiness on each request in the list; a readiness
+  filter (ready, action required, advisory) — additive changes only.
+- [ ] **8.3 Requests list** — readiness column with coloured chips, readiness filter, empty states.
+- [ ] **8.4 Wording** — review screen summary, flags and Accept hint use "Action required" and
+  "Advisory" instead of issues.
+- [ ] **8.5 Tests** — readiness rules for every combination, list filter, screen tests.
+
+## Milestone 9 — Inventory
+
+*Goal: every product has a weight and a stock position — on hand, reserved, available and next
+arrival — and every stock change is recorded. Design: plan §13 (S3–S6).*
+
+- [ ] **9.1 Models & migration** — `stock_levels`, `stock_movements`; `net_weight_kg` and
+  `reorder_level` on `products`.
+- [ ] **9.2 Stock service** — receive stock, adjust stock (with a note), set next arrival; every
+  change writes a movement with the balances after it; on hand and reserved never go below zero.
+- [ ] **9.3 Inventory API** — stock list with status (in stock, low, out), stock for one product with
+  its movement history, receive and adjust endpoints.
+- [ ] **9.4 Product master** — weight and reorder level in the product API and form.
+- [ ] **9.5 Inventory screen** — navigation rail entry; list with on hand, reserved, available, next
+  arrival and status; receive and adjust dialogs; movement history.
+- [ ] **9.6 Products list** — stock status and available quantity columns; "Setup incomplete" when
+  the weight is missing.
+- [ ] **9.7 Demo reset** — confirm stock levels and movements are kept like other master data (to be
+  decided: reset reserved stock when orders are cleared).
+- [ ] **9.8 Tests** — movements and balances, negative-stock refusal, status rules, API and screen
+  tests.
+
+## Milestone 10 — Shipping decisions
+
+*Goal: every accepted PO gets a shipping decision — one shipment, multiple shipments or hold —
+with its reason; shipments reserve stock, can be dispatched and can be re-planned. Design: plan §13
+(S7–S12, rules in §13.5).*
+
+- [ ] **10.1 Models & migration** — `shipments`, `shipment_items`; shipping decision columns on
+  `purchase_orders`; delivery rules on `customer_addresses`.
+- [ ] **10.2 Delivery rules** — partial delivery allowed and max kg per delivery in the customer
+  API and the address editor.
+- [ ] **10.3 Decision rules** — pure planner implementing §13.5 with the reason text; vehicle
+  capacity setting.
+- [ ] **10.4 Preview** — shipping preview (decision, reason, planned shipments) in request details,
+  computed from saved lines without storing anything.
+- [ ] **10.5 Accept** — fix the plan on Accept: create shipments, reserve stock for shipments going
+  out now, store the decision; optional reviewer choice (ship available now / hold until complete),
+  recorded as a reviewer decision.
+- [ ] **10.6 Dispatch & re-plan** — mark a planned shipment dispatched (stock leaves on hand and
+  reserved); re-plan held orders and backorders after stock arrives.
+- [ ] **10.7 Review screen** — shipping preview panel with the decision, reason and shipment split;
+  the override choice next to Accept.
+- [ ] **10.8 PO screen & lists** — Shipments section on the purchase order with dispatch and re-plan
+  actions; shipping outlook on the Requests list and shipping status on the Purchase Orders list.
+- [ ] **10.9 Tests** — every rule (in stock, short with and without partial delivery, over capacity,
+  dock limit, missing weight), reservation and dispatch balances, override, re-plan, API and screen
+  tests.
+
+## Milestone 11 — Invoicing
+
+*Goal: a GST invoice is raised for each dispatched shipment. Design: plan §13 (S13); tax and
+numbering details are confirmed before 11.1 starts.*
+
+- [ ] **11.1 Decisions** — invoice numbering, CGST + SGST versus IGST rule, what the invoice shows,
+  whether it is emailed to the customer.
+- [ ] **11.2 Company profile** — seller name, GSTIN, address and state, with a settings screen.
+- [ ] **11.3 Models & migration** — `company_profile`, `invoices`, `invoice_lines`.
+- [ ] **11.4 Invoice creation** — invoice from a dispatched shipment: shipped quantities at accepted
+  prices, tax split, totals, sequential number.
+- [ ] **11.5 Invoice document** — printable PDF.
+- [ ] **11.6 Screens** — invoices on the purchase order and an Invoices list.
+- [ ] **11.7 Tests** — totals and tax split, numbering, one invoice per shipment.
+
+> Later, after demo feedback: combining shipments of different customers in the same region and
+> dispatch window (consolidation).

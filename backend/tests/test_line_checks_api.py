@@ -142,22 +142,7 @@ def test_flagged_lines_change_only_through_resolution_actions(application) -> No
     assert [item["quantity"] for item in request_details(client, request_id)["po"]["items"]] == ["25.000", "5.000"]
 
 
-def test_later_master_changes_keep_saved_results_until_lines_are_saved(application) -> None:
-    client, _factory, _app, _ai = application
-    product_id = create_product(client, HAIR_COLOR)
-    request_id, _document_id = create_request(application)
-
-    changed = client.put(f"/api/v1/products/{product_id}", json={**HAIR_COLOR, "listPrice": "300"})
-    assert changed.status_code == 200, changed.text
-    check = checks_by_line(request_details(client, request_id))[1]
-    assert Decimal(check["listPrice"]) == Decimal("250")
-    assert check["priceStatus"] == "MATCH"
-
-    assert client.delete(f"/api/v1/products/{product_id}").status_code == 204
-    check = checks_by_line(request_details(client, request_id))[1]
-    assert check["productId"] is None
-    assert check["productName"] is None
-    assert check["productMatchStatus"] == "MATCHED"  # The saved result is not rewritten.
+# Product master changes re-check waiting requests: see test_product_rechecks.py.
 
 
 def test_requests_still_processing_have_no_checks(application) -> None:

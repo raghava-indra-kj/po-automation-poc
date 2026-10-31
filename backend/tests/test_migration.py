@@ -51,13 +51,25 @@ def test_initial_migration_generates_all_mysql_tables() -> None:
     assert "COLLATE ascii_bin NOT NULL DEFAULT 'INR'" in ddl
     assert "ck_po_requests_pr_currency CHECK (currency = 'INR')" in ddl
     assert "ck_purchase_orders_po_currency CHECK (currency = 'INR')" in ddl
+    assert "ALTER TABLE purchase_order_items ADD COLUMN product_id BIGINT UNSIGNED" in ddl
+    assert "SET poi.product_id = plc.product_id" in ddl
+    assert "ALTER TABLE purchase_order_items MODIFY product_id BIGINT UNSIGNED NOT NULL" in ddl
+    assert "ALTER TABLE purchase_order_items MODIFY unit_price DECIMAL(18, 4) NOT NULL" in ddl
+    assert "ALTER TABLE purchase_orders MODIFY customer_id BIGINT UNSIGNED NOT NULL" in ddl
+    assert "ALTER TABLE purchase_orders MODIFY ship_to_address_id BIGINT UNSIGNED NOT NULL" in ddl
+    assert "CREATE INDEX idx_poi_product ON purchase_order_items (product_id)" in ddl
+    assert (
+        "ADD CONSTRAINT fk_purchase_order_items_product_id_products FOREIGN KEY(product_id) "
+        "REFERENCES products (id) ON DELETE RESTRICT"
+    ) in ddl
 
 
 def test_initial_migration_has_reverse_downgrade() -> None:
     config = Config(str(ROOT / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
     revision = script.get_current_head()
-    assert revision == "0010_customer_master"
+    assert revision == "0011_order_product_links"
+    assert script.get_revision("0011_order_product_links").down_revision == "0010_customer_master"
     assert script.get_revision("0010_customer_master").down_revision == "0009_outbound_emails"
     assert script.get_revision("0009_outbound_emails").down_revision == "0008_po_line_resolutions"
     assert script.get_revision("0008_po_line_resolutions").down_revision == "0007_po_line_checks"
@@ -134,7 +146,8 @@ def test_live_mysql_upgrade_downgrade_and_constraints(monkeypatch: pytest.Monkey
                 }
 
         before = snapshot()
-        command.upgrade(config, "head")
+        # Legacy orders have no customer or product yet; 0011 is exercised once they are linked, below.
+        command.upgrade(config, "0010_customer_master")
         after = snapshot()
         with engine.connect() as connection:
             references = connection.scalars(text("SELECT reference FROM po_requests ORDER BY id")).all()
@@ -201,7 +214,55 @@ def test_live_mysql_upgrade_downgrade_and_constraints(monkeypatch: pytest.Monkey
         with engine.begin() as connection:
             for table in ("po_requests", "purchase_orders"):
                 connection.execute(text(f"UPDATE {table} SET currency='USD' WHERE id=1"))
+        command.upgrade(config, "0010_customer_master")
+
+        def order_product_columns():
+            return [c["name"] for c in inspect(engine).get_columns("purchase_order_items") if c["name"] == "product_id"]
+
+        # 0011 never guesses: incomplete orders are named and the schema is left untouched.
+        with pytest.raises(RuntimeError, match=r"order 1 \(PO-1\) line 1: no matched product") as refused:
+            command.upgrade(config, "head")
+        assert "order 5 (DEFAULT): no customer" in str(refused.value)
+        assert order_product_columns() == []
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO products (id, sku, name, uom, shipper_size, list_price) "
+                    "VALUES (1, 'HC-1N', 'Hair Color', 'pieces', 1, 245)"
+                )
+            )
+            connection.execute(text("INSERT INTO customers (id, name) VALUES (1, 'Buyer')"))
+            connection.execute(
+                text("INSERT INTO customer_addresses (id, customer_id, address) VALUES (1, 1, 'Peenya')")
+            )
+            connection.execute(text("UPDATE purchase_orders SET customer_id = 1, ship_to_address_id = 1"))
+            connection.execute(
+                text(
+                    "INSERT INTO po_line_checks (request_item_id, product_id, product_match_status, price_status, "
+                    "quantity_status, checked_at) SELECT id, 1, 'MATCHED', 'MATCH', 'FULL_SHIPPERS', :stamp "
+                    "FROM po_request_items"
+                ),
+                {"stamp": stamp},
+            )
         command.upgrade(config, "head")
+        with engine.connect() as connection:
+            assert connection.scalars(text("SELECT DISTINCT product_id FROM purchase_order_items")).all() == [1]
+        for table, column in (
+            ("purchase_order_items", "product_id"),
+            ("purchase_order_items", "unit_price"),
+            ("purchase_orders", "customer_id"),
+            ("purchase_orders", "ship_to_address_id"),
+        ):
+            assert not next(c for c in inspect(engine).get_columns(table) if c["name"] == column)["nullable"]
+        with pytest.raises(DBAPIError) as error, engine.begin() as connection:
+            connection.execute(text("DELETE FROM products WHERE id = 1"))
+        assert error.value.orig is not None
+        assert error.value.orig.args[0] == 1451  # Restricted by the order lines.
+        command.downgrade(config, "0010_customer_master")
+        assert order_product_columns() == []
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            assert connection.scalars(text("SELECT DISTINCT product_id FROM purchase_order_items")).all() == [1]
     finally:
         command.downgrade(config, "base")
         engine.dispose()

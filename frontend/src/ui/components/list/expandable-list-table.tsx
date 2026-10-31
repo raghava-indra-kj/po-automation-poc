@@ -122,7 +122,8 @@ export function ExpandableListTable({
                                                 title={
                                                     column.sortKey
                                                         ? t(
-                                                              sort?.column === column.sortKey && sort.direction === 'descending'
+                                                              sort?.column === column.sortKey &&
+                                                                  sort.direction === 'descending'
                                                                   ? 'lists.resetSort'
                                                                   : sort?.column === column.sortKey
                                                                     ? 'lists.sortDescending'

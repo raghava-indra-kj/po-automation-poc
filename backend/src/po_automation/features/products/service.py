@@ -8,7 +8,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from ...api.errors import ApiException
 from ...api.schema import ApiSchema
+from ...infra.database.models.orders import PurchaseOrderItem
 from ...infra.database.models.products import Product, ProductDiscountSlab
+from ..line_checks.service import refresh_pending_line_checks
+from ..processing.service import utc_database_now
 from .contracts import DiscountSlab, ProductDetails, ProductInput, ProductList, ProductSummary
 
 
@@ -137,6 +140,8 @@ class ProductService:
                 session.add(product)
                 session.flush()
                 self._replace_slabs(session, product.id, body)
+                # Requests waiting for review may now match this product.
+                refresh_pending_line_checks(session, [product.sku], now=utc_database_now())
                 product_id = product.id
         except IntegrityError as exc:
             # A concurrent request may insert the same SKU between the check and the commit.
@@ -148,18 +153,32 @@ class ProductService:
             with self.factory.begin() as session:
                 product = self._product(session, product_id, lock=True)
                 self._ensure_unique_sku(session, body.sku, exclude_id=product.id)
+                old_sku = product.sku
                 product.sku = body.sku
                 product.name = body.name
                 product.uom = body.uom
                 product.shipper_size = body.shipper_size
                 product.list_price = body.list_price
                 self._replace_slabs(session, product.id, body)
+                # Lines with the old SKU lose the product when it is renamed; lines with the new one gain it.
+                refresh_pending_line_checks(session, [old_sku, product.sku], now=utc_database_now())
         except IntegrityError as exc:
             raise self._duplicate_sku() from exc
         return self.get_product(product_id)
 
     def delete_product(self, product_id: int) -> None:
         with self.factory.begin() as session:
-            self._product(session, product_id, lock=True)
+            product = self._product(session, product_id, lock=True)
+            ordered = select(PurchaseOrderItem.id).where(PurchaseOrderItem.product_id == product.id).limit(1)
+            if session.scalar(ordered) is not None:
+                raise ApiException(
+                    409,
+                    "Product in use",
+                    "A product used by a purchase order cannot be deleted.",
+                    "products.in_use",
+                )
+            sku = product.sku
             # Slabs are removed by the ON DELETE CASCADE foreign key.
             session.execute(delete(Product).where(Product.id == product_id))
+            # Lines of requests waiting for review that used it become not supplied.
+            refresh_pending_line_checks(session, [sku], now=utc_database_now())

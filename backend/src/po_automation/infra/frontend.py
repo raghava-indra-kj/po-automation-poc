@@ -14,6 +14,7 @@ def register_frontend(app: FastAPI, directory: Path) -> None:
     # Assets and the root index are served directly. Unknown /api, asset and download
     # paths must remain 404s, including requests from a browser accepting text/html.
     app.frontend("/", directory=directory, fallback=None)
+
     # Only client-side page namespaces get the SPA fallback on refresh/deep links.
     async def frontend_index() -> FileResponse:
         return FileResponse(directory / "index.html", media_type="text/html")

@@ -32,7 +32,15 @@ def client(frontend: Path):
 
 @pytest.mark.parametrize(
     "path",
-    ["/", "/requests", "/requests/REQ-7K9M2X8P4Q6D", "/purchase-orders", "/purchase-orders/3", "/processing-issues", "/order-request"],
+    [
+        "/",
+        "/requests",
+        "/requests/REQ-7K9M2X8P4Q6D",
+        "/purchase-orders",
+        "/purchase-orders/3",
+        "/processing-issues",
+        "/order-request",
+    ],
 )
 def test_frontend_navigation_and_refresh(client, path: str) -> None:
     response = client.get(path, headers={"Accept": "text/html"})

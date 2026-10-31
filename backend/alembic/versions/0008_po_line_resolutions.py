@@ -59,5 +59,5 @@ def upgrade():
 
 
 def downgrade():
-    op.drop_index("idx_plr_request_line", table_name="po_line_resolutions")
+    # The index backs the request foreign key, so MySQL only drops it together with the table.
     op.drop_table("po_line_resolutions")

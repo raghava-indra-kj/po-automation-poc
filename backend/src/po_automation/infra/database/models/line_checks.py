@@ -33,7 +33,7 @@ class PoLineCheck(IdentifierMixin, Base):
     )
     product_id: Mapped[int | None] = mapped_column(ID_TYPE, ForeignKey("products.id", ondelete="SET NULL"))
     product_match_status: Mapped[str] = mapped_column(String(24), nullable=False)
-    # Product values are copied at check time so later master-data edits do not change past results.
+    # Product values are copied at check time, so master-data edits never change the results of decided requests.
     list_price: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 4))
     discount_pct: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(5, 2))
     expected_unit_price: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 4))

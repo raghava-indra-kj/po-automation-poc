@@ -173,7 +173,10 @@ export function OrderAcceptanceCard({ order }: { order: OrderDetails }) {
                     <DetailField
                         label={t('orders.detail.sourceRequest')}
                         value={
-                            <Link className="po-order-detail-inline-link" to={`/requests/${order.sourceRequestReference}`}>
+                            <Link
+                                className="po-order-detail-inline-link"
+                                to={`/requests/${order.sourceRequestReference}`}
+                            >
                                 {order.sourceRequestReference}
                             </Link>
                         }

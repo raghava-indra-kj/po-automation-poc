@@ -98,12 +98,15 @@ export function RequestsTable({
                                 {request.poNumber?.trim() || request.reference}
                             </Link>
                         </div>,
-                        <BuyerIdentity key="buyer" name={identity.title} subtitle="" to={`/requests/${request.reference}`} />,
+                        <BuyerIdentity
+                            key="buyer"
+                            name={identity.title}
+                            subtitle=""
+                            to={`/requests/${request.reference}`}
+                        />,
                         request.itemCount,
                         <div key="amount" className="po-list-money">
-                            <strong className="po-list-amount">
-                                {formatRequestAmount(request.grandTotal)}
-                            </strong>
+                            <strong className="po-list-amount">{formatRequestAmount(request.grandTotal)}</strong>
                         </div>,
                         <div key="delivery" className="po-list-date">
                             {request.requestedDeliveryDate ? formatOrderDate(request.requestedDeliveryDate) : '—'}

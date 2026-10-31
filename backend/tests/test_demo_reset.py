@@ -62,6 +62,14 @@ def seed_data(factory, storage):
     manual_key = store_fixture(storage)
     now = datetime(2026, 10, 9, 12)
     with factory.begin() as session:
+        # Accepted orders always link a product, a customer and a ship-to address.
+        product = Product(sku="HC-1N", name="Hair Color", uom="pieces", shipper_size=1, list_price=Decimal("245"))
+        customer = Customer(name="Velvet Roots")
+        session.add_all([product, customer])
+        session.flush()
+        address = CustomerAddress(customer_id=customer.id, address="Peenya", is_default=True)
+        session.add(address)
+        session.flush()
         connection = GmailConnection(
             google_account_id="google-1",
             email="demo@gmail.com",
@@ -121,15 +129,19 @@ def seed_data(factory, storage):
                 buyer_name=req.buyer_name,
                 supplier_name=req.supplier_name,
                 accepted_at=now,
+                customer_id=customer.id,
+                ship_to_address_id=address.id,
             )
             session.add(po)
             session.flush()
             session.add(
                 PurchaseOrderItem(
                     purchase_order_id=po.id,
+                    product_id=product.id,
                     line_number=1,
                     description="Hair color",
                     quantity=2,
+                    unit_price=Decimal("245"),
                 )
             )
             job = ProcessingJob(
@@ -202,17 +214,10 @@ def test_reset_clears_request_data_but_keeps_products_and_customers(demo):
     _, factory, storage, service = demo
     seed_data(factory, storage)
     with factory.begin() as session:
-        product = Product(sku="HC-1N", name="Hair Color", uom="pieces", shipper_size=1, list_price=Decimal("245"))
-        customer = Customer(name="Velvet Roots")
-        session.add_all([product, customer])
-        session.flush()
-        address = CustomerAddress(customer_id=customer.id, address="Peenya", is_default=True)
-        session.add(address)
-        session.flush()
+        product = session.scalar(select(Product))
+        address = session.scalar(select(CustomerAddress))
         for request in session.scalars(select(PORequest)):
-            request.customer_id, request.ship_to_address_id = customer.id, address.id
-        for order in session.scalars(select(PurchaseOrder)):
-            order.customer_id, order.ship_to_address_id = customer.id, address.id
+            request.customer_id, request.ship_to_address_id = address.customer_id, address.id
         for item in session.scalars(select(PORequestItem)):
             session.add(
                 PoLineCheck(

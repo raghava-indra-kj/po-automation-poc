@@ -4,9 +4,7 @@ export const MAX_PO_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 export type UploadValidationIssue = 'missing' | 'multiple' | 'empty' | 'tooLarge' | 'unsupported' | 'mismatch';
 
-const expectedMime: Record<string, string> = {
-    pdf: 'application/pdf',
-};
+const expectedMime: Record<string, string> = { pdf: 'application/pdf' };
 
 const genericMimes = new Set(['application/octet-stream']);
 

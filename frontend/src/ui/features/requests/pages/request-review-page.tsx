@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useBeforeUnload, useBlocker, useNavigate, useParams } from 'react-router';
+import { ApiError } from '@/infra/api/api-error';
 import type { ExtractedPO } from '@/infra/api/po-automation/contracts/common';
 import { requestReferenceSchema } from '@/infra/api/po-automation/contracts/common';
 import type commonMessages from '../../../../../public/locales/en/common.json';
@@ -403,6 +404,10 @@ export default function RequestReviewPage() {
         },
         onError: (error) => {
             if (error instanceof DuplicatePurchaseOrderError) setDuplicateOrder(error.order);
+            // Accept re-checks the lines against the current product master; reload to show what it found.
+            if (error instanceof ApiError && error.code === 'requests.unresolved_issues') {
+                void queryClient.invalidateQueries({ queryKey: poQueryKeys.requests.detail(requestId) });
+            }
         },
         onSuccess: (result) => {
             setDuplicateOrder(null);

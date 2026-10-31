@@ -317,4 +317,28 @@ describe('ProductsPage', () => {
         expect(vi.mocked(deleteProduct).mock.calls[0][0]).toBe(2);
         await waitFor(() => expect(screen.queryByText('DEMO-L638-050')).not.toBeInTheDocument());
     });
+
+    it('explains that a product used by a purchase order cannot be deleted', async () => {
+        vi.mocked(deleteProduct).mockRejectedValueOnce(
+            new ApiError({
+                kind: ApiErrorKind.Http,
+                service: 'po-automation',
+                status: 409,
+                code: 'products.in_use',
+                detail: 'A product used by a purchase order cannot be deleted.',
+            }),
+        );
+        const user = userEvent.setup();
+        renderPage();
+        await screen.findByText('DEMO-L638-050');
+
+        await user.click(screen.getByRole('button', { name: 'Delete DEMO-L638-050' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Delete Product' });
+        await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+        expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+            'A product used by a purchase order cannot be deleted.',
+        );
+        expect(screen.getAllByText('DEMO-L638-050').length).toBeGreaterThan(0);
+    });
 });

@@ -7,6 +7,7 @@ import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import translations from '../../../../../public/locales/en/common.json';
+import { ApiError, ApiErrorKind } from '@/infra/api/api-error';
 import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
 import {
     acceptRequest,
@@ -1180,6 +1181,43 @@ describe('line checks', () => {
             ...changes,
         };
     }
+
+    it('reloads the request when Accept finds blocking issues so the fresh flags show', async () => {
+        const notSupplied = check(2, {
+            productId: null,
+            productName: null,
+            productMatchStatus: 'NOT_SUPPLIED',
+            listPrice: null,
+            discountPct: null,
+            expectedUnitPrice: null,
+            priceStatus: 'NOT_CHECKED',
+            shipperSize: null,
+            quantityStatus: 'NOT_CHECKED',
+            issues: ['NOT_SUPPLIED'],
+        });
+        vi.mocked(getRequest)
+            .mockResolvedValueOnce(fixture({ lineChecks: [check(1), check(2)] }))
+            .mockResolvedValue(fixture({ lineChecks: [check(1), notSupplied] }));
+        vi.mocked(acceptRequest).mockRejectedValueOnce(
+            new ApiError({
+                kind: ApiErrorKind.Http,
+                service: 'po-automation',
+                status: 422,
+                code: 'requests.unresolved_issues',
+                detail: 'Resolve the 1 blocking issue(s) before accepting this PO.',
+            }),
+        );
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+        expect(screen.queryByText('Not supplied')).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Accept' }));
+
+        expect(await screen.findByText('Not supplied')).toBeInTheDocument();
+        expect(getRequest).toHaveBeenCalledTimes(2);
+        expect(screen.getByText('Resolve the 1 blocking issue(s) before accepting this PO.')).toBeInTheDocument();
+    });
 
     it('summarises the flags and explains why a line was flagged', async () => {
         vi.mocked(getRequest).mockResolvedValue(

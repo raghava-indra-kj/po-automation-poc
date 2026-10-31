@@ -61,7 +61,9 @@ export function DemoResetDialog({ isOpen, onOpenChange, onCompleted }: DemoReset
                                 <div className="po-demo-result" role="status">
                                     <div
                                         className={
-                                            cleanupWarning ? 'po-demo-result-heading is-warning' : 'po-demo-result-heading'
+                                            cleanupWarning
+                                                ? 'po-demo-result-heading is-warning'
+                                                : 'po-demo-result-heading'
                                         }
                                     >
                                         {cleanupWarning ? (
@@ -70,7 +72,11 @@ export function DemoResetDialog({ isOpen, onOpenChange, onCompleted }: DemoReset
                                             <CheckCircle2 size={19} aria-hidden="true" />
                                         )}
                                         <strong>
-                                            {t(cleanupWarning ? 'demo.reset.result.partial' : 'demo.reset.result.completed')}
+                                            {t(
+                                                cleanupWarning
+                                                    ? 'demo.reset.result.partial'
+                                                    : 'demo.reset.result.completed',
+                                            )}
                                         </strong>
                                     </div>
                                     {cleanupWarning && (

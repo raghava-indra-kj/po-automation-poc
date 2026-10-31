@@ -24,6 +24,7 @@ from po_automation.features.orders.contracts import OrderDetails
 from po_automation.features.orders.excel_export import build_order_excel
 from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
+from po_automation.infra.database.models.products import Product
 
 
 @pytest.fixture
@@ -521,6 +522,21 @@ def test_accept_creates_immutable_full_snapshot_and_items(application) -> None:
     )
     with factory() as session:
         assert session.scalar(select(func.count(PurchaseOrder.id))) == 1
+
+
+def test_accept_links_each_order_line_to_its_checked_product_and_customer(application) -> None:
+    client, factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    accepted = client.post(f"/api/v1/requests/{request_id}/accept")
+    assert accepted.status_code == 200, accepted.text
+    order_id = accepted.json()["purchaseOrderId"]
+    with factory() as session:
+        request = session.get(PORequest, request_id)
+        order = session.get(PurchaseOrder, order_id)
+        assert (order.customer_id, order.ship_to_address_id) == (request.customer_id, request.ship_to_address_id)
+        items = session.scalars(select(PurchaseOrderItem).where(PurchaseOrderItem.purchase_order_id == order_id))
+        products = {item.line_number: session.get(Product, item.product_id).sku for item in items}
+    assert products == {1: "HC-1N", 2: "DEV-20"}
 
 
 def test_missing_business_fields_block_accept_until_corrected(application) -> None:

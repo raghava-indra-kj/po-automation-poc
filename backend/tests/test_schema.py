@@ -87,7 +87,7 @@ def test_fixed_header_and_item_shapes_agree_between_draft_and_confirmed() -> Non
     assert ITEM_FIELDS.issubset(draft_items)
     assert ITEM_FIELDS.issubset(confirmed_items)
     assert draft_items - {"id", "request_id"} == ITEM_FIELDS
-    assert confirmed_items - {"id", "purchase_order_id"} == ITEM_FIELDS
+    assert confirmed_items - {"id", "purchase_order_id", "product_id"} == ITEM_FIELDS
 
 
 def test_accepted_required_fields_enforced_by_database() -> None:
@@ -98,6 +98,13 @@ def test_accepted_required_fields_enforced_by_database() -> None:
     assert Base.metadata.tables["po_request_items"].c.quantity.nullable
     assert not Base.metadata.tables["purchase_order_items"].c.description.nullable
     assert not Base.metadata.tables["purchase_order_items"].c.quantity.nullable
+    # Acceptance requires a matched product, a price and a linked customer and address.
+    assert Base.metadata.tables["po_request_items"].c.unit_price.nullable
+    assert not Base.metadata.tables["purchase_order_items"].c.unit_price.nullable
+    assert not Base.metadata.tables["purchase_order_items"].c.product_id.nullable
+    for name in ("customer_id", "ship_to_address_id"):
+        assert Base.metadata.tables["po_requests"].c[name].nullable
+        assert not Base.metadata.tables["purchase_orders"].c[name].nullable
 
 
 def test_currency_has_inr_default_and_case_sensitive_database_constraint() -> None:
@@ -174,6 +181,7 @@ def test_relationship_delete_policies() -> None:
         ("po_request_items", "request_id", "po_requests"): "CASCADE",
         ("purchase_orders", "source_request_id", "po_requests"): "RESTRICT",
         ("purchase_order_items", "purchase_order_id", "purchase_orders"): "CASCADE",
+        ("purchase_order_items", "product_id", "products"): "RESTRICT",
         ("product_discount_slabs", "product_id", "products"): "CASCADE",
         ("po_line_checks", "request_item_id", "po_request_items"): "CASCADE",
         ("po_line_checks", "product_id", "products"): "SET NULL",

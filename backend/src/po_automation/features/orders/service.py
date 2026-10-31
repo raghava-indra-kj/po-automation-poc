@@ -21,6 +21,7 @@ from ..customers.matching import customer_issues, link_request
 from ..customers.service import address_dto
 from ..documents.storage import LocalDocumentStorage
 from ..emails.service import CustomerEmails
+from ..line_checks.contracts import LineCheck
 from ..line_checks.service import load_line_checks, refresh_line_checks
 from ..po_processing.contracts import (
     PO_HEADER_COLUMNS,
@@ -537,58 +538,74 @@ class PurchaseOrderService:
                     "Complete the required PO fields and valid line items before acceptance.",
                     "requests.invalid_po",
                 )
+            # Decide on the current product master, not on results saved before it changed.
+            refresh_line_checks(session, request.id, now=utc_database_now())
             checks = load_line_checks(session, request.id)
             blocking = open_blocking_issues(checks) + len(customer_issues(request))
-            if blocking:
+            if not blocking:
+                return self._confirm_order(session, request, items, checks, allow_duplicate=allow_duplicate)
+        # Raised after the transaction so the fresh checks are kept and the review screen shows what blocks.
+        raise ApiException(
+            422,
+            "Unresolved issues",
+            f"Resolve the {blocking} blocking issue(s) before accepting this PO.",
+            "requests.unresolved_issues",
+            data={"blockingIssues": blocking},
+        )
+
+    def _confirm_order(
+        self,
+        session: Session,
+        request: PORequest,
+        items: list[PORequestItem],
+        checks: list[LineCheck],
+        *,
+        allow_duplicate: bool,
+    ) -> AcceptedOrder:
+        if not allow_duplicate:
+            existing = self._matching_order(
+                session, request.id, customer_name=request.buyer_name, po_number=request.po_number
+            )
+            if existing is not None:
                 raise ApiException(
-                    422,
-                    "Unresolved issues",
-                    f"Resolve the {blocking} blocking issue(s) before accepting this PO.",
-                    "requests.unresolved_issues",
-                    data={"blockingIssues": blocking},
+                    409,
+                    "Purchase Order Already Exists",
+                    "A purchase order with this PO number already exists for this customer.",
+                    "orders.duplicate_po",
+                    data=existing.model_dump(mode="json", by_alias=True),
                 )
-            if not allow_duplicate:
-                existing = self._matching_order(
-                    session, request.id, customer_name=request.buyer_name, po_number=request.po_number
-                )
-                if existing is not None:
-                    raise ApiException(
-                        409,
-                        "Purchase Order Already Exists",
-                        "A purchase order with this PO number already exists for this customer.",
-                        "orders.duplicate_po",
-                        data=existing.model_dump(mode="json", by_alias=True),
-                    )
-            now = utc_database_now()
-            log_untouched_warnings(session, request.id, checks, now=now)
-            order = PurchaseOrder(
-                source_request_id=request.id,
-                accepted_at=now,
-                customer_id=request.customer_id,
-                ship_to_address_id=request.ship_to_address_id,
-                **{name: getattr(request, name) for name in PO_HEADER_COLUMNS},
-            )
-            session.add(order)
-            session.flush()
-            session.add_all(
-                PurchaseOrderItem(
-                    purchase_order_id=order.id,
-                    **{name: getattr(item, name) for name in PO_ITEM_COLUMNS},
-                )
-                for item in items
-            )
-            request.status = "ACCEPTED"
-            request.reviewed_at = now
-            if self.emails is not None:
-                self.emails.queue_decision(session, request)
-            result = self._dto(
-                AcceptedOrder,
-                request_id=request.id,
+        now = utc_database_now()
+        log_untouched_warnings(session, request.id, checks, now=now)
+        order = PurchaseOrder(
+            source_request_id=request.id,
+            accepted_at=now,
+            customer_id=request.customer_id,
+            ship_to_address_id=request.ship_to_address_id,
+            **{name: getattr(request, name) for name in PO_HEADER_COLUMNS},
+        )
+        session.add(order)
+        session.flush()
+        # No blocking issues means every line matched a product.
+        product_ids = {check.line_number: check.product_id for check in checks}
+        session.add_all(
+            PurchaseOrderItem(
                 purchase_order_id=order.id,
-                status="ACCEPTED",
-                accepted_at=self._timestamp(now),
+                product_id=product_ids.get(item.line_number),
+                **{name: getattr(item, name) for name in PO_ITEM_COLUMNS},
             )
-        return result
+            for item in items
+        )
+        request.status = "ACCEPTED"
+        request.reviewed_at = now
+        if self.emails is not None:
+            self.emails.queue_decision(session, request)
+        return self._dto(
+            AcceptedOrder,
+            request_id=request.id,
+            purchase_order_id=order.id,
+            status="ACCEPTED",
+            accepted_at=self._timestamp(now),
+        )
 
     def reject_request(self, request_id: int | str, body: RejectBody) -> RejectedRequest:
         with self.factory.begin() as session:

@@ -310,7 +310,9 @@ def test_app_gmail_oauth_endpoints_register_and_validate_state(tmp_path: Path, m
         assert start.status_code == 302
         state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
         assert client.get("/api/v1/gmail/callback", params={"state": "invalid", "code": "hello"}).status_code == 400
-        callback = client.get("/api/v1/gmail/callback", params={"state": state, "code": "hello"}, follow_redirects=False)
+        callback = client.get(
+            "/api/v1/gmail/callback", params={"state": state, "code": "hello"}, follow_redirects=False
+        )
         assert callback.status_code == 303, callback.text
         assert callback.headers["location"] == "/requests"
         assert callback.headers["cache-control"] == "no-store"
@@ -638,9 +640,12 @@ def test_status_api_reports_gmail_download_failure(tmp_path: Path, monkeypatch) 
     with TestClient(app) as client:
         start = client.get("/api/v1/gmail/connect", follow_redirects=False)
         state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
-        assert client.get(
-            "/api/v1/gmail/callback", params={"state": state, "code": "ok"}, follow_redirects=False
-        ).status_code == 303
+        assert (
+            client.get(
+                "/api/v1/gmail/callback", params={"state": state, "code": "ok"}, follow_redirects=False
+            ).status_code
+            == 303
+        )
         assert client.post("/api/v1/gmail/sync").status_code == 202
         worker = app.state.processing_worker
         assert worker.run_once() and worker.run_once() and worker.run_once()
