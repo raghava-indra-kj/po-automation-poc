@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>$po_number</title>
+        <style>
+            /* ANSI A (US Letter, 8.5 × 11 in). For A4, change `size` to A4. */
+            @page {
+                size: letter;
+                margin: 0.5in 0.6in 0.5in;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                color: #1f2937;
+                font: 9pt/1.4 'Segoe UI', Arial, sans-serif;
+            }
+            header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                padding-bottom: 8pt;
+                border-bottom: 2pt solid #1e3a5f;
+            }
+            h1 {
+                margin: 0;
+                color: #1e3a5f;
+                font-size: 22pt;
+                letter-spacing: -0.3pt;
+            }
+            .po-number {
+                text-align: right;
+            }
+            .label {
+                color: #6b7280;
+                font-size: 7.5pt;
+                letter-spacing: 0.6pt;
+                text-transform: uppercase;
+            }
+            .po-number strong {
+                display: block;
+                color: #1e3a5f;
+                font-size: 12pt;
+            }
+            .meta {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                padding: 6pt 0;
+                border-bottom: 1pt solid #d1d5db;
+            }
+            .meta div span {
+                display: block;
+            }
+            .parties {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                column-gap: 28pt;
+                padding: 7pt 0;
+                border-bottom: 1pt solid #d1d5db;
+            }
+            .parties h2 {
+                margin: 0 0 3pt;
+                color: #1e3a5f;
+                font-size: 8pt;
+                letter-spacing: 0.8pt;
+                text-transform: uppercase;
+            }
+            .parties .name {
+                font-weight: 600;
+            }
+            .parties .gstin {
+                margin-top: 3pt;
+            }
+            .address {
+                white-space: pre-line;
+            }
+            h3 {
+                margin: 10pt 0 4pt;
+                color: #1e3a5f;
+                font-size: 8pt;
+                letter-spacing: 0.8pt;
+                text-transform: uppercase;
+            }
+            table.items {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            .items th {
+                padding: 5pt 6pt;
+                background: #eef2f7;
+                color: #374151;
+                font-size: 8pt;
+                text-align: left;
+            }
+            .items td {
+                padding: 4.5pt 6pt;
+                border-bottom: 1pt solid #e5e7eb;
+                vertical-align: top;
+            }
+            .items .num {
+                text-align: right;
+                white-space: nowrap;
+            }
+            .items .product {
+                font-weight: 600;
+            }
+            .items .details,
+            .items .unit {
+                color: #6b7280;
+                font-size: 8pt;
+            }
+            .summary {
+                display: grid;
+                grid-template-columns: 1fr 210pt;
+                column-gap: 24pt;
+                margin-top: 6pt;
+                break-inside: avoid;
+            }
+            .terms p {
+                margin: 0;
+                white-space: pre-line;
+            }
+            table.totals {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            .totals td {
+                padding: 2.5pt 0;
+            }
+            .totals td:last-child {
+                text-align: right;
+            }
+            .totals .grand td {
+                padding-top: 6pt;
+                border-top: 1pt solid #9ca3af;
+                color: #1e3a5f;
+                font-size: 12pt;
+                font-weight: 700;
+            }
+            .instructions {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                column-gap: 28pt;
+                margin-top: 8pt;
+                padding-top: 2pt;
+                border-top: 1pt solid #d1d5db;
+                break-inside: avoid;
+            }
+            .instructions p {
+                margin: 0;
+            }
+            .authorised {
+                margin-top: 18pt;
+                text-align: right;
+                break-inside: avoid;
+            }
+            .authorised .line {
+                display: inline-block;
+                width: 170pt;
+                padding-top: 4pt;
+                border-top: 1pt solid #9ca3af;
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>Purchase Order</h1>
+            <div class="po-number">
+                <span class="label">PO Number</span>
+                <strong>$po_number</strong>
+            </div>
+        </header>
+
+        <section class="meta">
+            <div><span class="label">PO Date</span><span>$po_date</span></div>
+            <div><span class="label">Delivery Date</span><span>$delivery_date</span></div>
+            <div><span class="label">Currency</span><span>INR</span></div>
+        </section>
+
+        <section class="parties">
+            <div>
+                <h2>Customer</h2>
+                <div class="name">$buyer_name</div>
+                <div class="address">$buyer_address</div>
+                <div class="gstin"><span class="label">GSTIN</span> $buyer_gstin</div>
+            </div>
+            <div>
+                <h2>Supplier</h2>
+                <div class="name">$supplier_name</div>
+                <div class="address">$supplier_address</div>
+                <div class="gstin"><span class="label">GSTIN</span> $supplier_gstin</div>
+            </div>
+        </section>
+
+        <section class="parties">
+            <div>
+                <h2>Bill To</h2>
+                <div class="name">$bill_to_name</div>
+                <div class="address">$bill_to_address</div>
+            </div>
+            <div>
+                <h2>Ship To</h2>
+                <div class="name">$ship_to_name</div>
+                <div class="address">$ship_to_address</div>
+            </div>
+        </section>
+
+        <h3>Order Items</h3>
+        <table class="items">
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Product / Details</th>
+                    <th class="num">Quantity</th>
+                    <th class="num">Unit Price (INR)</th>
+                    <th class="num">Tax</th>
+                    <th class="num">Amount (INR)</th>
+                </tr>
+            </thead>
+            <tbody>
+$item_rows
+            </tbody>
+        </table>
+
+        <section class="summary">
+            <div class="terms">
+                <h3>Payment Terms</h3>
+                <p>$payment_terms</p>
+            </div>
+            <table class="totals">
+                <tr><td>Subtotal</td><td>$subtotal</td></tr>
+                <tr><td>Discount Amount</td><td>$discount_amount</td></tr>
+                <tr><td>Tax Rate</td><td>$tax_rate</td></tr>
+                <tr><td>Tax Amount</td><td>$tax_amount</td></tr>
+                <tr class="grand"><td>Grand Total</td><td>₹$grand_total</td></tr>
+            </table>
+        </section>
+
+        <section class="instructions">
+            <div>
+                <h3>Delivery Instructions</h3>
+                <p>$delivery_instructions</p>
+            </div>
+            <div>
+                <h3>Notes</h3>
+                <p>$notes</p>
+            </div>
+        </section>
+
+        <div class="authorised">
+            <span class="line">Authorised Signatory<br />$buyer_name</span>
+        </div>
+    </body>
+</html>
