@@ -1,5 +1,13 @@
 import { Button, Chip } from '@heroui/react';
-import { AlertTriangle, CheckCircle2, CircleAlert, CircleCheck, CircleX, Minus, ShieldCheck } from 'lucide-react';
+import {
+    AlertTriangle,
+    CheckCircle2,
+    CircleAlert,
+    CircleCheck,
+    CircleDashed,
+    CircleX,
+    ShieldCheck,
+} from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
@@ -163,7 +171,7 @@ export function LineCheckDetails({
             </h4>
             <ul className="po-check-list">
                 {points.map((entry) => {
-                    const Icon = entry.state === 'pass' ? CircleCheck : entry.state === 'fail' ? CircleX : Minus;
+                    const Icon = entry.state === 'pass' ? CircleCheck : entry.state === 'fail' ? CircleX : CircleDashed;
                     return (
                         <li key={entry.key} className={`is-${entry.state}`}>
                             <Icon size={16} aria-hidden="true" />
