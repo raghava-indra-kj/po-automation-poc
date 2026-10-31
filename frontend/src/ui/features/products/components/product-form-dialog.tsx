@@ -171,6 +171,7 @@ function ProductForm({
                         label={t('products.form.sku')}
                         value={draft.sku}
                         maxLength={100}
+                        placeholder={t('products.form.placeholders.sku')}
                         error={errors.sku && t(errors.sku)}
                         isReadOnly={isPending}
                         onChange={(sku) => change({ ...draft, sku })}
@@ -179,6 +180,7 @@ function ProductForm({
                         label={t('products.form.name')}
                         value={draft.name}
                         maxLength={255}
+                        placeholder={t('products.form.placeholders.name')}
                         error={errors.name && t(errors.name)}
                         isReadOnly={isPending}
                         className="po-products-form-wide"
@@ -188,7 +190,7 @@ function ProductForm({
                         label={t('products.form.uom')}
                         value={draft.uom}
                         maxLength={40}
-                        placeholder={t('products.form.uomPlaceholder')}
+                        placeholder={t('products.form.placeholders.uom')}
                         error={errors.uom && t(errors.uom)}
                         isReadOnly={isPending}
                         onChange={(uom) => change({ ...draft, uom })}
@@ -198,6 +200,7 @@ function ProductForm({
                         value={draft.shipperSize}
                         maxLength={10}
                         inputMode="numeric"
+                        placeholder={t('products.form.placeholders.shipperSize')}
                         error={errors.shipperSize && t(errors.shipperSize)}
                         isReadOnly={isPending}
                         onChange={(shipperSize) => change({ ...draft, shipperSize })}
@@ -207,6 +210,7 @@ function ProductForm({
                         value={draft.listPrice}
                         maxLength={19}
                         inputMode="decimal"
+                        placeholder={t('products.form.placeholders.listPrice')}
                         error={errors.listPrice && t(errors.listPrice)}
                         isReadOnly={isPending}
                         onChange={(listPrice) => change({ ...draft, listPrice })}
@@ -215,10 +219,7 @@ function ProductForm({
 
                 <section className="po-products-slabs" aria-label={t('products.form.slabs.title')}>
                     <header className="po-products-slabs-header">
-                        <div>
-                            <h3>{t('products.form.slabs.title')}</h3>
-                            <p>{t('products.form.slabs.description')}</p>
-                        </div>
+                        <h3>{t('products.form.slabs.title')}</h3>
                         <Button
                             size="sm"
                             variant="secondary"
@@ -231,9 +232,7 @@ function ProductForm({
                             {t('products.form.slabs.add')}
                         </Button>
                     </header>
-                    {draft.discountSlabs.length === 0 ? (
-                        <p className="po-products-slabs-empty">{t('products.form.slabs.empty')}</p>
-                    ) : (
+                    {draft.discountSlabs.length > 0 && (
                         <ol className="po-products-slab-list">
                             {draft.discountSlabs.map((slab, index) => {
                                 const rowError = errors[`discountSlabs.${index}`];
@@ -246,6 +245,7 @@ function ProductForm({
                                                 value={slab.minQuantity}
                                                 maxLength={19}
                                                 inputMode="decimal"
+                                                placeholder={t('products.form.placeholders.minQuantity')}
                                                 error={
                                                     errors[`discountSlabs.${index}.minQuantity`] &&
                                                     t(errors[`discountSlabs.${index}.minQuantity`])
@@ -258,7 +258,7 @@ function ProductForm({
                                                 value={slab.maxQuantity}
                                                 maxLength={19}
                                                 inputMode="decimal"
-                                                placeholder={t('products.form.slabs.noMaximum')}
+                                                placeholder={t('products.form.placeholders.maxQuantity')}
                                                 error={
                                                     errors[`discountSlabs.${index}.maxQuantity`] &&
                                                     t(errors[`discountSlabs.${index}.maxQuantity`])
@@ -271,6 +271,7 @@ function ProductForm({
                                                 value={slab.discountPct}
                                                 maxLength={6}
                                                 inputMode="decimal"
+                                                placeholder={t('products.form.placeholders.discountPct')}
                                                 error={
                                                     errors[`discountSlabs.${index}.discountPct`] &&
                                                     t(errors[`discountSlabs.${index}.discountPct`])

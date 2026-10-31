@@ -885,9 +885,18 @@
             "sku": "SKU",
             "name": "Product name",
             "uom": "Unit of measure",
-            "uomPlaceholder": "e.g. Bottle, Kg",
             "shipperSize": "Shipper size (units)",
             "listPrice": "List price (INR per unit)",
+            "placeholders": {
+                "sku": "Enter SKU",
+                "name": "Enter product name",
+                "uom": "Enter unit of measure",
+                "shipperSize": "Enter shipper size",
+                "listPrice": "Enter list price",
+                "minQuantity": "Enter minimum quantity",
+                "maxQuantity": "Enter maximum (optional)",
+                "discountPct": "Enter discount %"
+            },
             "create": "Create Product",
             "save": "Save Changes",
             "saving": "Saving…",
@@ -896,13 +905,10 @@
             "saveFailed": "The product could not be saved. Try again.",
             "slabs": {
                 "title": "Quantity discounts",
-                "description": "The discount applies when the ordered quantity falls within a range. Leave the maximum empty for “and above”.",
                 "add": "Add Slab",
-                "empty": "No discounts. Lines are priced at the list price.",
                 "minQuantity": "Slab {{number}} from quantity",
                 "maxQuantity": "Slab {{number}} to quantity",
                 "discountPct": "Slab {{number}} discount %",
-                "noMaximum": "and above",
                 "remove": "Remove slab {{number}}"
             },
             "errors": {
@@ -960,7 +966,16 @@
             "name": "Customer name",
             "gstin": "GSTIN",
             "contactEmail": "Contact email",
-            "contactEmailPlaceholder": "The address purchase orders come from",
+            "placeholders": {
+                "name": "Enter customer name",
+                "gstin": "Enter GSTIN",
+                "contactEmail": "Enter contact email",
+                "addressName": "Enter address name",
+                "address": "Enter address",
+                "city": "Enter city",
+                "region": "Enter region",
+                "postalCode": "Enter PIN code"
+            },
             "create": "Create Customer",
             "save": "Save Changes",
             "saving": "Saving…",
@@ -969,9 +984,7 @@
             "saveFailed": "The customer could not be saved. Try again.",
             "addresses": {
                 "title": "Delivery addresses",
-                "description": "Purchase orders are linked to one of these addresses. One address is the default.",
                 "add": "Add Address",
-                "empty": "No delivery addresses yet.",
                 "heading": "Address {{number}}",
                 "default": "Default",
                 "remove": "Remove address {{number}}",

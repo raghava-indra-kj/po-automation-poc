@@ -184,6 +184,7 @@ function CustomerForm({
                         label={t('customers.form.name')}
                         value={draft.name}
                         maxLength={255}
+                        placeholder={t('customers.form.placeholders.name')}
                         error={errors.name && t(errors.name)}
                         isReadOnly={isPending}
                         className="po-products-form-wide"
@@ -193,6 +194,7 @@ function CustomerForm({
                         label={t('customers.form.gstin')}
                         value={draft.gstin}
                         maxLength={20}
+                        placeholder={t('customers.form.placeholders.gstin')}
                         error={errors.gstin && t(errors.gstin)}
                         isReadOnly={isPending}
                         onChange={(gstin) => change({ ...draft, gstin })}
@@ -202,7 +204,7 @@ function CustomerForm({
                         value={draft.contactEmail}
                         maxLength={320}
                         inputMode="email"
-                        placeholder={t('customers.form.contactEmailPlaceholder')}
+                        placeholder={t('customers.form.placeholders.contactEmail')}
                         error={errors.contactEmail && t(errors.contactEmail)}
                         isReadOnly={isPending}
                         className="po-products-form-wide"
@@ -212,10 +214,7 @@ function CustomerForm({
 
                 <section className="po-products-slabs" aria-label={t('customers.form.addresses.title')}>
                     <header className="po-products-slabs-header">
-                        <div>
-                            <h3>{t('customers.form.addresses.title')}</h3>
-                            <p>{t('customers.form.addresses.description')}</p>
-                        </div>
+                        <h3>{t('customers.form.addresses.title')}</h3>
                         <Button
                             size="sm"
                             variant="secondary"
@@ -231,9 +230,7 @@ function CustomerForm({
                             {t('customers.form.addresses.add')}
                         </Button>
                     </header>
-                    {draft.addresses.length === 0 ? (
-                        <p className="po-products-slabs-empty">{t('customers.form.addresses.empty')}</p>
-                    ) : (
+                    {draft.addresses.length > 0 && (
                         <ol className="po-products-slab-list">
                             {draft.addresses.map((address, index) => {
                                 const number = index + 1;
@@ -269,6 +266,7 @@ function CustomerForm({
                                                 label={t('customers.form.addresses.name', { number })}
                                                 value={address.name}
                                                 maxLength={255}
+                                                placeholder={t('customers.form.placeholders.addressName')}
                                                 isReadOnly={isPending}
                                                 onChange={(name) => changeAddress(index, { name })}
                                             />
@@ -277,6 +275,7 @@ function CustomerForm({
                                                 value={address.address}
                                                 maxLength={2000}
                                                 multiline
+                                                placeholder={t('customers.form.placeholders.address')}
                                                 error={addressError && t(addressError)}
                                                 isReadOnly={isPending}
                                                 className="po-products-form-wide"
@@ -286,6 +285,7 @@ function CustomerForm({
                                                 label={t('customers.form.addresses.city', { number })}
                                                 value={address.city}
                                                 maxLength={100}
+                                                placeholder={t('customers.form.placeholders.city')}
                                                 isReadOnly={isPending}
                                                 onChange={(city) => changeAddress(index, { city })}
                                             />
@@ -293,6 +293,7 @@ function CustomerForm({
                                                 label={t('customers.form.addresses.region', { number })}
                                                 value={address.region}
                                                 maxLength={100}
+                                                placeholder={t('customers.form.placeholders.region')}
                                                 isReadOnly={isPending}
                                                 onChange={(region) => changeAddress(index, { region })}
                                             />
@@ -300,6 +301,7 @@ function CustomerForm({
                                                 label={t('customers.form.addresses.postalCode', { number })}
                                                 value={address.postalCode}
                                                 maxLength={20}
+                                                placeholder={t('customers.form.placeholders.postalCode')}
                                                 isReadOnly={isPending}
                                                 onChange={(postalCode) => changeAddress(index, { postalCode })}
                                             />
