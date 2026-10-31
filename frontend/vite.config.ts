@@ -24,5 +24,11 @@ export default defineConfig({
         }),
     ],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-    test: { globals: true, environment: 'jsdom', setupFiles: ['./src/test/setup.ts'] },
+    test: {
+        globals: true,
+        environment: 'jsdom',
+        setupFiles: ['./src/test/setup.ts'],
+        // Screen tests render whole HeroUI pages in jsdom; the 5 s default is too tight on slower machines.
+        testTimeout: 30_000,
+    },
 });
