@@ -19,6 +19,7 @@ from ..documents.reader import read_document_text
 from ..documents.storage import LocalDocumentStorage
 from ..emails.service import CustomerEmails
 from ..line_checks.service import refresh_line_checks
+from ..orders.amounts import recalculate_request
 from ..processing.contracts import JobLease, ProcessingFailure, Stage, StageHandler, StageResult
 from ..processing.service import ProcessingService, utc_database_now
 from .contracts import PO_ITEM_COLUMNS, Classification, ExtractedPO, extraction_warnings, header_values
@@ -232,15 +233,23 @@ class PODocumentPipeline:
         po = result.payload.po
         for name, value in header_values(po).items():
             setattr(request, name, value)
+        request.printed_grand_total = po.totals.grand_total
         link_request(session, request)
-        request.extraction_warnings = extraction_warnings(po)
         session.execute(delete(PORequestItem).where(PORequestItem.request_id == request.id))
         session.flush()
         session.add_all(
-            PORequestItem(request_id=request.id, **{name: getattr(item, name) for name in PO_ITEM_COLUMNS})
+            PORequestItem(
+                request_id=request.id,
+                printed_line_amount=item.line_amount,
+                **{name: getattr(item, name) for name in PO_ITEM_COLUMNS},
+            )
             for item in po.items
         )
         session.flush()
+        recalculate_request(session, request)
+        request.extraction_warnings = extraction_warnings(
+            po, printed_grand_total=request.printed_grand_total, calculated_grand_total=request.grand_total
+        )
         refresh_line_checks(session, request.id, now=utc_database_now())
         request.status = "PENDING_REVIEW"
         if self.emails is not None:

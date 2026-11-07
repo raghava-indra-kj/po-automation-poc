@@ -27,7 +27,9 @@ def test_price_and_slab_edits_update_the_waiting_request_flags(application) -> N
     create_product(client, EXACT_DEVELOPER)
     request_id, _ = create_request(application)
 
-    changed = client.put(f"/api/v1/products/{hair_color_id}", json={**EXACT_HAIR_COLOR, "listPrice": "260"})
+    changed = client.put(
+        f"/api/v1/products/{hair_color_id}", json={**EXACT_HAIR_COLOR, "listPrice": "260", "taxRate": "18"}
+    )
     assert changed.status_code == 200, changed.text
     check = checks_by_line(request_details(client, request_id))[1]
     assert (Decimal(check["listPrice"]), check["issues"]) == (Decimal("260"), ["PRICE_MISMATCH"])
@@ -95,7 +97,9 @@ def test_accepted_and_rejected_requests_are_never_rechecked(application) -> None
         request_id: request_details(client, request_id)["lineChecks"] for request_id in (accepted_id, rejected_id)
     }
 
-    changed = client.put(f"/api/v1/products/{hair_color_id}", json={**EXACT_HAIR_COLOR, "listPrice": "260"})
+    changed = client.put(
+        f"/api/v1/products/{hair_color_id}", json={**EXACT_HAIR_COLOR, "listPrice": "260", "taxRate": "18"}
+    )
     assert changed.status_code == 200, changed.text
 
     for request_id, checks in before.items():

@@ -120,7 +120,14 @@ def assert_problem(response, code: str, status_code: int) -> None:
 def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
     client, factory, _app, _ai = application
     # Text-like codes are supplied products here, so the line passes its checks and the PO can be accepted.
-    product = {"sku": "000123", "name": "Formula", "uom": "pieces", "shipperSize": 1, "listPrice": "245"}
+    product = {
+        "sku": "000123",
+        "name": "Formula",
+        "uom": "pieces",
+        "shipperSize": 1,
+        "listPrice": "245",
+        "taxRate": "18",
+    }
     assert client.post("/api/v1/products", json=product).status_code == 201
     data = sample_po()
     data["items"][0].update(productCode="000123", hsnCode="003505", description="=SUM(1,2)")
@@ -133,7 +140,6 @@ def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
             "requestedDeliveryDate": "2026-10-20",
             "deliveryInstructions": "Receiving bay\nCall first",
             "paymentTerms": "Net 30 days",
-            "totals": {"grandTotal": "999.12"},
         },
     )
     assert corrected.status_code == 200
@@ -160,7 +166,7 @@ def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
         assert fields["Delivery Instructions"].value == "Receiving bay\nCall first"
         assert fields["Payment Terms"].value == "Net 30 days"
         assert fields["Customer Name"].value == "Demo Salons"
-        assert fields["Grand Total (INR)"].value == 999.12  # Do not recalculate the accepted total.
+        assert fields["Grand Total (INR)"].value == 8997.5  # Calculated from the lines at acceptance.
         assert workbook["Order Details"]["B9"].value is None  # Optional Customer GSTIN remains empty.
         items = workbook["Line Items"]
         assert items.max_row == 3  # Only this order's two lines, not the other order.
@@ -168,10 +174,10 @@ def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
         assert items["D2"].value == "003505" and items["D2"].data_type == "s"
         assert items["C2"].value == "=SUM(1,2)" and items["C2"].data_type == "s"
         assert items["E2"].value == 25
-        assert items["H2"].value == 245
-        assert items["I2"].value == 18
-        assert items["I2"].number_format == '0.####"%"'
-        assert items.freeze_panes == "A2" and items.auto_filter.ref == "A1:J3"
+        assert items["G2"].value == 245
+        assert items["H2"].value == 18
+        assert items["H2"].number_format == '0.####"%"'
+        assert items.freeze_panes == "A2" and items.auto_filter.ref == "A1:I3"
         workbook.close()
     assert client.get(f"/api/v1/purchase-orders/{order_id}").json() == before
 
@@ -198,8 +204,8 @@ def test_excel_export_handles_long_content_and_full_item_capacity() -> None:
     workbook = load_workbook(BytesIO(build_order_excel(order)))
     assert workbook["Line Items"].max_row == 501
     assert workbook["Line Items"]["C2"].value == data["items"][0]["description"].strip()
-    assert workbook["Line Items"]["H2"].value == "12345678901234.1234"
-    assert workbook["Line Items"]["H2"].data_type == "s"
+    assert workbook["Line Items"]["G2"].value == "12345678901234.1234"
+    assert workbook["Line Items"]["G2"].data_type == "s"
     assert workbook["Line Items"]["A501"].value == 500
     fields = {row[0].value: row[1].value for row in workbook["Order Details"].iter_rows()}
     assert fields["Notes"] == data["notes"].strip()
@@ -345,7 +351,6 @@ def test_partial_header_correction_and_warning_recalculation(application) -> Non
         f"/api/v1/requests/{request_id}",
         json={
             "buyer": {"name": "  New Buyer  "},
-            "totals": {"grandTotal": "9000.00"},
             "poDate": "2026-10-08",
         },
     )
@@ -355,8 +360,10 @@ def test_partial_header_correction_and_warning_recalculation(application) -> Non
     assert po["buyer"]["address"] == "Warehouse 2"
     assert po["supplier"]["name"] == "Color Labs"
     assert po["poDate"] == "2026-10-08"
+    # Totals are calculated from the lines, never patched.
     assert po["totals"]["subtotal"] == "7625.00"
-    assert po["totals"]["grandTotal"] == "9000.00"
+    assert po["totals"]["taxAmount"] == "1372.50"
+    assert po["totals"]["grandTotal"] == "8997.50"
     with factory() as session:
         assert session.get(PORequest, request_id).buyer_name == "New Buyer"
 
@@ -487,6 +494,7 @@ def test_accept_creates_immutable_full_snapshot_and_items(application) -> None:
                     "quantity": "12.500",
                     "uom": "pieces",
                     "unitPrice": "245.0000",
+                    "taxRate": "18",
                 }
             ],
         },
@@ -510,6 +518,9 @@ def test_accept_creates_immutable_full_snapshot_and_items(application) -> None:
     assert data["po"]["buyer"]["name"] == "Demo Salons"
     assert data["po"]["items"][0]["description"] == "Corrected hair color"
     assert data["po"]["items"][0]["quantity"] == "12.500"
+    # 12.5 x 245 = 3062.50, plus 18% tax of 551.25.
+    assert data["po"]["items"][0]["lineAmount"] == "3062.50"
+    assert data["po"]["totals"] == {"subtotal": "3062.50", "taxAmount": "551.25", "grandTotal": "3613.75"}
     with factory() as session:
         assert session.scalar(select(func.count(PurchaseOrder.id))) == 1
         assert session.scalar(select(func.count(PurchaseOrderItem.id))) == 1
@@ -580,6 +591,7 @@ def test_missing_business_fields_block_accept_until_corrected(application) -> No
                     "quantity": "5.000",
                     "uom": "pieces",
                     "unitPrice": "245",
+                    "taxRate": "18",
                 }
             ],
         },

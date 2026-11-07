@@ -151,12 +151,16 @@ def render_po(data: dict, order: dict, reference: date) -> bytes:
         ]
     ]
     amounts = []
+    taxes = []
     for index, item in enumerate(order["lines"]):
         product = data["products"][item["sku"]]
         missing = {key.rsplit(".", 1)[-1] for key in omit if key.startswith(f"lines.{index}.")}
         price = None if "pricePaise" in missing else Decimal(item["pricePaise"]) / 100
-        amount = None if price is None else price * item["qty"]
+        amount = None if price is None else (price * item["qty"]).quantize(Decimal(".01"), ROUND_HALF_UP)
         amounts.append(amount)
+        # Each line carries its own GST rate; the order total adds up the tax of every line.
+        rate = Decimal(str(item.get("taxRate", data["taxRate"])))
+        taxes.append(None if amount is None else (amount * rate / 100).quantize(Decimal(".01"), ROUND_HALF_UP))
         details = product["name"] + "\n" + product["size"]
         if "productCode" not in missing:
             details += "\nProduct code " + item["sku"]
@@ -167,7 +171,7 @@ def render_po(data: dict, order: dict, reference: date) -> bytes:
                 p(details),
                 p(f"{item['qty']}\n{unit}", "PORight"),
                 p("" if price is None else money(price), "PORight"),
-                p(f"{data['taxRate']}%", "PORight"),
+                p(f"{item.get('taxRate', data['taxRate'])}%", "PORight"),
                 p("" if amount is None else money(amount), "PORight"),
             ]
         )
@@ -185,17 +189,12 @@ def render_po(data: dict, order: dict, reference: date) -> bytes:
     )
     story += [items, Spacer(1, 10)]
     subtotal = None if None in amounts else sum((amount for amount in amounts if amount is not None), Decimal(0))
-    tax = (
-        None
-        if subtotal is None
-        else (subtotal * Decimal(data["taxRate"]) / 100).quantize(Decimal(".01"), ROUND_HALF_UP)
-    )
+    tax = None if None in taxes else sum((value for value in taxes if value is not None), Decimal(0))
     totals = Table(
         [
             [p(label), p("" if value is None else money(value), "PORight")]
             for label, value in [
                 ("Subtotal", subtotal),
-                ("Discount amount", Decimal(0)),
                 ("Tax amount", tax),
                 ("Grand total", None if subtotal is None or tax is None else subtotal + tax),
             ]

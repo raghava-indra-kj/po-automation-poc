@@ -30,7 +30,15 @@ def test_acceptance_waits_for_product_and_packing_resolutions(application) -> No
     client, _factory, _app, _ai = application
     create_product(client, HAIR_COLOR)
     developer_id = create_product(
-        client, {"sku": "DEV-20L", "name": "Developer 20 vol", "uom": "L", "shipperSize": 5, "listPrice": "300"}
+        client,
+        {
+            "sku": "DEV-20L",
+            "name": "Developer 20 vol",
+            "uom": "L",
+            "shipperSize": 5,
+            "listPrice": "300",
+            "taxRate": "18",
+        },
     )
     request_id, _ = create_request(application)
 
@@ -86,7 +94,7 @@ def test_acceptance_waits_for_product_and_packing_resolutions(application) -> No
 
 def test_use_our_price_updates_the_price_and_line_amount(application) -> None:
     client, _factory, _app, _ai = application
-    create_product(client, {**HAIR_COLOR, "listPrice": "260"})  # 2% off 260 = 254.80
+    create_product(client, {**HAIR_COLOR, "listPrice": "260", "taxRate": "18"})  # 2% off 260 = 254.80
     request_id, _ = create_request(application)
     assert checks_by_line(request_details(client, request_id))[1]["priceStatus"] == "MISMATCH"
 
@@ -101,7 +109,7 @@ def test_use_our_price_updates_the_price_and_line_amount(application) -> None:
 
 def test_keep_and_remove_actions_let_the_po_be_accepted_as_sent(application) -> None:
     client, _factory, _app, _ai = application
-    create_product(client, {**HAIR_COLOR, "listPrice": "260"})
+    create_product(client, {**HAIR_COLOR, "listPrice": "260", "taxRate": "18"})
     request_id, _ = create_request(application)
 
     details = resolved(client, request_id, 1, issue="PRICE_MISMATCH", action="KEEP_CUSTOMER_PRICE")

@@ -47,6 +47,7 @@ class ProductInput(ApiSchema):
     uom: str = Field(min_length=1, max_length=40)
     shipper_size: int = Field(ge=1, le=MAX_SHIPPER_SIZE)
     list_price: Decimal = Field(ge=0, max_digits=18, decimal_places=4)
+    tax_rate: Decimal = Field(ge=0, le=100, max_digits=5, decimal_places=2)
     discount_slabs: list[DiscountSlabInput] = Field(default_factory=list, max_length=50)
     unit_conversions: list[UnitConversion] = Field(default_factory=list, max_length=50)
 
@@ -95,6 +96,7 @@ class ProductSummary(ApiSchema):
     uom: str
     shipper_size: int
     list_price: Decimal
+    tax_rate: Decimal
     updated_at: datetime
 
 

@@ -292,39 +292,42 @@
     border-radius: 13px;
 }
 
-.po-order-plan,
-.po-order-plan-deliveries {
+.po-order-plan {
     display: grid;
     gap: 12px;
     min-width: 0;
 }
-.po-order-plan-deliveries,
-.po-order-plan-items {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+/* Each delivery is a band across the table, with its products listed beneath it. */
+.po-order-plan-table [role='columnheader'] {
+    border-bottom: 1px solid var(--separator);
 }
-.po-order-plan-delivery-heading,
-.po-order-plan-items > li {
+.po-order-plan-group-row > .table__cell {
+    height: auto;
+    padding-block: 5px;
+    background: var(--surface-secondary);
+}
+.po-order-plan-delivery-heading {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
+    gap: 6px 10px;
 }
-.po-order-plan-delivery {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-    padding: 12px;
-    background: color-mix(in oklch, var(--surface-secondary) 42%, var(--surface));
-    border: 1px solid var(--separator);
-    border-radius: 9px;
+.po-order-plan-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--accent) 14%, var(--surface));
+    color: var(--accent);
     font-size: 12px;
+    font-weight: 700;
 }
 .po-order-plan-delivery-heading h4 {
     margin: 0;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 650;
 }
 .po-order-plan-arrival,
 .po-order-plan-reason {
@@ -334,7 +337,22 @@
 .po-order-plan-arrival {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 3px 8px;
+}
+.po-order-plan-arrival time {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 9px;
+    border: 1px solid var(--separator);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--foreground);
+    font-weight: 600;
+}
+.po-order-plan-arrival time svg {
+    color: var(--muted);
 }
 .po-order-plan-arrival dt,
 .po-order-plan-reason dt,
@@ -347,23 +365,25 @@
 .po-order-plan-note {
     margin: 0;
 }
+.po-order-plan-product {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.po-order-plan-product strong {
+    overflow-wrap: anywhere;
+    font-size: 11.5px;
+    font-weight: 650;
+}
+.po-order-plan-product small {
+    color: var(--muted);
+    font-size: 10.5px;
+}
 .po-order-plan-reason dd {
     margin-top: 4px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-}
-.po-order-plan-items > li {
-    padding-top: 8px;
-    padding-bottom: 4px;
-    border-top: 1px solid var(--separator);
-}
-.po-order-plan-items > li > span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-.po-order-plan-items strong {
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
 }
 .po-order-plan-note,
 .po-order-plan-loading {
@@ -532,7 +552,9 @@
     .po-order-workspace .po-review-workspace-card[data-preview='true'] {
         grid-template-columns: minmax(0, 1fr);
     }
-    .po-order-workspace:not(.po-order-workspace--planning) .po-review-workspace-card[data-preview='true'] .po-review-editor-panel,
+    .po-order-workspace:not(.po-order-workspace--planning)
+        .po-review-workspace-card[data-preview='true']
+        .po-review-editor-panel,
     .po-order-workspace--plan .po-order-planning-items,
     .po-order-workspace--items .po-delivery-planning-panel,
     .po-order-workspace .po-review-splitter {
@@ -572,7 +594,9 @@
     .po-order-screen .po-review-page-meta {
         gap: 6px;
     }
-    .po-order-screen .po-review-page-meta :is(.po-order-view-request-label, .po-order-export-label, .po-order-erp-sync-label) {
+    .po-order-screen
+        .po-review-page-meta
+        :is(.po-order-view-request-label, .po-order-export-label, .po-order-erp-sync-label) {
         display: none;
     }
 }

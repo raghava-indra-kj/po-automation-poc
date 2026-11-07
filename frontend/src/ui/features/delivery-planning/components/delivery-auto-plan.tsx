@@ -282,10 +282,9 @@ export function DeliveryAutoPlan({
                                             <dl className="po-delivery-auto-summary">
                                                 <div>
                                                     <dt>{t('deliveryPlanning.destination')}</dt>
-                                                    <dd>
-                                                        {[details.shipToName, details.shipToAddress]
-                                                            .filter(Boolean)
-                                                            .join(', ')}
+                                                    <dd className="po-delivery-auto-destination">
+                                                        {details.shipToName && <strong>{details.shipToName}</strong>}
+                                                        {details.shipToAddress && <span>{details.shipToAddress}</span>}
                                                     </dd>
                                                 </div>
                                             </dl>

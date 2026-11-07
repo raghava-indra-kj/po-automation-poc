@@ -40,9 +40,9 @@ class Destination(AIData):
 
 
 class Totals(AIData):
+    """Extraction copies the printed grand total; stored and returned totals are calculated from the lines."""
+
     subtotal: Decimal | None = Field(max_digits=18, decimal_places=2)
-    discount_amount: Decimal | None = Field(max_digits=18, decimal_places=2)
-    tax_rate: Decimal | None = Field(max_digits=7, decimal_places=4)
     tax_amount: Decimal | None = Field(max_digits=18, decimal_places=2)
     grand_total: Decimal | None = Field(max_digits=18, decimal_places=2)
 
@@ -54,19 +54,18 @@ class ExtractedItem(AIData):
     hsn_code: str | None = Field(max_length=20)
     quantity: Decimal | None = Field(max_digits=18, decimal_places=3)
     uom: str | None = Field(max_length=40)
-    pack_size: str | None = Field(max_length=100)
     unit_price: Decimal | None = Field(max_digits=18, decimal_places=4)
     tax_rate: Decimal | None = Field(max_digits=7, decimal_places=4)
     line_amount: Decimal | None = Field(max_digits=18, decimal_places=2)
 
-    @field_validator("product_code", "description", "hsn_code", "uom", "pack_size", mode="after")
+    @field_validator("product_code", "description", "hsn_code", "uom", mode="after")
     @classmethod
     def strip_text(cls, value: str | None) -> str | None:
         return value.strip() or None if value is not None else None
 
 
 class ExtractedPO(AIData):
-    """Exactly the 22 header and 10 repeating line fields agreed for the POC."""
+    """Exactly the 20 header and 9 repeating line fields agreed for the POC."""
 
     po_number: str | None = Field(max_length=100)
     po_date: date | None
@@ -113,8 +112,6 @@ PO_HEADER_COLUMNS: tuple[str, ...] = (
     "ship_to_name",
     "ship_to_address",
     "subtotal",
-    "discount_amount",
-    "tax_rate",
     "tax_amount",
     "grand_total",
     "requested_delivery_date",
@@ -129,7 +126,6 @@ PO_ITEM_COLUMNS: tuple[str, ...] = (
     "hsn_code",
     "quantity",
     "uom",
-    "pack_size",
     "unit_price",
     "tax_rate",
     "line_amount",
@@ -152,9 +148,8 @@ def header_values(po: ExtractedPO) -> dict[str, object]:
         "bill_to_address": po.bill_to.address,
         "ship_to_name": po.ship_to.name,
         "ship_to_address": po.ship_to.address,
+        # Replaced by the calculated totals as soon as the lines are stored.
         "subtotal": po.totals.subtotal,
-        "discount_amount": po.totals.discount_amount,
-        "tax_rate": po.totals.tax_rate,
         "tax_amount": po.totals.tax_amount,
         "grand_total": po.totals.grand_total,
         "requested_delivery_date": po.requested_delivery_date,
@@ -164,7 +159,9 @@ def header_values(po: ExtractedPO) -> dict[str, object]:
     }
 
 
-def extraction_warnings(po: ExtractedPO) -> list[dict[str, object]]:
+def extraction_warnings(
+    po: ExtractedPO, *, printed_grand_total: Decimal | None = None, calculated_grand_total: Decimal | None = None
+) -> list[dict[str, object]]:
     """Deterministic review warnings; no AI-authored diagnosis is trusted."""
     fields = {
         "poNumber": po.po_number,
@@ -196,18 +193,20 @@ def extraction_warnings(po: ExtractedPO) -> list[dict[str, object]]:
                     "message": "A positive quantity is required.",
                 }
             )
-    totals = po.totals
-    amounts = (totals.subtotal, totals.tax_amount, totals.discount_amount, totals.grand_total)
-    if all(value is not None for value in amounts):
-        assert totals.subtotal is not None and totals.tax_amount is not None
-        assert totals.discount_amount is not None and totals.grand_total is not None
-        expected = totals.subtotal + totals.tax_amount - totals.discount_amount
-        if abs(expected - totals.grand_total) > Decimal("0.05"):
-            warnings.append(
-                {
-                    "code": "total_mismatch",
-                    "field": "totals.grandTotal",
-                    "message": "Order totals do not reconcile; verify tax inclusion and discounts.",
-                }
-            )
+    # The calculated total counts; a different printed total is a reason to look, not a blocker.
+    if (
+        printed_grand_total is not None
+        and calculated_grand_total is not None
+        and abs(printed_grand_total - calculated_grand_total) > Decimal("0.05")
+    ):
+        warnings.append(
+            {
+                "code": "total_mismatch",
+                "field": "totals.grandTotal",
+                "message": (
+                    f"The PO's grand total ({printed_grand_total}) differs from the calculated total "
+                    f"({calculated_grand_total})."
+                ),
+            }
+        )
     return warnings

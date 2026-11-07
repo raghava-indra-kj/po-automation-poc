@@ -17,6 +17,8 @@ function check(changes: Partial<LineCheck> = {}): LineCheck {
         quantityStatus: 'FULL_SHIPPERS',
         productUom: 'pieces',
         unitStatus: 'MATCH',
+        expectedTaxRate: '18.00',
+        taxStatus: 'MATCH',
         issues: [],
         keptIssues: [],
         checkedAt: '2026-10-30T10:00:00Z',

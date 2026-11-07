@@ -226,7 +226,8 @@ function Planner({
     }
 
     function readinessText() {
-        if (confirmed) return t('deliveryPlanning.planConfirmed', { count: draft.deliveries.length });
+        // A confirmed plan already says so in the page header, so nothing is repeated here.
+        if (confirmed) return null;
         if (ready) return t('deliveryPlanning.readyToConfirm', { count: draft.deliveries.length });
         const firstProblem = shipmentProblems[firstProblemIndex];
         if (firstProblem) {

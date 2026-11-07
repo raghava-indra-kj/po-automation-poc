@@ -34,7 +34,7 @@ def test_extraction_currency_is_fixed_even_when_omitted() -> None:
     del data["currency"]
     po = ExtractedPO.model_validate(data)
     assert po.currency == "INR"
-    assert po.totals.grand_total == Decimal("7625.00")
+    assert po.totals.grand_total == Decimal("8997.50")
 
 
 @pytest.mark.parametrize("currency", ["USD", "inr", None])
@@ -84,7 +84,6 @@ def sample_po() -> dict[str, Any]:
             "hsnCode": None,
             "quantity": "25.000",
             "uom": "pieces",
-            "packSize": "100 ml",
             "unitPrice": "245.0000",
             "taxRate": "18",
             "lineAmount": "6125.00",
@@ -96,19 +95,12 @@ def sample_po() -> dict[str, Any]:
             "hsnCode": None,
             "quantity": 5,
             "uom": "L",
-            "packSize": "1 L",
             "unitPrice": "300.0000",
-            "taxRate": None,
+            "taxRate": "18",
             "lineAmount": "1500.00",
         },
     ]
-    result["totals"] = {
-        "subtotal": "7625.00",
-        "discountAmount": None,
-        "taxRate": "18.0",
-        "taxAmount": None,
-        "grandTotal": "7625.00",
-    }
+    result["totals"] = {"subtotal": "7625.00", "taxAmount": "1372.50", "grandTotal": "8997.50"}
     result["paymentTerms"] = "Net 30 days"
     return result
 
@@ -191,14 +183,15 @@ def test_positive_identification_extraction_and_warnings(pipeline, filename, con
         assert request.supplier_name == "Color Labs"
         assert request.bill_to_name == "Demo Salons"
         assert request.ship_to_address == "Peenya"
-        assert request.grand_total == Decimal("7625.00")
+        # Totals are calculated from the lines; the printed total is kept to compare with.
+        assert request.grand_total == Decimal("8997.50")
+        assert request.printed_grand_total == Decimal("8997.50")
         assert request.payment_terms == "Net 30 days"
         assert request.extraction_warnings == []
         items = session.scalars(select(PORequestItem).order_by(PORequestItem.line_number)).all()
         assert len(items) == 2
         assert items[0].product_code == "HC-1N"
         assert items[0].quantity == Decimal("25.000")
-        assert items[0].pack_size == "100 ml"
         assert items[1].line_amount == Decimal("1500.00")
         jobs = session.scalars(select(ProcessingJob).order_by(ProcessingJob.id)).all()
         assert [(job.stage, job.status) for job in jobs] == [
@@ -342,9 +335,16 @@ def test_missing_required_fields_are_null_with_review_warnings(pipeline) -> None
 
 def test_total_mismatch_is_review_warning_not_ai_retry() -> None:
     po = sample_po()
-    po["totals"] = {"subtotal": "100", "discountAmount": "2", "taxRate": "18", "taxAmount": "18", "grandTotal": "99"}
-    warnings = extraction_warnings(ExtractedPO.model_validate(po))
+    warnings = extraction_warnings(
+        ExtractedPO.model_validate(po), printed_grand_total=Decimal("99"), calculated_grand_total=Decimal("8997.50")
+    )
     assert any(w["code"] == "total_mismatch" for w in warnings)
+    matching = extraction_warnings(
+        ExtractedPO.model_validate(po),
+        printed_grand_total=Decimal("8997.50"),
+        calculated_grand_total=Decimal("8997.50"),
+    )
+    assert not any(w["code"] == "total_mismatch" for w in matching)
 
 
 def test_duplicate_lines_and_unexpected_fields_are_rejected(pipeline) -> None:
@@ -469,8 +469,8 @@ def test_po_header_and_item_contracts_match_database_columns() -> None:
     from po_automation.features.po_processing.contracts import PO_HEADER_COLUMNS, PO_ITEM_COLUMNS, header_values
     from po_automation.infra.database.models.orders import PORequest, PORequestItem
 
-    assert len(PO_HEADER_COLUMNS) == 22
-    assert len(PO_ITEM_COLUMNS) == 10
+    assert len(PO_HEADER_COLUMNS) == 20
+    assert len(PO_ITEM_COLUMNS) == 9
     assert set(header_values(ExtractedPO.model_validate(sample_po()))) == set(PO_HEADER_COLUMNS)
     assert all(name in PORequest.__table__.columns for name in PO_HEADER_COLUMNS)
     assert all(name in PORequestItem.__table__.columns for name in PO_ITEM_COLUMNS)

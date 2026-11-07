@@ -18,7 +18,6 @@ import {
     requestStatusSchema,
     requestReferenceSchema,
     timestampSchema,
-    totalsSchema,
     sortDirectionSchema,
 } from './common';
 
@@ -96,6 +95,8 @@ export const requestDetailsSchema = z.strictObject({
     senderEmail: z.string().nullable(),
     emailSubject: z.string().nullable(),
     po: extractedPOSchema,
+    /** The grand total printed on the PO; the totals in `po` are calculated from the lines. */
+    printedGrandTotal: decimalSchema.nullable(),
     /** Image address of each line's matched product, by line number; lines without an image are absent. */
     productImages: z.record(z.string(), productImageUrlSchema),
     extractionWarnings: z.array(z.strictObject({ code: z.string(), field: z.string(), message: z.string() })),
@@ -138,15 +139,6 @@ function reviewDecimal(places: number, digits = 18) {
         })
         .nullable();
 }
-const totalsPatchSchema = totalsSchema
-    .extend({
-        subtotal: reviewDecimal(2),
-        discountAmount: reviewDecimal(2),
-        taxRate: reviewDecimal(4, 7),
-        taxAmount: reviewDecimal(2),
-        grandTotal: reviewDecimal(2),
-    })
-    .partial();
 const itemPatchSchema = z.strictObject({
     lineNumber: z.number().int().min(1),
     productCode: z.string().max(100).nullable().optional(),
@@ -154,10 +146,8 @@ const itemPatchSchema = z.strictObject({
     hsnCode: z.string().max(20).nullable().optional(),
     quantity: reviewDecimal(3).optional(),
     uom: z.string().max(40).nullable().optional(),
-    packSize: z.string().max(100).nullable().optional(),
     unitPrice: reviewDecimal(4).optional(),
     taxRate: reviewDecimal(4, 7).optional(),
-    lineAmount: reviewDecimal(2).optional(),
 });
 
 export const reviewPatchSchema = z.strictObject({
@@ -167,7 +157,6 @@ export const reviewPatchSchema = z.strictObject({
     supplier: partyPatchSchema.optional(),
     billTo: destinationPatchSchema.optional(),
     shipTo: destinationPatchSchema.optional(),
-    totals: totalsPatchSchema.optional(),
     items: z.array(itemPatchSchema).max(500).optional(),
     requestedDeliveryDate: dateSchema.nullable().optional(),
     deliveryInstructions: z.string().max(10000).nullable().optional(),

@@ -330,3 +330,94 @@
         transition: none;
     }
 }
+
+.po-upload-modal-dialog.is-batch {
+    max-width: 620px;
+}
+.po-upload-file-list,
+.po-upload-batch {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.po-upload-add-more {
+    justify-self: start;
+}
+.po-upload-batch-panel {
+    display: grid;
+    gap: 12px;
+}
+.po-upload-batch-summary {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+}
+.po-upload-batch-summary span {
+    color: var(--muted);
+    font-size: 12px;
+}
+.po-upload-batch-bar {
+    height: 4px;
+    margin-top: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-secondary);
+}
+.po-upload-batch-bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s;
+}
+.po-upload-batch {
+    gap: 0;
+}
+.po-upload-batch-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 2px;
+    border-bottom: 1px solid var(--separator);
+}
+.po-upload-batch-row:last-child {
+    border-bottom: 0;
+}
+.po-upload-batch-file-icon {
+    color: var(--muted);
+}
+.po-upload-batch-file {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+.po-upload-batch-file small {
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 11px;
+}
+.po-upload-batch-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 220px;
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.po-upload-batch-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+.po-upload-batch-row[data-tone='success'] .po-upload-batch-status {
+    color: var(--success);
+}
+.po-upload-batch-row[data-tone='error'] .po-upload-batch-status {
+    color: var(--danger);
+}
+.po-upload-inline-error p {
+    margin: 0;
+}

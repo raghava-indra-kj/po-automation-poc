@@ -19,7 +19,7 @@ import {
     saveRequest,
 } from '@/infra/api/po-automation/requests';
 import { getCustomer, listCustomerMaster } from '@/infra/api/po-automation/customer-master';
-import { listProducts } from '@/infra/api/po-automation/products';
+import { getProduct, listProducts, updateProduct } from '@/infra/api/po-automation/products';
 import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
 import RequestReviewPage from '../pages/request-review-page';
 import { clonePO } from './review-draft';
@@ -47,7 +47,11 @@ vi.mock('@/infra/api/po-automation/requests', () => ({
 
 vi.mock('@/infra/api/po-automation/customer-master', () => ({ listCustomerMaster: vi.fn(), getCustomer: vi.fn() }));
 
-vi.mock('@/infra/api/po-automation/products', () => ({ listProducts: vi.fn() }));
+vi.mock('@/infra/api/po-automation/products', () => ({
+    listProducts: vi.fn(),
+    getProduct: vi.fn(),
+    updateProduct: vi.fn(),
+}));
 
 const testI18n = i18next.createInstance();
 beforeAll(async () => {
@@ -64,6 +68,7 @@ function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
     return {
         contactSubmission: null,
         productImages: {},
+        printedGrandTotal: null,
         id: 11,
         reference: 'REQ-7K9M2X8P4Q6D',
         status: 'PENDING_REVIEW',
@@ -91,10 +96,9 @@ function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
                     description: 'Hair Color',
                     hsnCode: null,
                     quantity: '3.000',
-                    uom: null,
-                    packSize: null,
+                    uom: 'pieces',
                     unitPrice: '245.0000',
-                    taxRate: null,
+                    taxRate: '18.0000',
                     lineAmount: '735.00',
                 },
                 {
@@ -103,20 +107,13 @@ function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
                     description: 'Developer',
                     hsnCode: null,
                     quantity: '2.000',
-                    uom: null,
-                    packSize: null,
+                    uom: 'pieces',
                     unitPrice: '300.0000',
-                    taxRate: null,
+                    taxRate: '18.0000',
                     lineAmount: '600.00',
                 },
             ],
-            totals: {
-                subtotal: '1335.00',
-                discountAmount: null,
-                taxRate: null,
-                taxAmount: null,
-                grandTotal: '1335.00',
-            },
+            totals: { subtotal: '1335.00', taxAmount: '240.30', grandTotal: '1575.30' },
             requestedDeliveryDate: null,
             deliveryInstructions: null,
             paymentTerms: null,
@@ -419,7 +416,7 @@ describe('request review workspace', () => {
         expect(addresses.queryByRole('textbox', { name: 'Delivery Instructions' })).not.toBeInTheDocument();
         const items = within(screen.getByRole('region', { name: 'Items & Totals' }));
         const table = items.getByRole('grid');
-        const total = items.getByRole('textbox', { name: 'Grand Total' });
+        const total = items.getByLabelText('Order totals');
         expect(table.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         const terms = within(screen.getByRole('region', { name: 'Delivery & Terms' }));
         const date = terms.getAllByRole('group', { name: 'Delivery Date' })[0];
@@ -433,7 +430,6 @@ describe('request review workspace', () => {
 
     it.each([
         ['Billing Name', 'A'.repeat(256), 'Billing & Shipping'],
-        ['Grand Total', 'invalid', 'Items & Totals'],
         ['Notes', 'A'.repeat(10001), 'Delivery & Terms'],
         ['Delivery Instructions', 'A'.repeat(10001), 'Delivery & Terms'],
     ])('opens the merged section and focuses invalid %s when saving', async (label, value, section) => {
@@ -518,16 +514,16 @@ describe('request review workspace', () => {
 
     it('displays read-only totals, line amounts and unit prices in INR', async () => {
         const request = fixture({ status: 'ACCEPTED', purchaseOrderId: 35 });
-        request.po.totals.grandTotal = '1234567.89';
         request.po.items[0].unitPrice = '245.1234';
         vi.mocked(getRequest).mockResolvedValue(request);
         const user = userEvent.setup();
         renderReview();
-        expect(await screen.findByText('₹12,34,567.89')).toBeInTheDocument();
+        // 735.37 + 600.00, plus 18% on each line (132.37 + 108.00).
+        expect(await screen.findByText('₹1,575.74')).toBeInTheDocument();
         await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
         expect(within(details).getByText('₹245.1234')).toBeInTheDocument();
-        expect(within(details).getByText('₹735')).toBeInTheDocument();
+        expect(within(details).getByText('₹735.37')).toBeInTheDocument();
     });
     it('combines quantity and unit in read-only details without the product and packing headings', async () => {
         const request = fixture({ status: 'ACCEPTED', purchaseOrderId: 35 });
@@ -639,9 +635,11 @@ describe('request review workspace', () => {
         expect(screen.getByRole('textbox', { name: /^Quantity/ })).toHaveValue('4.000');
         await user.click(screen.getByRole('button', { name: 'Save Changes' }));
         await waitFor(() => expect(saveRequest).toHaveBeenCalledTimes(1));
+        // Line amounts are calculated by the server, so they are not sent.
+        const [first, second] = clonePO(fixture().po).items.map(({ lineAmount: _calculated, ...item }) => item);
         expect(vi.mocked(saveRequest).mock.calls[0][1].items).toEqual([
-            { ...clonePO(fixture().po).items[0], quantity: '4.000' },
-            { ...clonePO(fixture().po).items[1], quantity: '8.000' },
+            { ...first, quantity: '4.000' },
+            { ...second, quantity: '8.000' },
         ]);
     });
 
@@ -1116,8 +1114,9 @@ describe('Request decision workflow', () => {
         await screen.findByRole('heading', { name: 'Purchase Order' });
         await user.click(screen.getByRole('button', { name: 'Reject' }));
         const dialog = await screen.findByRole('dialog', { name: 'Reject Purchase Order' });
-        expect(within(dialog).queryByText('Velvet Roots')).not.toBeInTheDocument();
-        expect(within(dialog).queryByText('VRB-PO-1047')).not.toBeInTheDocument();
+        // The dialog names the PO being rejected.
+        expect(within(dialog).getByText('Velvet Roots')).toBeInTheDocument();
+        expect(within(dialog).getByText('VRB-PO-1047')).toBeInTheDocument();
         await user.click(
             within(screen.getByRole('dialog', { name: 'Reject Purchase Order' })).getByRole('button', {
                 name: 'Reject',
@@ -1207,6 +1206,8 @@ describe('line checks', () => {
             quantityStatus: 'FULL_SHIPPERS' as const,
             productUom: 'pieces',
             unitStatus: 'MATCH' as const,
+            expectedTaxRate: '18.00',
+            taxStatus: 'MATCH' as const,
             issues: [] as RequestDetails['lineChecks'][number]['issues'],
             keptIssues: [] as RequestDetails['lineChecks'][number]['keptIssues'],
             checkedAt: '2026-10-09T10:00:00+00:00',
@@ -1360,6 +1361,98 @@ describe('line checks', () => {
         },
     );
 
+    it('adds the missing conversion rule to the product from the line', async () => {
+        const base = fixture();
+        const items = base.po.items.map((item) => (item.lineNumber === 1 ? { ...item, uom: 'Box' } : item));
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                po: { ...base.po, items },
+                lineChecks: [
+                    check(1, {
+                        productId: 12,
+                        productName: 'Hair Color Cream',
+                        productUom: 'Tube',
+                        unitStatus: 'MISMATCH',
+                        issues: ['UNIT_MISMATCH'],
+                        unitConversionProblem: 'MISSING_RULE',
+                    }),
+                ],
+            }),
+        );
+        const stamp = '2026-10-30T10:00:00Z';
+        const details = {
+            id: 12,
+            sku: 'HC-1N',
+            name: 'Hair Color Cream',
+            uom: 'Tube',
+            shipperSize: 10,
+            listPrice: '245.0000',
+            taxRate: '18.00',
+            updatedAt: stamp,
+            createdAt: stamp,
+            discountSlabs: [],
+            unitConversions: [],
+        };
+        vi.mocked(getProduct).mockResolvedValue(details);
+        vi.mocked(updateProduct).mockResolvedValue(details);
+        const user = userEvent.setup();
+        renderReview();
+        await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
+
+        await user.type(screen.getByRole('textbox', { name: 'Number of Tube in one Box' }), '20');
+        await user.click(screen.getByRole('button', { name: 'Save rule' }));
+
+        await waitFor(() =>
+            expect(updateProduct).toHaveBeenCalledWith(
+                12,
+                expect.objectContaining({ unitConversions: [{ alternateUnit: 'Box', factor: '20' }] }),
+            ),
+        );
+    });
+
+    it('does not save a conversion rule with an invalid amount', async () => {
+        const base = fixture();
+        const items = base.po.items.map((item) => (item.lineNumber === 1 ? { ...item, uom: 'Box' } : item));
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                po: { ...base.po, items },
+                lineChecks: [
+                    check(1, {
+                        productId: 12,
+                        productUom: 'Tube',
+                        unitStatus: 'MISMATCH',
+                        issues: ['UNIT_MISMATCH'],
+                        unitConversionProblem: 'MISSING_RULE',
+                    }),
+                ],
+            }),
+        );
+        const stamp = '2026-10-30T10:00:00Z';
+        vi.mocked(getProduct).mockResolvedValue({
+            id: 12,
+            sku: 'HC-1N',
+            name: 'Hair Color Cream',
+            uom: 'Tube',
+            shipperSize: 10,
+            listPrice: '245.0000',
+            taxRate: '18.00',
+            updatedAt: stamp,
+            createdAt: stamp,
+            discountSlabs: [],
+            unitConversions: [],
+        });
+        vi.mocked(updateProduct).mockClear();
+        const user = userEvent.setup();
+        renderReview();
+        await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
+
+        await user.type(screen.getByRole('textbox', { name: 'Number of Tube in one Box' }), '0');
+        await user.click(screen.getByRole('button', { name: 'Save rule' }));
+
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        expect(updateProduct).not.toHaveBeenCalled();
+    });
+
     it('links to the product for a missing rule and refreshes the preview when focus returns', async () => {
         const base = fixture();
         const items = base.po.items.map((item) => (item.lineNumber === 1 ? { ...item, uom: 'Box' } : item));
@@ -1460,6 +1553,93 @@ describe('line checks', () => {
                 note: 'Agreed by phone',
             }),
         );
+    });
+
+    it('marks a line as verified only when every check passed', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1),
+                    check(2, { priceStatus: 'MISMATCH', expectedUnitPrice: '250.0000', issues: ['PRICE_MISMATCH'] }),
+                ],
+            }),
+        );
+        renderReview();
+        await screen.findByRole('button', { name: 'Show details for line 1' });
+
+        const badges = screen.getAllByRole('img', { name: /^Verified. Product, price, quantity and unit/ });
+        expect(badges).toHaveLength(1);
+        const first = screen.getByRole('button', { name: 'Show details for line 1' }).closest('tr, [role="row"]');
+        expect(first).toContainElement(badges[0]);
+    });
+
+    it('explains the expected format of a field in a tooltip, and not on self-explanatory fields', async () => {
+        const user = userEvent.setup();
+        renderReview();
+        await screen.findByRole('heading', { name: 'Purchase Order' });
+
+        expect(screen.queryByRole('button', { name: 'More about PO Number' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'More about Customer Name' })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
+        await user.hover(screen.getByRole('button', { name: 'More about Tax Rate (%)' }));
+        const tip = await screen.findByRole('tooltip');
+        expect(tip).toHaveTextContent('Enter the tax percentage.');
+        expect(
+            within(tip)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual(['5', '12', '18', '28']);
+    });
+
+    it('flags a line taxed at a different rate and offers our rate', async () => {
+        const request = fixture({
+            lineChecks: [
+                check(1, { taxStatus: 'MISMATCH', expectedTaxRate: '18.00', issues: ['TAX_MISMATCH'] }),
+                check(2),
+            ],
+        });
+        request.po.items[0].taxRate = '12.0000';
+        vi.mocked(getRequest).mockResolvedValue(request);
+        const user = userEvent.setup();
+        renderReview();
+        await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
+
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(within(details).getByText('PO 12% · ours 18%')).toBeInTheDocument();
+        const actions = within(details).getByRole('group', { name: 'Resolve Tax mismatch' });
+        expect(
+            within(actions)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['Use our tax rate', 'Keep customer tax rate', 'Remove line']);
+        // A line with an open tax issue is not verified.
+        expect(screen.getAllByRole('img', { name: /^Verified\./ })).toHaveLength(1);
+    });
+
+    it('shows the totals as incomplete until every line has a tax rate, and notes a different printed total', async () => {
+        const request = fixture({ printedGrandTotal: '2000.00' });
+        request.po.items[1].taxRate = null;
+        vi.mocked(getRequest).mockResolvedValue(request);
+        renderReview();
+
+        const totals = await screen.findByLabelText('Order totals');
+        expect(within(totals).getAllByText('Incomplete')).toHaveLength(3);
+        expect(totals).toHaveTextContent('Totals appear when every line has a quantity, a unit price and a tax rate.');
+        expect(within(totals).queryByText(/The PO shows/)).not.toBeInTheDocument();
+    });
+
+    it('calculates the totals from the lines and shows a different printed total next to them', async () => {
+        vi.mocked(getRequest).mockResolvedValue(fixture({ printedGrandTotal: '2000.00' }));
+        renderReview();
+
+        const totals = await screen.findByLabelText('Order totals');
+        expect(totals).toHaveTextContent('₹1,335');
+        expect(totals).toHaveTextContent('₹240.30');
+        expect(totals).toHaveTextContent('₹1,575.30');
+        expect(within(totals).getByText('The PO shows ₹2,000')).toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: 'Grand Total' })).not.toBeInTheDocument();
     });
 
     it('summarises the flags and explains why a line was flagged', async () => {
@@ -1563,7 +1743,7 @@ describe('line checks', () => {
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         const checks = within(screen.getByRole('region', { name: 'Product checks' })).getAllByRole('listitem');
-        expect(checks).toHaveLength(4);
+        expect(checks).toHaveLength(5);
         checks.forEach((entry) => expect(entry).toHaveClass('is-pass'));
         expect(checks[1]).toHaveTextContent('matches our price');
         const quantity = within(screen.getByRole('region', { name: 'Details for line 1' })).getByRole('textbox', {
@@ -1666,6 +1846,7 @@ describe('line checks', () => {
                     uom: 'L',
                     shipperSize: 5,
                     listPrice: '300.0000',
+                    taxRate: '18.00',
                     updatedAt: '2026-10-09T09:00:00+00:00',
                 },
             ],

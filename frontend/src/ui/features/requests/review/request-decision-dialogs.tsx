@@ -1,3 +1,4 @@
+import { DialogSubject } from '@/ui/components/dialog-subject';
 import { Button, Label, Modal, Spinner, TextArea, TextField } from '@heroui/react';
 import { AlertTriangle, CircleAlert, ExternalLink, FileText, XCircle } from 'lucide-react';
 import { useId } from 'react';
@@ -120,6 +121,7 @@ export function RejectRequestDialog({
     reason,
     error,
     validationError,
+    subject,
     onReasonChange,
     onClose,
     onConfirm,
@@ -130,6 +132,8 @@ export function RejectRequestDialog({
     reason: string;
     error: string | null;
     validationError: string | null;
+    /** The PO being rejected: customer name and PO number. */
+    subject?: { title: string; detail?: string };
     onReasonChange: (reason: string) => void;
     onClose: () => void;
     onConfirm: () => void;
@@ -152,6 +156,7 @@ export function RejectRequestDialog({
                             {!isPending && <Modal.CloseTrigger />}
                         </Modal.Header>
                         <Modal.Body className="po-review-decision-body">
+                            {subject && <DialogSubject tone="danger" title={subject.title} detail={subject.detail} />}
                             {isDirty && (
                                 <p className="po-review-decision-warning">
                                     <AlertTriangle size={17} aria-hidden="true" />

@@ -40,7 +40,6 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
                         "paymentTerms": "Net 30 days",
                         "deliveryInstructions": "Receiving bay\nCall first",
                         "requestedDeliveryDate": "2026-10-25",
-                        "totals": {"grandTotal": "999.12"},
                     },
                 ).status_code
                 == 200
@@ -92,7 +91,7 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
         orders = workbook["Purchase Orders"]
         items = workbook["Line Items"]
         assert orders.max_row == 22 and items.max_row == 43
-        assert orders.max_column == 25 and items.max_column == 13
+        assert orders.max_column == 23 and items.max_column == 12
         expected_order = sorted(before, key=lambda entry: (entry["createdAt"], entry["id"]), reverse=True)
         assert [row[0].value for row in list(orders.rows)[1:]] == [str(entry["id"]) for entry in expected_order]
         rows_by_id = {row[0].value: row for row in list(orders.rows)[1:]}
@@ -110,7 +109,7 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
         for prefix, party in [("Billing", "billTo"), ("Shipping", "shipTo")]:
             assert fields[f"{prefix} Name"].value == po[party]["name"]
             assert fields[f"{prefix} Address"].value == po[party]["address"]
-        assert fields["Grand Total (INR)"].value == 999.12
+        assert fields["Grand Total (INR)"].value == 8997.5
         assert fields["Grand Total (INR)"].number_format == "#,##0.00"
         assert fields["Grand Total (INR)"].font.bold
         assert fields["Notes"].value == "Reviewed ✓\nCall before delivery"
@@ -119,19 +118,17 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
         assert fields["Delivery Date"].value.date().isoformat() == "2026-10-25"
         for label, key in [
             ("Subtotal (INR)", "subtotal"),
-            ("Discount Amount (INR)", "discountAmount"),
-            ("Tax Rate", "taxRate"),
             ("Tax Amount (INR)", "taxAmount"),
         ]:
             assert fields[label].value == (float(po["totals"][key]) if po["totals"][key] is not None else None)
-        assert orders.freeze_panes == "C2" and orders.auto_filter.ref == "A1:Y22"
-        assert items.freeze_panes == "D2" and items.auto_filter.ref == "A1:M43"
+        assert orders.freeze_panes == "C2" and orders.auto_filter.ref == "A1:W22"
+        assert items.freeze_panes == "D2" and items.auto_filter.ref == "A1:L43"
         assert not orders.sheet_view.showGridLines and not items.sheet_view.showGridLines
         assert orders["A1"].fill.fgColor.rgb == "00153A5B"
         assert orders["A1"].font.color.rgb == "00FFFFFF" and orders["A1"].font.bold
         assert orders["A2"].fill.fgColor.rgb == "00F4F7FB"
         assert orders["A3"].fill.patternType is None
-        assert orders["Y2"].alignment.wrap_text and orders.column_dimensions["Y"].width == 55
+        assert orders["W2"].alignment.wrap_text and orders.column_dimensions["W"].width == 55
         assert workbook.properties.creator == "PO Automation"
         item_rows = list(items.rows)[1:]
         assert [int(item[0].value) for item in item_rows] == [entry["id"] for entry in expected_order for _ in range(2)]
@@ -207,10 +204,10 @@ def test_bulk_preserves_long_text_codes_precision_and_styles_single_export() -> 
     assert items["F2"].value == "=SUM(1,2)" and items["F2"].data_type == "s"
     assert items["F3"].value == data["items"][1]["description"].strip()
     assert items.row_dimensions[3].height == 409  # Long descriptions have readable wrapped rows.
-    assert items["K2"].value == "12345678901234.1234" and items["K2"].data_type == "s"
+    assert items["J2"].value == "12345678901234.1234" and items["J2"].data_type == "s"
     assert items["H2"].value == 25 and items["H2"].alignment.horizontal == "right"
-    assert items["L2"].value == 18 and items["L2"].number_format == '0.####"%"'
-    assert workbook["Purchase Orders"]["Y2"].value == data["notes"].strip()
+    assert items["K2"].value == 18 and items["K2"].number_format == '0.####"%"'
+    assert workbook["Purchase Orders"]["W2"].value == data["notes"].strip()
     assert workbook["Purchase Orders"].row_dimensions[2].height == 409
     workbook.close()
 

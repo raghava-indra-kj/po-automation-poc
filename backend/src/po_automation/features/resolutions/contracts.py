@@ -17,6 +17,8 @@ Action = Literal[
     "ROUND_UP_TO_ONE_SHIPPER",
     "KEEP_AS_ORDERED",
     "CONFIRM_CONVERSION",
+    "USE_OUR_TAX_RATE",
+    "KEEP_CUSTOMER_TAX_RATE",
 ]
 CustomerIssue = Literal["NEW_CUSTOMER", "NEW_ADDRESS"]
 CustomerAction = Literal["LINK_CUSTOMER", "CREATE_CUSTOMER", "LINK_ADDRESS", "ADD_ADDRESS"]
@@ -34,6 +36,8 @@ ALLOWED_ACTIONS: dict[str, frozenset[str]] = {
     "NOT_FULL_SHIPPERS": frozenset({"APPLY_ROUNDED_QTY", "KEEP_AS_ORDERED"}),
     "BELOW_ONE_SHIPPER": frozenset({"ROUND_UP_TO_ONE_SHIPPER", "KEEP_AS_ORDERED", "REMOVE_LINE"}),
     "UNIT_MISMATCH": frozenset({"CONFIRM_CONVERSION", "REMOVE_LINE"}),
+    "TAX_MISMATCH": frozenset({"USE_OUR_TAX_RATE", "KEEP_CUSTOMER_TAX_RATE", "REMOVE_LINE"}),
+    "MISSING_PO_TAX": frozenset({"USE_OUR_TAX_RATE", "REMOVE_LINE"}),
 }
 
 
@@ -97,7 +101,7 @@ class LineResolution(ApiSchema):
     line_number: int | None
     issue: Issue | CustomerIssue
     action: Action | CustomerAction
-    field: Literal["unit_price", "quantity", "product_code", "customer", "ship_to_address"] | None
+    field: Literal["unit_price", "quantity", "product_code", "tax_rate", "customer", "ship_to_address"] | None
     old_value: str | None
     new_value: str | None
     note: str | None

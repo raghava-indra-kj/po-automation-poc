@@ -49,7 +49,7 @@ export function buildReviewPatch(saved: ExtractedPO, draft: ExtractedPO): Review
     ] as const) {
         if (different(saved[key], draft[key])) patch[key] = draft[key];
     }
-    for (const key of ['buyer', 'supplier', 'billTo', 'shipTo', 'totals'] as const) {
+    for (const key of ['buyer', 'supplier', 'billTo', 'shipTo'] as const) {
         const differences: Record<string, unknown> = {};
         for (const field of Object.keys(draft[key])) {
             const originalValue = (saved[key] as Record<string, unknown>)[field];
@@ -59,7 +59,8 @@ export function buildReviewPatch(saved: ExtractedPO, draft: ExtractedPO): Review
         if (Object.keys(differences).length > 0) patch[key] = differences;
     }
     if (different(saved.items, draft.items)) {
-        patch.items = draft.items.map((item) => ({ ...item }));
+        // The server calculates line amounts and totals, so they are never sent.
+        patch.items = draft.items.map(({ lineAmount: _calculated, ...item }) => item);
     }
     return reviewPatchSchema.parse(patch);
 }
@@ -104,7 +105,6 @@ export function newReviewItem(items: POItem[]): POItem {
         hsnCode: null,
         quantity: null,
         uom: null,
-        packSize: null,
         unitPrice: null,
         taxRate: null,
         lineAmount: null,

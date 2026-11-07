@@ -634,6 +634,31 @@
         border-inline-start: 1px solid var(--border);
     }
 }
+/* Delivery & Terms: the delivery date always sits on its own row. The three text fields below it share a row
+   when there is room, then instructions on its own row with the other two side by side, then one column. */
+.po-review-field-grid.po-review-terms-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+.po-review-terms-grid > :nth-child(1) {
+    grid-column: 1 / -1;
+    max-width: 280px;
+}
+@container request-fields (min-width: 560px) {
+    .po-review-field-grid.po-review-terms-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .po-review-terms-grid > :nth-child(2) {
+        grid-column: 1 / -1;
+    }
+}
+@container request-fields (min-width: 840px) {
+    .po-review-field-grid.po-review-terms-grid {
+        grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+    }
+    .po-review-terms-grid > :nth-child(2) {
+        grid-column: auto;
+    }
+}
 .po-review-group-field-grid {
     grid-template-columns: minmax(0, 1fr);
 }
@@ -681,10 +706,44 @@
 .po-review-field-wide {
     grid-column: 1 / -1;
 }
+.po-review-field-label-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.po-review-field-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    color: var(--muted);
+    cursor: help;
+}
+.po-review-field-help:hover,
+.po-review-field-help:focus-visible {
+    color: var(--accent);
+}
+.po-review-field-help-content p {
+    margin: 0;
+}
+.po-review-field-help-content ul {
+    margin: 2px 0 0;
+    padding-left: 16px;
+}
 .po-review-field-label {
     font-size: 11.5px;
     font-weight: 620;
     color: var(--muted);
+}
+/* Every label row is the same height, with or without a help icon, so fields in a row line up. */
+.po-review-field > .po-review-field-label,
+.po-review-field > .po-review-field-label-row {
+    display: inline-flex;
+    align-items: center;
+    min-height: 18px;
+    align-self: flex-start;
 }
 .po-review-field .po-review-field-control {
     width: 100%;
@@ -843,6 +902,20 @@
     flex-direction: column;
     gap: 3px;
     min-width: 145px;
+}
+.po-review-item-identity .po-review-item-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: inherit;
+    color: inherit;
+}
+.po-review-item-identity .po-line-verified {
+    display: inline-flex;
+    flex: 0 0 auto;
+    color: var(--success);
+    cursor: default;
 }
 .po-review-item-identity strong {
     overflow: hidden;
@@ -1271,4 +1344,52 @@
 }
 .po-review-duplicate-dialog .po-review-decision-error {
     color: var(--danger);
+}
+/* Order totals: calculated from the lines and read-only, so a short summary instead of input fields. */
+.po-review-totals-summary {
+    display: grid;
+    gap: 6px;
+    max-width: 420px;
+    margin: 0 0 0 auto;
+    font-size: 13px;
+}
+.po-review-totals-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+.po-review-totals-row dt {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted);
+}
+.po-review-totals-row dd {
+    display: grid;
+    justify-items: end;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+.po-review-totals-row.is-grand {
+    padding-top: 8px;
+    border-top: 1px solid var(--separator);
+    font-size: 15px;
+}
+.po-review-totals-row.is-grand dt {
+    color: var(--foreground);
+    font-weight: 650;
+}
+.po-review-totals-row.is-grand dd {
+    font-weight: 700;
+}
+.po-review-totals-printed {
+    color: var(--warning);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+.po-review-totals-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
 }

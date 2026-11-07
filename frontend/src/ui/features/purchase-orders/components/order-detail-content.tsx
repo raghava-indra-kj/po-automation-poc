@@ -274,13 +274,6 @@ export function OrderDetailContent({
                                     kind: 'money',
                                 },
                                 {
-                                    path: 'totals.discountAmount',
-                                    label: 'review.fields.discountAmount',
-                                    value: po.totals.discountAmount,
-                                    kind: 'money',
-                                },
-                                { path: 'totals.taxRate', label: 'review.fields.taxRate', value: po.totals.taxRate },
-                                {
                                     path: 'totals.taxAmount',
                                     label: 'review.fields.taxAmount',
                                     value: po.totals.taxAmount,

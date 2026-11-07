@@ -3,6 +3,7 @@ import { CircleAlert, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ProductSummary } from '@/infra/api/po-automation/contracts/products';
 import { commonNamespace } from '@/infra/i18n/namespaces';
+import { DialogSubject } from '@/ui/components/dialog-subject';
 import { ProductImage } from './product-image';
 
 export function ProductDeleteDialog({
@@ -37,10 +38,15 @@ export function ProductDeleteDialog({
                         </Modal.Header>
                         <Modal.Body className="po-products-dialog-body">
                             {product && (
-                                <div className="po-product-inline">
-                                    <ProductImage url={product.imageUrl} />
-                                    <p>{t('products.delete.description', { sku: product.sku, name: product.name })}</p>
-                                </div>
+                                <>
+                                    <DialogSubject
+                                        tone="danger"
+                                        leading={<ProductImage url={product.imageUrl} />}
+                                        title={product.name}
+                                        detail={`SKU ${product.sku}`}
+                                    />
+                                    <p className="po-dialog-note">{t('products.delete.description')}</p>
+                                </>
                             )}
                             {error && (
                                 <p className="po-products-form-error" role="alert">

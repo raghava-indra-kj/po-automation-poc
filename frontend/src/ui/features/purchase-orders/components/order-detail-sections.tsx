@@ -5,7 +5,6 @@ import type { OrderDetails } from '@/infra/api/po-automation/contracts/orders';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { DetailField } from '@/ui/components/detail-field';
 import { SectionCard } from '@/ui/components/section-card';
-import { formatOrderTaxRate } from '../order-detail-format';
 import { formatAcceptedAt, formatOrderAmount, formatOrderDate } from '../orders-format';
 import { OrderItemsTable } from './order-items-table';
 
@@ -138,14 +137,6 @@ export function OrderTotalsCard({ order }: { order: OrderDetails }) {
                 <div className="po-order-detail-total-row">
                     <span>{t('review.fields.subtotal')}</span>
                     <span>{formatOrderAmount(totals.subtotal)}</span>
-                </div>
-                <div className="po-order-detail-total-row">
-                    <span>{t('review.fields.discountAmount')}</span>
-                    <span>{formatOrderAmount(totals.discountAmount)}</span>
-                </div>
-                <div className="po-order-detail-total-row">
-                    <span>{t('review.fields.taxRate')}</span>
-                    <span>{formatOrderTaxRate(totals.taxRate)}</span>
                 </div>
                 <div className="po-order-detail-total-row">
                     <span>{t('review.fields.taxAmount')}</span>

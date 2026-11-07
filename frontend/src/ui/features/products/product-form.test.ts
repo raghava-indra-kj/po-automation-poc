@@ -17,6 +17,7 @@ function draft(overrides: Partial<ProductDraft> = {}): ProductDraft {
         uom: 'Bottle',
         shipperSize: '24',
         listPrice: '850',
+        taxRate: '18.00',
         discountSlabs: [],
         unitConversions: [],
         ...overrides,
@@ -43,6 +44,7 @@ describe('product form validation', () => {
             uom: 'Bottle',
             shipperSize: 24,
             listPrice: '850',
+            taxRate: '18.00',
             discountSlabs: [
                 { minQuantity: '1', maxQuantity: '47', discountPct: '0' },
                 { minQuantity: '48', maxQuantity: '95', discountPct: '5' },
@@ -61,6 +63,7 @@ describe('product form validation', () => {
             uom: 'products.form.errors.required',
             shipperSize: 'products.form.errors.shipperSize',
             listPrice: 'products.form.errors.price',
+            taxRate: 'products.form.errors.taxRate',
         });
         expect(validateProductDraft(draft({ shipperSize: '2.5' })).errors.shipperSize).toBe(
             'products.form.errors.shipperSize',
@@ -134,6 +137,7 @@ describe('product drafts', () => {
             uom,
             shipperSize: 1,
             listPrice: '100',
+            taxRate: '18.00',
             createdAt: '2026-11-07T00:00:00Z',
             updatedAt: '2026-11-07T00:00:00Z',
             unitConversions: [],
@@ -187,6 +191,7 @@ describe('product drafts', () => {
             uom: 'Bottle',
             shipperSize: 24,
             listPrice: '850.0000',
+            taxRate: '18.00',
             updatedAt: '2026-10-30T10:00:00Z',
             createdAt: '2026-10-30T10:00:00Z',
             discountSlabs: [{ id: 1, minQuantity: '96.000', maxQuantity: null, discountPct: '10.00' }],

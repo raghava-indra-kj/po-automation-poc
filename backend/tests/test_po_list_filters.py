@@ -1,13 +1,17 @@
 """Shared list filters operate before pagination and use stored PO business fields."""
 
+from decimal import Decimal
+
 import pytest
 from test_po_ai_pipeline import sample_po
 from test_po_review_api import application as application
 from test_po_review_api import create_request
 
+from po_automation.infra.database.models.orders import PORequest, PurchaseOrder
+
 
 def seed_orders(application):
-    client, _factory, _app, _ai = application
+    client, factory, _app, _ai = application
     ids = []
     for number, customer, date, amount in [
         ("A", "Alpha Ltd", "2026-10-01", "10000.00"),
@@ -18,11 +22,15 @@ def seed_orders(application):
         data = sample_po()
         data.update(poNumber=f"FILTER-{number}-UNIQUE", poDate=date)
         data["buyer"]["name"] = customer
-        data["totals"]["grandTotal"] = amount
         request_id, _ = create_request(application, data=data)
         accepted = client.post(f"/api/v1/requests/{request_id}/accept")
         assert accepted.status_code == 200, accepted.text
-        ids.append((request_id, accepted.json()["purchaseOrderId"]))
+        order_id = accepted.json()["purchaseOrderId"]
+        # Totals are calculated from the lines; set the stored values directly to test the amount filters.
+        with factory.begin() as session:
+            session.get(PORequest, request_id).grand_total = Decimal(amount)
+            session.get(PurchaseOrder, order_id).grand_total = Decimal(amount)
+        ids.append((request_id, order_id))
     return ids
 
 
@@ -79,7 +87,7 @@ def test_requests_with_unknown_business_fields_remain_until_the_corresponding_fi
     data = sample_po()
     data.update(poNumber="UNKNOWN", poDate=None)
     data["buyer"]["name"] = None
-    data["totals"]["grandTotal"] = None
+    data["items"][0]["unitPrice"] = None  # Without a price the total cannot be calculated.
     create_request(application, data=data)
     assert client.get("/api/v1/requests").json()["total"] == 5
     assert client.get("/api/v1/requests", params={"dateFrom": "2026-01-01"}).json()["total"] == 4

@@ -112,8 +112,22 @@ def seed_sample_master_data(factory: sessionmaker[Session]) -> None:
     with factory.begin() as session:
         session.add_all(
             [
-                Product(sku="HC-1N", name="Hair Color 1N", uom="pieces", shipper_size=1, list_price=Decimal("245")),
-                Product(sku="DEV-20", name="Developer", uom="L", shipper_size=1, list_price=Decimal("300")),
+                Product(
+                    sku="HC-1N",
+                    name="Hair Color 1N",
+                    uom="pieces",
+                    shipper_size=1,
+                    list_price=Decimal("245"),
+                    tax_rate=Decimal("18"),
+                ),
+                Product(
+                    sku="DEV-20",
+                    name="Developer",
+                    uom="L",
+                    shipper_size=1,
+                    list_price=Decimal("300"),
+                    tax_rate=Decimal("18"),
+                ),
             ]
         )
         customer = Customer(name="Demo Salons")

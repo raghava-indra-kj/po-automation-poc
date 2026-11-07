@@ -14,6 +14,8 @@ Issue = Literal[
     "NOT_FULL_SHIPPERS",
     "BELOW_ONE_SHIPPER",
     "UNIT_MISMATCH",
+    "TAX_MISMATCH",
+    "MISSING_PO_TAX",
 ]
 UnitConversionProblem = Literal[
     "MISSING_UNIT", "MISSING_RULE", "MISSING_QUANTITY", "PRICE_BASIS_UNCLEAR", "UNSUPPORTED_PRECISION"
@@ -51,6 +53,9 @@ class LineCheck(ApiSchema):
     # The product's unit, read live like its name; the line's own unit is on the line.
     product_uom: str | None
     unit_status: Literal["MATCH", "MISMATCH", "NOT_CHECKED"]
+    # The product's tax rate, compared with the line's own rate.
+    expected_tax_rate: Decimal | None = None
+    tax_status: Literal["MATCH", "MISMATCH", "MISSING_PO_TAX", "NOT_CHECKED"] = "NOT_CHECKED"
     unit_conversion: UnitConversion | None = None
     unit_conversion_problem: UnitConversionProblem | None = None
     issues: list[Issue]

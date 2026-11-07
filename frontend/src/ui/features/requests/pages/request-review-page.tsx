@@ -41,6 +41,8 @@ import { DiscardChangesDialog } from '@/ui/components/discard-changes-dialog';
 import { ErrorState } from '@/ui/components/error-state';
 import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
 import { ReviewSection } from '../review/review-section';
+import { calculateTotals } from '../review/amounts';
+import { TotalsSummary } from '../review/totals-summary';
 import { ResizableReviewWorkspace } from '../review/resizable-review-workspace';
 import { StatusChip } from '@/ui/components/status-chip';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
@@ -99,22 +101,19 @@ const addressFields: FieldDescription[] = [
 ];
 const totalFields: FieldDescription[] = [
     { path: 'totals.subtotal', labelKey: 'review.fields.subtotal', kind: 'money' },
-    { path: 'totals.discountAmount', labelKey: 'review.fields.discountAmount', kind: 'money' },
-    { path: 'totals.taxRate', labelKey: 'review.fields.taxRate', kind: 'decimal' },
     { path: 'totals.taxAmount', labelKey: 'review.fields.taxAmount', kind: 'money' },
     { path: 'totals.grandTotal', labelKey: 'review.fields.grandTotal', kind: 'money' },
 ];
 const termsFields: FieldDescription[] = [
-    { path: 'requestedDeliveryDate', labelKey: 'review.fields.requestedDeliveryDate', kind: 'date', wide: true },
+    { path: 'requestedDeliveryDate', labelKey: 'review.fields.requestedDeliveryDate', kind: 'date' },
     {
         path: 'deliveryInstructions',
         labelKey: 'review.fields.deliveryInstructions',
         kind: 'multiline',
         maxLength: 10000,
-        wide: true,
     },
-    { path: 'paymentTerms', labelKey: 'review.fields.paymentTerms', kind: 'multiline', maxLength: 10000, wide: true },
-    { path: 'notes', labelKey: 'review.fields.notes', kind: 'multiline', maxLength: 10000, wide: true },
+    { path: 'paymentTerms', labelKey: 'review.fields.paymentTerms', kind: 'multiline', maxLength: 10000 },
+    { path: 'notes', labelKey: 'review.fields.notes', kind: 'multiline', maxLength: 10000 },
 ];
 
 const reviewSectionPaths = {
@@ -148,6 +147,8 @@ type FieldsProps = {
     errors: Record<string, string>;
     groupLabel?: string;
     totals?: boolean;
+    /** `terms` lays the delivery and terms fields out by the space available. */
+    layout?: 'terms';
 };
 
 function ReviewFields({
@@ -159,13 +160,14 @@ function ReviewFields({
     errors,
     groupLabel,
     totals,
+    layout,
 }: FieldsProps) {
     const { t } = useTranslation(commonNamespace);
     return (
         <div className="po-review-fields-container" role={groupLabel ? 'group' : undefined} aria-label={groupLabel}>
             {groupLabel && <h4>{groupLabel}</h4>}
             <div
-                className={`po-review-field-grid${groupLabel ? ' po-review-group-field-grid' : ''}${totals ? ' po-review-totals-grid' : ''}`}
+                className={`po-review-field-grid${groupLabel ? ' po-review-group-field-grid' : ''}${totals ? ' po-review-totals-grid' : ''}${layout === 'terms' ? ' po-review-terms-grid' : ''}`}
             >
                 {definitions.map((field) => (
                     <ReviewField
@@ -252,8 +254,9 @@ export default function RequestReviewPage() {
         const fields = editorScrollRef.current?.querySelectorAll<HTMLElement>('[data-review-path]');
         const field = fields && Array.from(fields).find((element) => element.dataset.reviewPath === path);
         const control =
-            field?.querySelector<HTMLElement>('[role="spinbutton"], input:not([type="hidden"]), textarea, button') ??
-            field;
+            field?.querySelector<HTMLElement>(
+                '[role="spinbutton"], input:not([type="hidden"]), textarea, button:not(.po-review-field-help)',
+            ) ?? field;
         control?.focus({ preventScroll: true });
         control?.scrollIntoView?.({ block: 'nearest' });
     }
@@ -491,6 +494,8 @@ export default function RequestReviewPage() {
         const patchResult = validateReviewPatch(savedPO, draft);
         const errors: Record<string, string> = patchResult.success ? {} : { ...patchResult.errors };
         for (const issue of acceptanceIssues(draft)) {
+            const lineField = /\]\.(productCode|uom|unitPrice|taxRate)$/.exec(issue.path)?.[1] as
+                'productCode' | 'uom' | 'unitPrice' | 'taxRate' | undefined;
             const requiredKey =
                 issue.path === 'poNumber'
                     ? 'poNumber'
@@ -500,7 +505,7 @@ export default function RequestReviewPage() {
                         ? 'customerName'
                         : issue.path === 'supplier.name'
                           ? 'supplierName'
-                          : 'description';
+                          : (lineField ?? 'description');
             errors[issue.path] =
                 issue.kind === 'required'
                     ? t(`review.validation.required.${requiredKey}`)
@@ -605,6 +610,10 @@ export default function RequestReviewPage() {
     }
 
     const request = requestQuery.data;
+    // Names the PO in the reject and leave-without-saving dialogs.
+    const dialogSubject = request
+        ? { title: request.po.buyer.name || request.reference, detail: request.po.poNumber ?? undefined }
+        : undefined;
     const isProcessing = request?.status === 'PROCESSING';
     const extractionFailed = request?.status === 'FAILED';
     const showForm = !isProcessing && !extractionFailed;
@@ -1095,14 +1104,9 @@ export default function RequestReviewPage() {
                                                 conversionError={conversionError}
                                             />
                                             <div className="po-review-totals" data-review-path="totals" tabIndex={-1}>
-                                                <ReviewFields
-                                                    totals
-                                                    definitions={totalFields}
-                                                    draft={draft}
-                                                    isReadOnly={isReadOnly}
-                                                    displayValue={!editable}
-                                                    onChange={change}
-                                                    errors={fieldErrors}
+                                                <TotalsSummary
+                                                    totals={calculateTotals(draft.items)}
+                                                    printedGrandTotal={request.printedGrandTotal}
                                                 />
                                             </div>
                                         </ReviewSection>
@@ -1114,6 +1118,7 @@ export default function RequestReviewPage() {
                                         >
                                             <ReviewFields
                                                 definitions={termsFields}
+                                                layout="terms"
                                                 draft={draft}
                                                 isReadOnly={isReadOnly}
                                                 displayValue={!editable}
@@ -1200,7 +1205,7 @@ export default function RequestReviewPage() {
                 )
             )}
             <Toast.Provider queue={saveToasts} placement="bottom end" />
-            <DiscardChangesDialog blocker={blocker} isSaving={saving.isPending || deciding} />
+            <DiscardChangesDialog blocker={blocker} isSaving={saving.isPending || deciding} subject={dialogSubject} />
             <ResolveLineDialog
                 target={resolveTarget}
                 request={requestQuery.data}
@@ -1245,6 +1250,7 @@ export default function RequestReviewPage() {
             />
             <RejectRequestDialog
                 isOpen={rejectOpen}
+                subject={dialogSubject}
                 isPending={rejecting.isPending}
                 isDirty={isDirty}
                 reason={rejectionReason}

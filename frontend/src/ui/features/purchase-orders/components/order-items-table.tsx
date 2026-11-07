@@ -8,7 +8,7 @@ import { formatOrderAmount } from '../orders-format';
 
 type OrderItemsTableProps = { items: POItem[] };
 
-/** Read-only HeroUI v3 table. Product details include code, pack size and HSN without an oversized grid. */
+/** Read-only HeroUI v3 table. Product details include code and HSN without an oversized grid. */
 export function OrderItemsTable({ items }: OrderItemsTableProps) {
     const { t } = useTranslation(commonNamespace);
     return (
@@ -41,9 +41,6 @@ export function OrderItemsTable({ items }: OrderItemsTableProps) {
                                             {t('orders.detail.items.productCode')}: {item.productCode || '—'}
                                         </span>
                                         <div className="po-order-detail-product-meta">
-                                            <span>
-                                                {t('orders.detail.items.pack')}: {item.packSize || '—'}
-                                            </span>
                                             <span>
                                                 {t('orders.detail.items.hsn')}: {item.hsnCode || '—'}
                                             </span>

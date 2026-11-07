@@ -127,7 +127,7 @@ def test_seed_and_repeated_reset_restore_all_original_files(application, monkeyp
     assert all(originals.values())
     first = original[0]
     body = client.get(f"/api/v1/products/{first['id']}").json()
-    body = {key: body[key] for key in ("sku", "name", "uom", "shipperSize", "listPrice")}
+    body = {key: body[key] for key in ("sku", "name", "uom", "shipperSize", "listPrice", "taxRate")}
     assert upload(client, body, first["id"], blob=image_bytes()).status_code == 200
     assert upload(client, product_body(sku="CUSTOM"), blob=image_bytes()).status_code == 201
     orphan = service.images.stage(image_bytes())

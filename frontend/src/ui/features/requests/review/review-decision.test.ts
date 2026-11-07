@@ -15,16 +15,15 @@ const validPO: ExtractedPO = {
             lineNumber: 1,
             description: 'Color cream',
             quantity: '2.000',
-            productCode: null,
+            productCode: 'HC-1N',
             hsnCode: null,
-            uom: null,
-            packSize: null,
-            unitPrice: null,
-            taxRate: null,
+            uom: 'pieces',
+            unitPrice: '245',
+            taxRate: '18',
             lineAmount: null,
         },
     ],
-    totals: { subtotal: null, discountAmount: null, taxRate: null, taxAmount: null, grandTotal: null },
+    totals: { subtotal: null, taxAmount: null, grandTotal: null },
     requestedDeliveryDate: null,
     deliveryInstructions: null,
     paymentTerms: null,
@@ -62,6 +61,18 @@ describe('local acceptance guidance', () => {
             { path: 'items[0].description', kind: 'required' },
             { path: 'items[0].quantity', kind: 'positive' },
             { path: 'items[1].quantity', kind: 'positive' },
+        ]);
+    });
+    it('requires everything a line amount is calculated from', () => {
+        const blank: ExtractedPO = {
+            ...validPO,
+            items: [{ ...validPO.items[0], productCode: ' ', uom: null, unitPrice: null, taxRate: null }],
+        };
+        expect(acceptanceIssues(blank).map((issue) => issue.path)).toEqual([
+            'items[0].productCode',
+            'items[0].uom',
+            'items[0].unitPrice',
+            'items[0].taxRate',
         ]);
     });
     it('enforces a trimmed, non-empty, maximum 1000-character rejection reason', () => {

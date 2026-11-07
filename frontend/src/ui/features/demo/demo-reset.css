@@ -61,10 +61,6 @@
     font-size: 14px;
     line-height: 1.55;
 }
-.po-demo-confirmation p + p {
-    color: var(--muted);
-    font-size: 13px;
-}
 .po-demo-error {
     display: flex;
     align-items: flex-start;

@@ -32,6 +32,7 @@ HAIR_COLOR = {
     "uom": "pieces",
     "shipperSize": 24,
     "listPrice": "250",
+    "taxRate": "18",
     "discountSlabs": [
         {"minQuantity": "1", "maxQuantity": "23", "discountPct": "0"},
         {"minQuantity": "24", "maxQuantity": None, "discountPct": "2"},
@@ -157,9 +158,20 @@ def test_backfill_checks_only_pending_review_requests(application) -> None:
     client, factory, _app, _ai = application
     # Products matching the sample PO exactly, so the second request can be accepted.
     create_product(
-        client, {"sku": "HC-1N", "name": "Hair Color 1N", "uom": "pieces", "shipperSize": 1, "listPrice": "245"}
+        client,
+        {
+            "sku": "HC-1N",
+            "name": "Hair Color 1N",
+            "uom": "pieces",
+            "shipperSize": 1,
+            "listPrice": "245",
+            "taxRate": "18",
+        },
     )
-    create_product(client, {"sku": "DEV-20", "name": "Developer", "uom": "L", "shipperSize": 1, "listPrice": "300"})
+    create_product(
+        client,
+        {"sku": "DEV-20", "name": "Developer", "uom": "L", "shipperSize": 1, "listPrice": "300", "taxRate": "18"},
+    )
     pending_id, _ = create_request(application)
     accepted_id, _ = create_request(application, data={**sample_po(), "poNumber": "D-2026-111"})
     assert client.post(f"/api/v1/requests/{accepted_id}/accept").status_code == 200

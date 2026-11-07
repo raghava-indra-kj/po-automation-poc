@@ -8,9 +8,10 @@ import type { LineResolution } from '@/infra/api/po-automation/contracts/resolut
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestAmount, formatRequestQuantity } from '../requests-format';
-import { LineCheckDetails, LineCheckFlags, type LineResolveHandler } from './line-check-flags';
+import { LineCheckDetails, LineCheckFlags, LineVerifiedBadge, type LineResolveHandler } from './line-check-flags';
 import { isLineLocked } from './line-check-issues';
 import { ProductImage } from '../../products/components/product-image';
+import { calculateLineAmount } from './amounts';
 import { newReviewItem } from './review-draft';
 import { ReviewField } from './review-field';
 import type { WarningTarget } from './review-warnings';
@@ -35,7 +36,7 @@ type RequestItemsEditorProps = {
 };
 
 /** On flagged lines these change only through resolution actions, so every change is recorded. */
-const LOCKED_WHEN_FLAGGED: ReadonlySet<EditableItemKey> = new Set(['productCode', 'quantity', 'unitPrice']);
+const LOCKED_WHEN_FLAGGED: ReadonlySet<EditableItemKey> = new Set(['productCode', 'quantity', 'unitPrice', 'taxRate']);
 
 type EditableItemKey = Exclude<keyof POItem, 'lineNumber'>;
 type ItemLabelKey = `review.items.${keyof typeof commonMessages.review.items}`;
@@ -45,16 +46,17 @@ export const itemFieldConfig: {
     kind?: 'decimal' | 'money' | 'multiline';
     maxLength?: number;
     required?: boolean;
+    calculated?: boolean;
 }[] = [
     { key: 'description', titleKey: 'review.items.description', maxLength: 10000, required: true },
-    { key: 'productCode', titleKey: 'review.items.productCode', maxLength: 100 },
+    { key: 'productCode', titleKey: 'review.items.productCode', maxLength: 100, required: true },
     { key: 'hsnCode', titleKey: 'review.items.hsnCode', maxLength: 20 },
     { key: 'quantity', titleKey: 'review.items.quantity', kind: 'decimal', required: true },
-    { key: 'uom', titleKey: 'review.items.uom', maxLength: 40 },
-    { key: 'packSize', titleKey: 'review.items.packSize', maxLength: 100 },
-    { key: 'unitPrice', titleKey: 'review.items.unitPrice', kind: 'money' },
-    { key: 'taxRate', titleKey: 'review.items.taxRate', kind: 'decimal' },
-    { key: 'lineAmount', titleKey: 'review.items.lineAmount', kind: 'money' },
+    { key: 'uom', titleKey: 'review.items.uom', maxLength: 40, required: true },
+    { key: 'unitPrice', titleKey: 'review.items.unitPrice', kind: 'money', required: true },
+    { key: 'taxRate', titleKey: 'review.items.taxRate', kind: 'decimal', required: true },
+    // Calculated from quantity and unit price; shown, never typed in.
+    { key: 'lineAmount', titleKey: 'review.items.lineAmount', kind: 'money', calculated: true },
 ];
 
 /** Compact HeroUI table with an expandable, full-field editor beneath each item. */
@@ -140,10 +142,11 @@ export function RequestItemsEditor({
                         const { key } = config;
                         if (displayValue && key === 'uom') return null;
                         const path = 'items[' + currentIndex + '].' + key;
-                        const value =
-                            displayValue && key === 'quantity' && (selected.quantity !== null || selected.uom?.trim())
-                                ? formatRequestQuantity(selected.quantity, selected.uom)
-                                : selected[key];
+                        const value = config.calculated
+                            ? calculateLineAmount(selected.quantity, selected.unitPrice)
+                            : displayValue && key === 'quantity' && (selected.quantity !== null || selected.uom?.trim())
+                              ? formatRequestQuantity(selected.quantity, selected.uom)
+                              : selected[key];
                         return (
                             <ReviewField
                                 key={path}
@@ -157,7 +160,7 @@ export function RequestItemsEditor({
                                 isReadOnly={
                                     isReadOnly || (LOCKED_WHEN_FLAGGED.has(key) && isFlagged(selected.lineNumber))
                                 }
-                                displayValue={displayValue}
+                                displayValue={displayValue || config.calculated}
                                 className={key === 'description' ? 'po-review-field-wide' : undefined}
                                 onChange={(next) => updateField(key, next)}
                                 error={errors[path]}
@@ -213,7 +216,10 @@ export function RequestItemsEditor({
                                             <div className="po-review-item-product">
                                                 <ProductImage size="sm" url={productImages[item.lineNumber]} />
                                                 <div className="po-review-item-identity">
-                                                    <strong>{item.description || t('review.items.unnamed')}</strong>
+                                                    <span className="po-review-item-name">
+                                                        <strong>{item.description || t('review.items.unnamed')}</strong>
+                                                        <LineVerifiedBadge check={checksByLine.get(item.lineNumber)} />
+                                                    </span>
                                                     <span>
                                                         {item.productCode ||
                                                             t('review.items.line', { number: item.lineNumber })}
@@ -223,11 +229,11 @@ export function RequestItemsEditor({
                                             <LineCheckFlags check={checksByLine.get(item.lineNumber)} />
                                         </Table.Cell>
                                         <Table.Cell className="po-review-item-quantity">
-                                            {displayValue
-                                                ? formatRequestQuantity(item.quantity, item.uom)
-                                                : formatRequestQuantity(item.quantity, null)}
+                                            {formatRequestQuantity(item.quantity, item.uom)}
                                         </Table.Cell>
-                                        <Table.Cell>{formatRequestAmount(item.lineAmount)}</Table.Cell>
+                                        <Table.Cell>
+                                            {formatRequestAmount(calculateLineAmount(item.quantity, item.unitPrice))}
+                                        </Table.Cell>
                                         <Table.Cell>
                                             <div className="po-review-item-actions">
                                                 <Button

@@ -41,6 +41,7 @@ from ..resolutions.service import (
     guard_flagged_edits,
     load_resolutions,
 )
+from .amounts import recalculate_request
 from .contracts import (
     AcceptedOrder,
     CustomerList,
@@ -152,6 +153,12 @@ class PurchaseOrderService:
                 409, "Request not editable", "Only Requests pending review can be changed.", "requests.not_editable"
             )
 
+    def _refresh_warnings(self, session: Session, request: PORequest) -> None:
+        po = self._po_data(request, self._draft_items(session, request.id))
+        request.extraction_warnings = extraction_warnings(
+            po, printed_grand_total=request.printed_grand_total, calculated_grand_total=request.grand_total
+        )
+
     @staticmethod
     def _po_data(
         header: PORequest | PurchaseOrder, items: list[PORequestItem] | list[PurchaseOrderItem]
@@ -176,8 +183,6 @@ class PurchaseOrderService:
                 "ship_to": {"name": header.ship_to_name, "address": header.ship_to_address},
                 "totals": {
                     "subtotal": header.subtotal,
-                    "discount_amount": header.discount_amount,
-                    "tax_rate": header.tax_rate,
                     "tax_amount": header.tax_amount,
                     "grand_total": header.grand_total,
                 },
@@ -371,6 +376,7 @@ class PurchaseOrderService:
                     received_at=self._timestamp(document.received_at),
                 ),
                 po=po,
+                printed_grand_total=request.printed_grand_total,
                 product_images=self._request_images(session, request.id),
                 sender_email=request.sender_email,
                 email_subject=request.email_subject,
@@ -426,9 +432,6 @@ class PurchaseOrderService:
                 if section in updates:
                     for name, value in updates[section].items():
                         setattr(request, f"{prefix}_{name}", value)
-            if "totals" in updates:
-                for name, value in updates["totals"].items():
-                    setattr(request, name, value)
             if "items" in updates:
                 guard_flagged_edits(session, request.id, updates["items"])
                 session.execute(delete(PORequestItem).where(PORequestItem.request_id == request.id))
@@ -439,9 +442,8 @@ class PurchaseOrderService:
                 refresh_line_checks(session, request.id, now=utc_database_now())
             # Corrected buyer or ship-to details may now match the customer master; existing links are kept.
             link_request(session, request)
-            session.flush()
-            po = self._po_data(request, self._draft_items(session, request.id))
-            request.extraction_warnings = extraction_warnings(po)
+            recalculate_request(session, request)
+            self._refresh_warnings(session, request)
         return self.get_request(request_id)
 
     def resolve_line(self, request_id: int | str, line_number: int, body: ResolutionBody) -> RequestDetails:
@@ -450,8 +452,8 @@ class PurchaseOrderService:
             request = self._request(session, request_id, lock=True)
             self._editable(request)
             apply_resolution(session, request.id, line_number, body, now=utc_database_now())
-            po = self._po_data(request, self._draft_items(session, request.id))
-            request.extraction_warnings = extraction_warnings(po)
+            recalculate_request(session, request)
+            self._refresh_warnings(session, request)
         return self.get_request(request_id)
 
     def resolve_customer(self, request_id: int | str, body: CustomerResolutionBody) -> RequestDetails:
@@ -495,6 +497,15 @@ class PurchaseOrderService:
                 issues.append(f"items[{index}].description")
             if item.quantity is None or item.quantity <= 0:
                 issues.append(f"items[{index}].quantity")
+            # Everything an amount is calculated from must be on the line.
+            if not item.product_code or not item.product_code.strip():
+                issues.append(f"items[{index}].productCode")
+            if not item.uom or not item.uom.strip():
+                issues.append(f"items[{index}].uom")
+            if item.unit_price is None:
+                issues.append(f"items[{index}].unitPrice")
+            if item.tax_rate is None:
+                issues.append(f"items[{index}].taxRate")
         return issues
 
     def _matching_order(
@@ -553,6 +564,7 @@ class PurchaseOrderService:
                     accepted_at=self._timestamp(order.accepted_at),
                 )
             self._editable(request)
+            recalculate_request(session, request)
             items = self._draft_items(session, request.id)
             issues = self._acceptance_issues(request, items)
             if issues:

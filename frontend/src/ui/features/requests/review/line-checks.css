@@ -437,3 +437,25 @@
     align-items: center;
     column-gap: 10px;
 }
+
+.po-add-rule {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--separator);
+    border-radius: 8px;
+    background: var(--surface);
+}
+.po-add-rule-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.po-add-rule-row input {
+    width: 120px;
+}
+.po-add-rule-note {
+    color: var(--muted);
+    font-size: 12px;
+}

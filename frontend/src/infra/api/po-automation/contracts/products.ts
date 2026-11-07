@@ -27,6 +27,7 @@ export const productSummarySchema = z.strictObject({
     uom: z.string(),
     shipperSize: z.number().int().min(1),
     listPrice: decimalSchema,
+    taxRate: decimalSchema,
     updatedAt: timestampSchema,
 });
 
@@ -51,6 +52,7 @@ export const productInputSchema = z.strictObject({
     uom: z.string().trim().min(1).max(40),
     shipperSize: z.number().int().min(1).max(MAX_SHIPPER_SIZE),
     listPrice: decimalSchema,
+    taxRate: decimalSchema,
     discountSlabs: z
         .array(
             z.strictObject({

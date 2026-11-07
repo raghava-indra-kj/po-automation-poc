@@ -1,3 +1,4 @@
+import { DialogWarning } from '@/ui/components/dialog-subject';
 import { useRef } from 'react';
 import { Button, Modal, Spinner } from '@heroui/react';
 import { AlertTriangle, CheckCircle2, RotateCcw } from 'lucide-react';
@@ -90,8 +91,8 @@ export function DemoResetDialog({ isOpen, onOpenChange, onCompleted }: DemoReset
                             ) : (
                                 <>
                                     <div className="po-demo-confirmation">
-                                        <p>{t('demo.reset.confirmation')}</p>
-                                        <p>{t('demo.reset.description')}</p>
+                                        <p className="po-demo-confirmation-lead">{t('demo.reset.confirmation')}</p>
+                                        <DialogWarning>{t('demo.reset.description')}</DialogWarning>
                                     </div>
                                     {reset.isError && (
                                         <div className="po-demo-error" role="alert">

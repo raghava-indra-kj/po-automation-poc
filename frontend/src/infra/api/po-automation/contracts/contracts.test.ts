@@ -26,19 +26,12 @@ function validPo() {
                 hsnCode: null,
                 quantity: '25.000',
                 uom: 'pieces',
-                packSize: '100 ml',
                 unitPrice: '245.0000',
                 taxRate: '18.0000',
                 lineAmount: '6125.00',
             },
         ],
-        totals: {
-            subtotal: '6125.00',
-            discountAmount: null,
-            taxRate: '18.0000',
-            taxAmount: '1102.50',
-            grandTotal: '7227.50',
-        },
+        totals: { subtotal: '6125.00', taxAmount: '1102.50', grandTotal: '7227.50' },
         requestedDeliveryDate: null,
         deliveryInstructions: null,
         paymentTerms: null,
@@ -127,7 +120,7 @@ describe('PO Automation server contracts', () => {
     it('accepts the actual nullable PO structure and decimal strings without coercion', () => {
         const po = extractedPOSchema.parse(validPo());
         expect(po.items[0].unitPrice).toBe('245.0000');
-        expect(po.totals.discountAmount).toBeNull();
+        expect(po.totals.taxAmount).toBe('1102.50');
     });
 
     it('rejects invented defaults, numeric decimal responses, extra fields and missing required keys', () => {
@@ -213,6 +206,7 @@ describe('PO Automation server contracts', () => {
             emailSubject: null,
             po: validPo(),
             productImages: {},
+            printedGrandTotal: null,
             lineChecks: [],
             resolutions: [],
             customer: { id: 1, name: 'Velvet Roots', gstin: null },

@@ -58,7 +58,6 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
                     hsnCode: '330590',
                     quantity: '25.000',
                     uom: 'pieces',
-                    packSize: '100 ml',
                     unitPrice: '245.1234',
                     taxRate: '18.0000',
                     lineAmount: '6128.09',
@@ -70,19 +69,12 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
                     hsnCode: null,
                     quantity: '5.000',
                     uom: null,
-                    packSize: '1 L',
                     unitPrice: '300.0000',
                     taxRate: null,
                     lineAmount: '1500.00',
                 },
             ],
-            totals: {
-                subtotal: '7628.09',
-                discountAmount: '100.00',
-                taxRate: '18.0000',
-                taxAmount: '1373.06',
-                grandTotal: '8901.15',
-            },
+            totals: { subtotal: '7628.09', taxAmount: '1373.06', grandTotal: '8901.15' },
             requestedDeliveryDate: '2026-10-15',
             paymentTerms: 'Net 30 days',
             deliveryInstructions: 'Deliver to loading bay',
@@ -220,7 +212,7 @@ describe('accepted Purchase Order detail', () => {
                     ...base.po,
                     currency: 'INR',
                     buyer: { ...base.po.buyer, gstin: null, address: null },
-                    totals: { subtotal: null, discountAmount: null, taxRate: null, taxAmount: null, grandTotal: null },
+                    totals: { subtotal: null, taxAmount: null, grandTotal: null },
                     requestedDeliveryDate: null,
                     notes: null,
                     items: [{ ...base.po.items[0], unitPrice: null, lineAmount: null, taxRate: null }],
@@ -231,7 +223,7 @@ describe('accepted Purchase Order detail', () => {
         const totals = await screen.findByRole('heading', { name: 'Items & Totals' });
         const card = totals.closest('.po-review-section');
         expect(card).not.toBeNull();
-        expect(within(card as HTMLElement).getAllByText('Not provided').length).toBeGreaterThanOrEqual(5);
+        expect(within(card as HTMLElement).getAllByText('Not provided').length).toBeGreaterThanOrEqual(3);
         expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
         expect(screen.queryByText('Currency')).not.toBeInTheDocument();
     });
@@ -271,7 +263,6 @@ describe('accepted Purchase Order detail', () => {
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
         expect(within(details).getByText('330590')).toBeInTheDocument();
-        expect(within(details).getByText('100 ml')).toBeInTheDocument();
         expect(within(details).getByText('₹245.1234')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Collapse All' }));
         expect(screen.getByRole('button', { name: 'Order Details' })).toHaveAttribute('aria-expanded', 'false');

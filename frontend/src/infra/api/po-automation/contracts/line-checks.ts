@@ -6,6 +6,7 @@ export const productMatchStatusSchema = z.enum(['MATCHED', 'NOT_SUPPLIED', 'MISS
 export const priceStatusSchema = z.enum(['MATCH', 'MISMATCH', 'MISSING_PO_PRICE', 'NOT_CHECKED']);
 export const quantityStatusSchema = z.enum(['FULL_SHIPPERS', 'NOT_FULL_SHIPPERS', 'BELOW_ONE_SHIPPER', 'NOT_CHECKED']);
 export const unitStatusSchema = z.enum(['MATCH', 'MISMATCH', 'NOT_CHECKED']);
+export const taxStatusSchema = z.enum(['MATCH', 'MISMATCH', 'MISSING_PO_TAX', 'NOT_CHECKED']);
 
 /** Result of comparing one saved request line with the product master. */
 export const lineCheckSchema = z.strictObject({
@@ -23,6 +24,9 @@ export const lineCheckSchema = z.strictObject({
     /** The product's unit, read live; the line's own unit is on the line. */
     productUom: z.string().nullable(),
     unitStatus: unitStatusSchema,
+    /** The product's tax rate, compared with the line's own rate. */
+    expectedTaxRate: decimalSchema.nullable(),
+    taxStatus: taxStatusSchema,
     unitConversion: unitConversionSchema.nullable().optional(),
     unitConversionProblem: z
         .enum(['MISSING_UNIT', 'MISSING_RULE', 'MISSING_QUANTITY', 'PRICE_BASIS_UNCLEAR', 'UNSUPPORTED_PRECISION'])

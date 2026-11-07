@@ -12,6 +12,11 @@ export function acceptanceIssues(po: ExtractedPO): AcceptanceIssue[] {
     if (po.items.length === 0) issues.push({ path: 'items', kind: 'atLeastOne' });
     po.items.forEach((item, index) => {
         if (!item.description?.trim()) issues.push({ path: `items[${index}].description`, kind: 'required' });
+        // Everything an amount is calculated from must be on the line.
+        if (!item.productCode?.trim()) issues.push({ path: `items[${index}].productCode`, kind: 'required' });
+        if (!item.uom?.trim()) issues.push({ path: `items[${index}].uom`, kind: 'required' });
+        if (item.unitPrice === null) issues.push({ path: `items[${index}].unitPrice`, kind: 'required' });
+        if (item.taxRate === null) issues.push({ path: `items[${index}].taxRate`, kind: 'required' });
         if (item.quantity === null || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0) {
             issues.push({ path: `items[${index}].quantity`, kind: 'positive' });
         }

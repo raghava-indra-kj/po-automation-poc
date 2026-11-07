@@ -50,6 +50,7 @@ def product_body(**overrides: object) -> dict[str, object]:
         "uom": "Bottle",
         "shipperSize": 24,
         "listPrice": "850",
+        "taxRate": "18",
         "discountSlabs": [
             {"minQuantity": "96", "maxQuantity": None, "discountPct": "10"},
             {"minQuantity": "1", "maxQuantity": "47", "discountPct": "0"},
@@ -230,8 +231,8 @@ def test_unknown_product_returns_not_found(application) -> None:
         {"name": ""},
         {"uom": " "},
         {"shipperSize": 0},
-        {"listPrice": "-1"},
-        {"listPrice": "1.12345"},
+        {"listPrice": "-1", "taxRate": "18"},
+        {"listPrice": "1.12345", "taxRate": "18"},
         {"unitConversions": [{"alternateUnit": " ", "factor": "1"}]},
         {"unitConversions": [{"alternateUnit": " bottle ", "factor": "1"}]},
         {"unitConversions": [{"alternateUnit": "Case", "factor": "0"}]},
@@ -288,10 +289,14 @@ def test_slab_gaps_are_allowed(application) -> None:
 def test_database_enforces_product_and_slab_constraints(application) -> None:
     _client, factory = application
     with pytest.raises(IntegrityError), factory.begin() as session:
-        session.add(Product(sku="BAD", name="Bad", uom="EA", shipper_size=0, list_price=Decimal("1")))
+        session.add(
+            Product(sku="BAD", name="Bad", uom="EA", shipper_size=0, list_price=Decimal("1"), tax_rate=Decimal("18"))
+        )
 
     with factory.begin() as session:
-        product = Product(sku="OK", name="Ok", uom="EA", shipper_size=1, list_price=Decimal("1"))
+        product = Product(
+            sku="OK", name="Ok", uom="EA", shipper_size=1, list_price=Decimal("1"), tax_rate=Decimal("18")
+        )
         session.add(product)
         session.flush()
         product_id = product.id

@@ -156,7 +156,9 @@ def test_blank_and_unmapped_units_block_acceptance(application, uom, problem) ->
     assert saved.status_code == 200, saved.text
     check = checks_by_line(saved.json())[1]
     assert check["unitConversionProblem"] == problem and check["unitConversion"] is None
-    assert_problem(client.post(f"/api/v1/requests/{request_id}/accept"), "requests.unresolved_issues", 422)
+    # A missing unit is a missing required field; an unmapped unit is an open issue.
+    expected = "requests.invalid_po" if uom is None else "requests.unresolved_issues"
+    assert_problem(client.post(f"/api/v1/requests/{request_id}/accept"), expected, 422)
 
 
 def test_conversion_without_a_source_amount_requires_explicit_price_basis_confirmation(application) -> None:

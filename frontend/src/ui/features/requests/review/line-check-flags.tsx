@@ -1,5 +1,5 @@
-import { Button, Chip } from '@heroui/react';
-import { CheckCircle2, CircleAlert, CircleCheck, CircleDashed, CircleX, ShieldCheck } from 'lucide-react';
+import { Button, Chip, Tooltip } from '@heroui/react';
+import { BadgeCheck, CheckCircle2, CircleAlert, CircleCheck, CircleDashed, CircleX, ShieldCheck } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -13,13 +13,44 @@ import {
     type UnitConversion,
 } from '@/infra/api/po-automation/contracts/resolutions';
 import { formatINRAmount } from '@/core/formatting/currency';
+import { trimDecimal } from '@/core/formatting/decimal';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestQuantity } from '../requests-format';
 import { lineIssueKey, openIssues, summarizeLineChecks } from './line-check-issues';
+import { AddConversionRule } from './add-conversion-rule';
 import { resolutionActionKey } from './resolution-history';
 import { ResolutionHistoryDisclosure } from './resolution-history-disclosure';
 import { conversionUnitLabel, formatConversionAmount, formatConversionLine } from './unit-conversion-format';
 import './line-checks.css';
+
+/** True when the line matched our master data on product, price, quantity, unit and tax, with nothing kept as sent. */
+export function isLineVerified(check: LineCheck | undefined): check is LineCheck {
+    return (
+        check !== undefined &&
+        check.productMatchStatus === 'MATCHED' &&
+        check.issues.length === 0 &&
+        check.keptIssues.length === 0 &&
+        check.priceStatus !== 'NOT_CHECKED' &&
+        check.quantityStatus !== 'NOT_CHECKED' &&
+        check.taxStatus === 'MATCH'
+    );
+}
+
+/** A quiet tick beside the product name; the reason is in the tooltip. */
+export function LineVerifiedBadge({ check }: { check: LineCheck | undefined }) {
+    const { t } = useTranslation(commonNamespace);
+    if (!isLineVerified(check)) return null;
+    return (
+        <Tooltip delay={200}>
+            <Tooltip.Trigger>
+                <span className="po-line-verified" role="img" tabIndex={0} aria-label={t('review.checks.verified')}>
+                    <BadgeCheck size={16} aria-hidden="true" />
+                </span>
+            </Tooltip.Trigger>
+            <Tooltip.Content>{t('review.checks.verified')}</Tooltip.Content>
+        </Tooltip>
+    );
+}
 
 /** Flags for an item row: only problems are shown, so a line without flags passed its checks. */
 export function LineCheckFlags({ check }: { check: LineCheck | undefined }) {
@@ -155,6 +186,20 @@ function UnitConversionDetails({
                     {error}
                 </p>
             )}
+            {problem === 'MISSING_RULE' &&
+                !conversion &&
+                check.productId !== null &&
+                item.uom?.trim() &&
+                check.productUom && (
+                    <AddConversionRule
+                        key={check.productId}
+                        productId={check.productId}
+                        productName={check.productName}
+                        fromUnit={item.uom.trim()}
+                        toUnit={check.productUom}
+                        isDisabled={isDisabled}
+                    />
+                )}
             {expanded && (
                 <div id={detailsId} className="po-line-conversion-more">
                     {conversion && (
@@ -231,6 +276,7 @@ export function LineCheckDetails({
         price: t('review.checks.price.label'),
         quantity: t('review.checks.quantity.label'),
         unit: t('review.checks.unit.label'),
+        tax: t('review.checks.tax.label'),
     };
     const point = (key: keyof typeof labels, text: string, state: CheckState) =>
         points.push({ key, label: labels[key], text, state });
@@ -311,6 +357,22 @@ export function LineCheckDetails({
     else if (check.unitStatus === 'MISMATCH')
         point('unit', t('review.checks.unit.mismatch', { ordered: item.uom, unit: check.productUom }), 'fail');
     else point('unit', t('review.checks.unit.notChecked'), 'skip');
+
+    const percent = (value: string | null) => (value === null ? '—' : `${trimDecimal(value)}%`);
+    const ourRate = percent(check.expectedTaxRate);
+    if (!matched) point('tax', waiting, 'skip');
+    else if (check.taxStatus === 'MATCH')
+        point('tax', t('review.checks.tax.pass', { rate: percent(item.taxRate) }), 'pass');
+    else if (check.taxStatus === 'MISMATCH')
+        point('tax', t('review.checks.tax.mismatch', { rate: percent(item.taxRate), ours: ourRate }), 'fail');
+    else if (check.taxStatus === 'MISSING_PO_TAX')
+        point('tax', t('review.checks.tax.missing', { ours: ourRate }), 'fail');
+    else
+        point(
+            'tax',
+            t(needsConversion ? 'review.conversion.checkAfterConversion' : 'review.checks.tax.notChecked'),
+            'skip',
+        );
 
     const tone = open.length > 0 ? 'is-blocking' : 'is-clear';
     const checkList = (

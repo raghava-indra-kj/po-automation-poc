@@ -14,7 +14,7 @@ from .documents import SourceDocument
 
 
 class POHeaderMixin:
-    """The 22 fixed PO header fields shared by draft and accepted records."""
+    """The 20 fixed PO header fields shared by draft and accepted records."""
 
     po_number: Mapped[str | None] = mapped_column(String(100))
     po_date: Mapped[date | None]
@@ -34,9 +34,8 @@ class POHeaderMixin:
     bill_to_address: Mapped[str | None] = mapped_column(Text)
     ship_to_name: Mapped[str | None] = mapped_column(String(255))
     ship_to_address: Mapped[str | None] = mapped_column(Text)
+    # Calculated from the lines on every change; never typed in or copied from the PO.
     subtotal: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 2))
-    discount_amount: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 2))
-    tax_rate: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(7, 4))
     tax_amount: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 2))
     grand_total: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 2))
     requested_delivery_date: Mapped[date | None]
@@ -46,7 +45,7 @@ class POHeaderMixin:
 
 
 class POItemMixin:
-    """The 10 fixed PO item fields shared by draft and accepted records."""
+    """The 9 fixed PO item fields shared by draft and accepted records."""
 
     line_number: Mapped[int] = mapped_column(UNSIGNED_INT, nullable=False)
     product_code: Mapped[str | None] = mapped_column(String(100))
@@ -54,9 +53,9 @@ class POItemMixin:
     hsn_code: Mapped[str | None] = mapped_column(String(20))
     quantity: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 3))
     uom: Mapped[str | None] = mapped_column(String(40))
-    pack_size: Mapped[str | None] = mapped_column(String(100))
     unit_price: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 4))
     tax_rate: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(7, 4))
+    # Quantity times unit price, calculated; never typed in.
     line_amount: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 2))
 
 
@@ -86,6 +85,8 @@ class PORequest(IdentifierMixin, POHeaderMixin, TimestampsMixin, Base):
     sender_email: Mapped[str | None] = mapped_column(String(320))
     email_subject: Mapped[str | None] = mapped_column(String(500))
     extraction_warnings: Mapped[list[dict[str, object]] | None] = mapped_column(JSON)
+    # The grand total printed on the PO, kept only to compare with the calculated total.
+    printed_grand_total: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 2))
     rejection_reason: Mapped[str | None] = mapped_column(Text)
     reviewed_at: Mapped[datetime | None] = mapped_column(UTC_DATETIME)
     # Links to the customer master; set by matching or by a reviewer action.
@@ -108,6 +109,8 @@ class PORequestItem(IdentifierMixin, POItemMixin, Base):
     )
 
     request_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey("po_requests.id", ondelete="CASCADE"))
+    # The amount printed on the PO line: evidence of which unit a quoted price applies to.
+    printed_line_amount: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 2))
     request: Mapped[PORequest] = relationship(back_populates="items")
 
 
@@ -127,6 +130,9 @@ class PurchaseOrder(IdentifierMixin, POHeaderMixin, TimestampsMixin, Base):
     po_date: Mapped[date] = mapped_column(nullable=False)
     buyer_name: Mapped[str] = mapped_column(String(255), nullable=False)
     supplier_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    subtotal: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 2), nullable=False)
+    tax_amount: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 2), nullable=False)
+    grand_total: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 2), nullable=False)
     accepted_at: Mapped[datetime] = mapped_column(UTC_DATETIME, nullable=False)
     # Links to the customer master; copied from the request on acceptance, which requires both.
     customer_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey("customers.id", ondelete="RESTRICT"), nullable=False)
@@ -162,6 +168,8 @@ class PurchaseOrderItem(IdentifierMixin, POItemMixin, Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     quantity: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 3), nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 4), nullable=False)
+    tax_rate: Mapped[Decimal] = mapped_column(mysql.DECIMAL(7, 4), nullable=False)
+    line_amount: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 2), nullable=False)
     # Older orders can lack a verified packing basis. Preserve it once established.
     planning_uom: Mapped[str | None] = mapped_column(String(40))
     shipper_size_snapshot: Mapped[int | None] = mapped_column(UNSIGNED_INT)

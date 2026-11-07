@@ -10,6 +10,7 @@ export type ProductDraft = {
     uom: string;
     shipperSize: string;
     listPrice: string;
+    taxRate: string;
     discountSlabs: SlabDraft[];
     unitConversions: UnitConversionDraft[];
 };
@@ -18,6 +19,7 @@ export type ProductFormErrorKey =
     | 'products.form.errors.required'
     | 'products.form.errors.shipperSize'
     | 'products.form.errors.price'
+    | 'products.form.errors.taxRate'
     | 'products.form.errors.minQuantity'
     | 'products.form.errors.quantity'
     | 'products.form.errors.maxBelowMin'
@@ -56,7 +58,16 @@ export function newUnitConversionDraft(): UnitConversionDraft {
 }
 
 export function emptyProductDraft(): ProductDraft {
-    return { sku: '', name: '', uom: '', shipperSize: '', listPrice: '', discountSlabs: [], unitConversions: [] };
+    return {
+        sku: '',
+        name: '',
+        uom: '',
+        shipperSize: '',
+        listPrice: '',
+        taxRate: '',
+        discountSlabs: [],
+        unitConversions: [],
+    };
 }
 
 export { trimDecimal };
@@ -68,6 +79,7 @@ export function productDraftFromDetails(product: ProductDetails): ProductDraft {
         uom: product.uom,
         shipperSize: String(product.shipperSize),
         listPrice: trimDecimal(product.listPrice),
+        taxRate: trimDecimal(product.taxRate),
         discountSlabs: product.discountSlabs.map((slab) => ({
             ...newSlabDraft(),
             minQuantity: trimDecimal(slab.minQuantity),
@@ -107,6 +119,7 @@ export function validateProductDraft(draft: ProductDraft): { errors: ProductForm
     const uom = draft.uom.trim();
     const shipperSize = draft.shipperSize.trim();
     const listPrice = draft.listPrice.trim();
+    const taxRate = draft.taxRate.trim();
 
     if (!sku) errors.sku = 'products.form.errors.required';
     if (!name) errors.name = 'products.form.errors.required';
@@ -115,6 +128,8 @@ export function validateProductDraft(draft: ProductDraft): { errors: ProductForm
         errors.shipperSize = 'products.form.errors.shipperSize';
     }
     if (!PRICE_PATTERN.test(listPrice)) errors.listPrice = 'products.form.errors.price';
+    if (!DISCOUNT_PATTERN.test(taxRate) || scaled(taxRate) > scaled('100'))
+        errors.taxRate = 'products.form.errors.taxRate';
 
     const slabs = draft.discountSlabs.map((slab, index) => {
         const path = `discountSlabs.${index}`;
@@ -183,6 +198,7 @@ export function validateProductDraft(draft: ProductDraft): { errors: ProductForm
             uom,
             shipperSize: Number(shipperSize),
             listPrice,
+            taxRate,
             discountSlabs: slabs.map(({ minQuantity, maxQuantity, discountPct }) => ({
                 minQuantity,
                 maxQuantity: maxQuantity === null ? null : shiftQuantityBound(maxQuantity, -10n),

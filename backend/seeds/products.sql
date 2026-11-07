@@ -8,23 +8,24 @@
 
 START TRANSACTION;
 
-INSERT INTO products (sku, name, uom, shipper_size, list_price) VALUES
-    ('1335884', 'LOCTITE 243 medium-strength threadlocker, 50 mL', 'Bottle', 10, 700),
-    ('1367281', 'LOCTITE 263 red high-strength threadlocker, 50 mL', 'Bottle', 10, 850),
-    ('1511183', 'LOCTITE 263 red high-strength threadlocker, 250 mL', 'Bottle', 10, 2550),
-    ('848742', 'LOCTITE 577 pipe thread sealant, 50 mL', 'Bottle', 10, 710),
-    ('1669715', 'LOCTITE 401 general-purpose instant adhesive, 20 g', 'Bottle', 20, 420),
-    ('271857', 'LOCTITE 460 low-odour instant adhesive, 20 g', 'Bottle', 20, 2200),
-    ('135462', 'LOCTITE 454 instant adhesive gel, 20 g', 'Tube', 20, 1200),
-    ('2789092', 'TEROSON BOND 180 TRUE PRIMERLESS windscreen adhesive, 310 mL', 'Cartridge', 12, 400),
-    ('2969712', 'TEROSON MS 934 clear polymer sealant, 310 mL', 'Cartridge', 12, 1250),
-    ('446180', 'TECHNOMELT SUPRA 100 hot-melt adhesive, 25 kg bag-in-box', 'KG', 25, 500)
+INSERT INTO products (sku, name, uom, shipper_size, list_price, tax_rate) VALUES
+    ('1335884', 'LOCTITE 243 medium-strength threadlocker, 50 mL', 'Bottle', 10, 700, 18),
+    ('1367281', 'LOCTITE 263 red high-strength threadlocker, 50 mL', 'Bottle', 10, 850, 18),
+    ('1511183', 'LOCTITE 263 red high-strength threadlocker, 250 mL', 'Bottle', 10, 2550, 18),
+    ('848742', 'LOCTITE 577 pipe thread sealant, 50 mL', 'Bottle', 10, 710, 18),
+    ('1669715', 'LOCTITE 401 general-purpose instant adhesive, 20 g', 'Bottle', 20, 420, 18),
+    ('271857', 'LOCTITE 460 low-odour instant adhesive, 20 g', 'Bottle', 20, 2200, 18),
+    ('135462', 'LOCTITE 454 instant adhesive gel, 20 g', 'Tube', 20, 1200, 18),
+    ('2789092', 'TEROSON BOND 180 TRUE PRIMERLESS windscreen adhesive, 310 mL', 'Cartridge', 12, 400, 18),
+    ('2969712', 'TEROSON MS 934 clear polymer sealant, 310 mL', 'Cartridge', 12, 1250, 18),
+    ('446180', 'TECHNOMELT SUPRA 100 hot-melt adhesive, 25 kg bag-in-box', 'KG', 25, 500, 18)
 AS incoming
 ON DUPLICATE KEY UPDATE
     name = incoming.name,
     uom = incoming.uom,
     shipper_size = incoming.shipper_size,
-    list_price = incoming.list_price;
+    list_price = incoming.list_price,
+    tax_rate = incoming.tax_rate;
 
 DELETE FROM product_discount_slabs WHERE product_discount_slabs.product_id IN (SELECT products.id FROM products WHERE products.sku IN ('1335884', '1367281', '1511183', '848742', '1669715', '271857', '135462', '2789092', '2969712', '446180'));
 

@@ -38,7 +38,6 @@ ITEM_COLUMNS = [
     ("HSN Code", "hsn_code", 16, None),
     ("Quantity", "quantity", 16, "0.###"),
     ("Unit", "uom", 14, None),
-    ("Pack Size", "pack_size", 18, None),
     ("Unit Price (INR)", "unit_price", 22, "#,##0.00##"),
     ("Tax Rate", "tax_rate", 16, RATE_FORMAT),
     ("Amount (INR)", "line_amount", 22, MONEY_FORMAT),
@@ -165,8 +164,6 @@ def build_order_excel(order: OrderDetails) -> bytes:
             "Totals",
             [
                 ("Subtotal (INR)", po.totals.subtotal, MONEY_FORMAT),
-                ("Discount Amount (INR)", po.totals.discount_amount, MONEY_FORMAT),
-                ("Tax Rate", po.totals.tax_rate, RATE_FORMAT),
                 ("Tax Amount (INR)", po.totals.tax_amount, MONEY_FORMAT),
                 ("Grand Total (INR)", po.totals.grand_total, MONEY_FORMAT),
             ],
@@ -208,7 +205,7 @@ def build_order_excel(order: OrderDetails) -> bytes:
                     items.cell(row, column).fill = STRIPE_FILL
             items.row_dimensions[row].height = _text_height(item.description, 50)
         items.freeze_panes = "A2"
-        items.auto_filter.ref = f"A1:J{items.max_row}"
+        items.auto_filter.ref = f"A1:{get_column_letter(len(columns))}{items.max_row}"
         items.print_title_rows = "1:1"
         items.page_setup.orientation = "landscape"
         items.page_setup.paperSize = items.PAPERSIZE_A4
@@ -298,8 +295,6 @@ def write_orders_excel(orders: Iterable[OrderDetails], output: BinaryIO | Spoole
         ("Shipping Name", 32, None),
         ("Shipping Address", 45, None),
         ("Subtotal (INR)", 22, MONEY_FORMAT),
-        ("Discount Amount (INR)", 22, MONEY_FORMAT),
-        ("Tax Rate", 16, RATE_FORMAT),
         ("Tax Amount (INR)", 22, MONEY_FORMAT),
         ("Grand Total (INR)", 22, MONEY_FORMAT),
         ("Delivery Date", 18, None),
@@ -342,8 +337,6 @@ def write_orders_excel(orders: Iterable[OrderDetails], output: BinaryIO | Spoole
                     po.ship_to.name,
                     po.ship_to.address,
                     po.totals.subtotal,
-                    po.totals.discount_amount,
-                    po.totals.tax_rate,
                     po.totals.tax_amount,
                     po.totals.grand_total,
                     po.requested_delivery_date,
@@ -365,7 +358,10 @@ def write_orders_excel(orders: Iterable[OrderDetails], output: BinaryIO | Spoole
                     stripe=written_items % 2 == 1,
                     row_number=written_items + 1,
                 )
-        for sheet, last_column, count in [(details, "Y", order_count), (items, "M", item_count)]:
+        for sheet, last_column, count in [
+            (details, get_column_letter(len(order_columns)), order_count),
+            (items, get_column_letter(len(item_columns)), item_count),
+        ]:
             metadata = cast(Worksheet, sheet)
             metadata.auto_filter.ref = f"A1:{last_column}{count + 1}"
             metadata.print_area = metadata.auto_filter.ref

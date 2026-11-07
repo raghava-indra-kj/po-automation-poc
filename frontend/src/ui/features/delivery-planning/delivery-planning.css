@@ -69,7 +69,7 @@
 /* Wide enough for the shipment table; the modal keeps its own gutter on narrow screens. */
 .modal__dialog.po-delivery-auto-dialog {
     width: 100%;
-    max-width: 880px;
+    max-width: 1040px;
     max-height: 85dvh;
     padding: 0;
     overflow: hidden;
@@ -470,6 +470,16 @@
     padding: 8px 12px;
     overflow-wrap: anywhere;
     font-weight: 500;
+}
+.po-delivery-auto-destination {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.po-delivery-auto-destination span {
+    color: var(--muted);
+    font-weight: 400;
+    white-space: pre-line;
 }
 .po-delivery-auto-table {
     width: 100%;

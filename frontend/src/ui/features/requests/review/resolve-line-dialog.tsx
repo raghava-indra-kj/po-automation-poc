@@ -8,9 +8,11 @@ import type { LineCheck } from '@/infra/api/po-automation/contracts/line-checks'
 import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
 import type { LineIssue, ResolutionAction } from '@/infra/api/po-automation/contracts/resolutions';
 import { formatINRAmount } from '@/core/formatting/currency';
+import { trimDecimal } from '@/core/formatting/decimal';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { useProductsList } from '@/ui/features/products/products-queries';
 import { ProductImage } from '../../products/components/product-image';
+import { DialogSubject } from '@/ui/components/dialog-subject';
 import { formatRequestQuantity } from '../requests-format';
 import { resolutionActionKey } from './resolution-history';
 
@@ -107,6 +109,16 @@ function lineChange(
             });
         case 'KEEP_AS_ORDERED':
             return t('review.resolutions.change.keepAsOrdered', { quantity });
+        case 'USE_OUR_TAX_RATE':
+            return t('review.resolutions.change.useOurTaxRate', {
+                from: item?.taxRate ? `${trimDecimal(item.taxRate)}%` : '—',
+                to: `${trimDecimal(check?.expectedTaxRate ?? '—')}%`,
+            });
+        case 'KEEP_CUSTOMER_TAX_RATE':
+            return t('review.resolutions.change.keepCustomerTaxRate', {
+                rate: `${trimDecimal(item?.taxRate ?? '—')}%`,
+                ours: `${trimDecimal(check?.expectedTaxRate ?? '—')}%`,
+            });
         case 'REMOVE_LINE':
             return t('review.resolutions.change.removeLine', { number: target.lineNumber });
         default:
@@ -138,7 +150,9 @@ function ResolveLineForm({
     const [note, setNote] = useState('');
     const [productId, setProductId] = useState<number | null>(null);
     // Only decisions that go against our data or remove a line need a recorded reason.
-    const asksNote = ['KEEP_CUSTOMER_PRICE', 'KEEP_AS_ORDERED', 'REMOVE_LINE'].includes(target.action);
+    const asksNote = ['KEEP_CUSTOMER_PRICE', 'KEEP_CUSTOMER_TAX_RATE', 'KEEP_AS_ORDERED', 'REMOVE_LINE'].includes(
+        target.action,
+    );
     const mapping = target.action === 'MAP_PRODUCT';
     const actionKey = resolutionActionKey[target.action];
     const change = lineChange(t, target, item, check);
@@ -146,12 +160,22 @@ function ResolveLineForm({
         <>
             <Modal.Body className="po-review-decision-body">
                 {/* The line as the PO states it, so the reviewer knows what the action applies to. */}
-                <p className="po-resolve-context">
-                    <ProductImage size="sm" url={productImageUrl} />
-                    <strong>{t('review.resolutions.context', { number: target.lineNumber })}</strong>
-                    {item?.productCode && <span>{item.productCode}</span>}
-                    {item?.description && <span>{item.description}</span>}
-                </p>
+                <DialogSubject
+                    tone={target.action === 'REMOVE_LINE' ? 'danger' : 'neutral'}
+                    leading={<ProductImage size="sm" url={productImageUrl} />}
+                    title={
+                        item?.description ||
+                        item?.productCode ||
+                        t('review.resolutions.context', { number: target.lineNumber })
+                    }
+                    detail={[
+                        t('review.resolutions.context', { number: target.lineNumber }),
+                        item?.productCode,
+                        item?.quantity ? formatRequestQuantity(item.quantity, item.uom) : null,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                />
                 {change && <p className="po-resolve-change">{change}</p>}
                 {mapping && <ProductPicker selected={productId} onSelect={setProductId} isDisabled={isPending} />}
                 {asksNote && (

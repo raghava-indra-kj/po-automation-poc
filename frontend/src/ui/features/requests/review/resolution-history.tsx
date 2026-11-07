@@ -8,6 +8,7 @@ import type {
     ResolutionAction,
 } from '@/infra/api/po-automation/contracts/resolutions';
 import { formatINRAmount } from '@/core/formatting/currency';
+import { trimDecimal } from '@/core/formatting/decimal';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestQuantity, formatRequestReceivedAt } from '../requests-format';
 import { lineIssueKey } from './line-check-issues';
@@ -24,6 +25,8 @@ export const resolutionActionKey = {
     ROUND_UP_TO_ONE_SHIPPER: 'roundUpToOneShipper',
     KEEP_AS_ORDERED: 'keepAsOrdered',
     CONFIRM_CONVERSION: 'confirmConversion',
+    USE_OUR_TAX_RATE: 'useOurTaxRate',
+    KEEP_CUSTOMER_TAX_RATE: 'keepCustomerTaxRate',
     LINK_CUSTOMER: 'linkCustomer',
     CREATE_CUSTOMER: 'createCustomer',
     LINK_ADDRESS: 'linkAddress',
@@ -41,6 +44,7 @@ function displayValue(resolution: LineResolution, value: string | null): string 
     if (value === null) return '—';
     if (resolution.field === 'unit_price') return formatINRAmount(value);
     if (resolution.field === 'quantity') return formatRequestQuantity(value, null);
+    if (resolution.field === 'tax_rate') return `${trimDecimal(value)}%`;
     return value;
 }
 

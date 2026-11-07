@@ -199,7 +199,8 @@
         {
           "sku": "271857",
           "qty": 20,
-          "pricePaise": 220000
+          "pricePaise": 220000,
+          "taxRate": 12
         }
       ],
       "instructions": "Complete delivery by 20 Nov 2026. The distribution centre receives goods on weekdays between 08:00 and 16:00. Partial deliveries are acceptable if needed.",
@@ -217,7 +218,8 @@
           }
         ]
       },
-      "omit": []
+      "omit": [],
+      "review": "Line 2 is printed at 12% GST, but the product is taxed at 18%. Use our tax rate on line 2."
     },
     {
       "id": "04",

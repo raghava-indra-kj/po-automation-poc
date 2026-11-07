@@ -14,8 +14,22 @@ from po_automation.infra.database.models.orders import PurchaseOrder, PurchaseOr
 from po_automation.infra.database.models.resolutions import PoLineResolution
 
 # Products matching the sample PO exactly: line 1 "HC-1N" (25 at 245) and line 2 "DEV-20" (5 at 300).
-EXACT_HAIR_COLOR = {"sku": "HC-1N", "name": "Hair Color 1N", "uom": "pieces", "shipperSize": 1, "listPrice": "245"}
-EXACT_DEVELOPER = {"sku": "DEV-20", "name": "Developer", "uom": "L", "shipperSize": 1, "listPrice": "300"}
+EXACT_HAIR_COLOR = {
+    "sku": "HC-1N",
+    "name": "Hair Color 1N",
+    "uom": "pieces",
+    "shipperSize": 1,
+    "listPrice": "245",
+    "taxRate": "18",
+}
+EXACT_DEVELOPER = {
+    "sku": "DEV-20",
+    "name": "Developer",
+    "uom": "L",
+    "shipperSize": 1,
+    "listPrice": "300",
+    "taxRate": "18",
+}
 
 
 def accept(client, request_id: int):
@@ -56,7 +70,9 @@ def test_price_or_slab_changed_after_the_check_blocks_accept(application) -> Non
     create_product(client, EXACT_DEVELOPER)
     request_id, _ = create_request(application)
 
-    changed = client.put(f"/api/v1/products/{hair_color_id}", json={**EXACT_HAIR_COLOR, "listPrice": "260"})
+    changed = client.put(
+        f"/api/v1/products/{hair_color_id}", json={**EXACT_HAIR_COLOR, "listPrice": "260", "taxRate": "18"}
+    )
     assert changed.status_code == 200, changed.text
     assert_problem(accept(client, request_id), "requests.unresolved_issues", 422)
     check = checks_by_line(request_details(client, request_id))[1]
@@ -88,7 +104,9 @@ def test_product_created_after_the_request_arrived_is_linked_on_accept(applicati
 
 def test_kept_decisions_stay_resolved_after_the_accept_recheck(application) -> None:
     client, _factory, _app, _ai = application
-    create_product(client, {**HAIR_COLOR, "listPrice": "260"})  # Line 1: price mismatch, not full shippers.
+    create_product(
+        client, {**HAIR_COLOR, "listPrice": "260", "taxRate": "18"}
+    )  # Line 1: price mismatch, not full shippers.
     create_product(client, EXACT_DEVELOPER)
     request_id, _ = create_request(application)
     resolved(client, request_id, 1, issue="PRICE_MISMATCH", action="KEEP_CUSTOMER_PRICE")

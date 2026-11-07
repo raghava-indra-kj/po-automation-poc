@@ -65,7 +65,14 @@ def seed_data(factory, storage):
     now = datetime(2026, 10, 9, 12)
     with factory.begin() as session:
         # Accepted orders always link a product, a customer and a ship-to address.
-        product = Product(sku="HC-1N", name="Hair Color", uom="pieces", shipper_size=1, list_price=Decimal("245"))
+        product = Product(
+            sku="HC-1N",
+            name="Hair Color",
+            uom="pieces",
+            shipper_size=1,
+            list_price=Decimal("245"),
+            tax_rate=Decimal("18"),
+        )
         customer = Customer(name="Velvet Roots")
         session.add_all([product, customer])
         session.flush()
@@ -133,6 +140,9 @@ def seed_data(factory, storage):
                 accepted_at=now,
                 customer_id=customer.id,
                 ship_to_address_id=address.id,
+                subtotal=Decimal("490"),
+                tax_amount=Decimal("88.20"),
+                grand_total=Decimal("578.20"),
             )
             session.add(po)
             session.flush()
@@ -144,6 +154,8 @@ def seed_data(factory, storage):
                     description="Hair color",
                     quantity=2,
                     unit_price=Decimal("245"),
+                    tax_rate=Decimal("18"),
+                    line_amount=Decimal("490"),
                 )
             )
             job = ProcessingJob(
@@ -248,7 +260,9 @@ def test_reset_clears_customer_and_request_data_and_restores_catalog(demo):
                     request_id=item.request_id, kind="RECEIVED", recipient="buyer@example.com", subject="Re", body="Hi"
                 )
             )
-        edited = Product(sku="1335884", name="Edited", uom="Case", shipper_size=1, list_price=Decimal("1"))
+        edited = Product(
+            sku="1335884", name="Edited", uom="Case", shipper_size=1, list_price=Decimal("1"), tax_rate=Decimal("18")
+        )
         session.add(edited)
         session.flush()
         session.add_all(

@@ -49,8 +49,6 @@ HEADER_FIELDS = {
     "ship_to_name",
     "ship_to_address",
     "subtotal",
-    "discount_amount",
-    "tax_rate",
     "tax_amount",
     "grand_total",
     "requested_delivery_date",
@@ -66,7 +64,6 @@ ITEM_FIELDS = {
     "hsn_code",
     "quantity",
     "uom",
-    "pack_size",
     "unit_price",
     "tax_rate",
     "line_amount",
@@ -84,13 +81,13 @@ def test_fixed_header_and_item_shapes_agree_between_draft_and_confirmed() -> Non
     draft_items = set(Base.metadata.tables["po_request_items"].c.keys())
     confirmed_items = set(Base.metadata.tables["purchase_order_items"].c.keys())
 
-    assert len(HEADER_FIELDS) == 22
-    assert len(ITEM_FIELDS) == 10
+    assert len(HEADER_FIELDS) == 20
+    assert len(ITEM_FIELDS) == 9
     assert HEADER_FIELDS.issubset(requests)
     assert HEADER_FIELDS.issubset(confirmed)
     assert ITEM_FIELDS.issubset(draft_items)
     assert ITEM_FIELDS.issubset(confirmed_items)
-    assert draft_items - {"id", "request_id"} == ITEM_FIELDS
+    assert draft_items - {"id", "request_id", "printed_line_amount"} == ITEM_FIELDS
     assert confirmed_items - {"id", "purchase_order_id", "product_id"} == ITEM_FIELDS | {
         "planning_uom",
         "shipper_size_snapshot",

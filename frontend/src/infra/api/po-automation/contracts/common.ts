@@ -43,10 +43,9 @@ export const partySchema = z.strictObject({
 
 export const destinationSchema = z.strictObject({ name: z.string().nullable(), address: z.string().nullable() });
 
+/** Calculated by the server from the lines: each line's amount and its own tax rate. */
 export const totalsSchema = z.strictObject({
     subtotal: nullableDecimalSchema,
-    discountAmount: nullableDecimalSchema,
-    taxRate: nullableDecimalSchema,
     taxAmount: nullableDecimalSchema,
     grandTotal: nullableDecimalSchema,
 });
@@ -58,9 +57,9 @@ export const poItemSchema = z.strictObject({
     hsnCode: z.string().nullable(),
     quantity: nullableDecimalSchema,
     uom: z.string().nullable(),
-    packSize: z.string().nullable(),
     unitPrice: nullableDecimalSchema,
     taxRate: nullableDecimalSchema,
+    /** Quantity times unit price, calculated by the server. */
     lineAmount: nullableDecimalSchema,
 });
 

@@ -13,6 +13,8 @@ ISSUES = (
     "NOT_FULL_SHIPPERS",
     "BELOW_ONE_SHIPPER",
     "UNIT_MISMATCH",
+    "TAX_MISMATCH",
+    "MISSING_PO_TAX",
     "NEW_CUSTOMER",
     "NEW_ADDRESS",
 )
@@ -25,12 +27,14 @@ ACTIONS = (
     "ROUND_UP_TO_ONE_SHIPPER",
     "KEEP_AS_ORDERED",
     "CONFIRM_CONVERSION",
+    "USE_OUR_TAX_RATE",
+    "KEEP_CUSTOMER_TAX_RATE",
     "LINK_CUSTOMER",
     "CREATE_CUSTOMER",
     "LINK_ADDRESS",
     "ADD_ADDRESS",
 )
-FIELDS = ("unit_price", "quantity", "product_code", "customer", "ship_to_address")
+FIELDS = ("unit_price", "quantity", "product_code", "tax_rate", "customer", "ship_to_address")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:

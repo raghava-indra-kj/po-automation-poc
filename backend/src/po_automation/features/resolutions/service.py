@@ -1,7 +1,7 @@
 """Apply and record reviewer actions inside the caller's transaction."""
 
 from datetime import UTC, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import delete, select
@@ -16,8 +16,6 @@ from ..customers.matching import customer_issues, find_address
 from ..line_checks.contracts import UnitConversion
 from ..line_checks.service import decimal_text, load_line_checks, normalize_code, refresh_line_checks
 from .contracts import CustomerResolutionBody, LineResolution, ResolutionBody
-
-CENT = Decimal("0.01")
 
 
 def _record(
@@ -50,12 +48,6 @@ def _record(
     )
 
 
-def _recalculate_amount(item: PORequestItem) -> None:
-    """A changed price or quantity changes the line amount; PO header totals stay as the customer sent them."""
-    if item.quantity is not None and item.unit_price is not None:
-        item.line_amount = (item.quantity * item.unit_price).quantize(CENT, rounding=ROUND_HALF_UP)
-
-
 def apply_resolution(
     session: Session, request_id: int, line_number: int, body: ResolutionBody, *, now: datetime
 ) -> None:
@@ -81,11 +73,17 @@ def apply_resolution(
         case "USE_OUR_PRICE":
             old = decimal_text(item.unit_price)
             item.unit_price = check.expected_unit_price
-            _recalculate_amount(item)
             record |= {"field": "unit_price", "old_value": old, "new_value": decimal_text(item.unit_price)}
         case "KEEP_CUSTOMER_PRICE":
             kept = decimal_text(item.unit_price)
             record |= {"field": "unit_price", "old_value": kept, "new_value": kept}
+        case "USE_OUR_TAX_RATE":
+            old = decimal_text(item.tax_rate)
+            item.tax_rate = check.expected_tax_rate
+            record |= {"field": "tax_rate", "old_value": old, "new_value": decimal_text(item.tax_rate)}
+        case "KEEP_CUSTOMER_TAX_RATE":
+            kept = decimal_text(item.tax_rate)
+            record |= {"field": "tax_rate", "old_value": kept, "new_value": kept}
         case "MAP_PRODUCT":
             product = session.get(Product, body.product_id)
             if product is None:
@@ -98,7 +96,6 @@ def apply_resolution(
             item.quantity = (
                 check.suggested_quantity if body.action == "APPLY_ROUNDED_QTY" else Decimal(check.shipper_size or 0)
             )
-            _recalculate_amount(item)
             record |= {"field": "quantity", "old_value": old, "new_value": decimal_text(item.quantity)}
         case "KEEP_AS_ORDERED":
             kept = decimal_text(item.quantity)
@@ -155,12 +152,13 @@ def guard_flagged_edits(session: Session, request_id: int, items: list[dict[str,
             or normalize_code(saved.product_code) != normalize_code(replacement.get("product_code"))
             or saved.quantity != replacement.get("quantity")
             or saved.unit_price != replacement.get("unit_price")
+            or saved.tax_rate != replacement.get("tax_rate")
         ):
             raise ApiException(
                 422,
                 "Flagged line changed",
                 f"Line {check.line_number} is flagged. Use its resolution actions to change its product code, "
-                "quantity or price, or to remove it.",
+                "quantity, price or tax rate, or to remove it.",
                 "requests.flagged_line_edit",
             )
 

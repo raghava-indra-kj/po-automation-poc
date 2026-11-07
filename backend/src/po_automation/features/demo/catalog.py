@@ -30,6 +30,7 @@ def _product(sku: str, name: str, uom: str, size: int, price: int, *, alias: str
             "uom": uom,
             "shipper_size": size,
             "list_price": price,
+            "tax_rate": 18,
             "discount_slabs": [
                 {"min_quantity": first, "max_quantity": Decimal(second) - Decimal("0.001"), "discount_pct": 2},
                 {"min_quantity": second, "discount_pct": 4},
@@ -107,7 +108,9 @@ def render_mysql_seed() -> str:
         "START TRANSACTION",
         _mysql_insert(Product, _product_rows())
         + "\nAS incoming\nON DUPLICATE KEY UPDATE\n"
-        + ",\n".join(f"    {column} = incoming.{column}" for column in ("name", "uom", "shipper_size", "list_price")),
+        + ",\n".join(
+            f"    {column} = incoming.{column}" for column in ("name", "uom", "shipper_size", "list_price", "tax_rate")
+        ),
     ]
     for model, rows in (
         (ProductDiscountSlab, _discount_rows(ids)),

@@ -10,6 +10,8 @@ export const lineIssueKey = {
     NOT_FULL_SHIPPERS: 'notFullShippers',
     BELOW_ONE_SHIPPER: 'belowOneShipper',
     UNIT_MISMATCH: 'unitMismatch',
+    TAX_MISMATCH: 'taxMismatch',
+    MISSING_PO_TAX: 'missingPoTax',
 } as const satisfies Record<LineIssue, string>;
 
 /**

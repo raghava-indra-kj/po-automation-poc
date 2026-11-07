@@ -21,7 +21,8 @@ def test_all_fifteen_documents_have_current_dates_gst_and_clean_presentation(ref
     with ZipFile(BytesIO(generate_archive(reference))) as archive:
         names = [name for name in archive.namelist() if name.endswith(".pdf")]
         assert len(names) == 15
-        assert sum(name.startswith("1-correct/") for name in names) == 5
+        # PO 03 carries a 12% line to demonstrate the tax check, so it moves to the review folder.
+        assert sum(name.startswith("1-correct/") for name in names) == 4
         for name, order in zip(names, orders, strict=True):
             reader = PdfReader(BytesIO(archive.read(name)))
             assert len(reader.pages) == 1

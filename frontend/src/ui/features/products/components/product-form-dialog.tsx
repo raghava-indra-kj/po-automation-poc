@@ -242,6 +242,17 @@ function ProductForm({
                         isReadOnly={isPending}
                         onChange={(listPrice) => change({ ...draft, listPrice })}
                     />
+                    <ProductField
+                        label={t('products.form.taxRate')}
+                        isRequired
+                        value={draft.taxRate}
+                        maxLength={6}
+                        inputMode="decimal"
+                        placeholder={t('products.form.placeholders.taxRate')}
+                        error={errors.taxRate && t(errors.taxRate)}
+                        isReadOnly={isPending}
+                        onChange={(taxRate) => change({ ...draft, taxRate })}
+                    />
                 </div>
 
                 <UnitConversionsFields

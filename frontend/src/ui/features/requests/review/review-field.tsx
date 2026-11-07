@@ -1,4 +1,5 @@
-import { Calendar, DateField, DatePicker, FieldError, Input, Label, TextArea, TextField } from '@heroui/react';
+import { Calendar, DateField, DatePicker, FieldError, Input, Label, TextArea, TextField, Tooltip } from '@heroui/react';
+import { Info } from 'lucide-react';
 import { parseDate } from '@internationalized/date';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,11 +23,6 @@ const placeholderKeys = {
     'billTo.address': 'billingAddress',
     'shipTo.name': 'shippingName',
     'shipTo.address': 'shippingAddress',
-    'totals.subtotal': 'subtotal',
-    'totals.discountAmount': 'discountAmount',
-    'totals.taxRate': 'taxRate',
-    'totals.taxAmount': 'taxAmount',
-    'totals.grandTotal': 'grandTotal',
     deliveryInstructions: 'deliveryInstructions',
     paymentTerms: 'paymentTerms',
     notes: 'notes',
@@ -35,10 +31,19 @@ const placeholderKeys = {
     hsnCode: 'hsnCode',
     quantity: 'quantity',
     uom: 'uom',
-    packSize: 'packSize',
     unitPrice: 'unitPrice',
     taxRate: 'taxRate',
-    lineAmount: 'lineAmount',
+} as const;
+
+/** Fields where the expected format is worth explaining; the others are clear from their label. */
+const helpKeys = {
+    taxRate: 'taxRate',
+    uom: 'uom',
+    unitPrice: 'unitPrice',
+    hsnCode: 'hsnCode',
+    quantity: 'quantity',
+    deliveryInstructions: 'deliveryInstructions',
+    paymentTerms: 'paymentTerms',
 } as const;
 
 type ReviewFieldProps = {
@@ -106,10 +111,39 @@ export function ReviewField({
         );
     }
 
-    const fieldLabel = (
+    const helpKey = helpKeys[placeholderPath as keyof typeof helpKeys];
+    const examples = helpKey ? t(`review.help.${helpKey}.examples`, { returnObjects: true }) : [];
+    const labelElement = (
         <Label htmlFor={kind === 'date' ? undefined : inputId} className="po-review-field-label">
             {label}
         </Label>
+    );
+    const fieldLabel = helpKey ? (
+        <span className="po-review-field-label-row">
+            {labelElement}
+            <Tooltip delay={200}>
+                <Tooltip.Trigger>
+                    <button
+                        type="button"
+                        className="po-review-field-help"
+                        aria-label={t('review.help.label', { field: label })}
+                    >
+                        <Info size={13} aria-hidden="true" />
+                    </button>
+                </Tooltip.Trigger>
+                <Tooltip.Content className="po-review-field-help-content">
+                    <p>{t(`review.help.${helpKey}.intro`)}</p>
+                    <p>{t('review.help.forExample')}</p>
+                    <ul>
+                        {examples.map((example) => (
+                            <li key={example}>{example}</li>
+                        ))}
+                    </ul>
+                </Tooltip.Content>
+            </Tooltip>
+        </span>
+    ) : (
+        labelElement
     );
     const feedback = error ? (
         <FieldError id={errorId} className="po-review-field-error-description">

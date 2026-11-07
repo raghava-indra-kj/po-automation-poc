@@ -8,6 +8,7 @@ import { formatINRAmount } from '@/core/formatting/currency';
 import { EmptyState } from '@/ui/components/empty-state';
 import { ListIconButton } from '@/ui/components/list/list-icon-button';
 import { ListPagination } from '@/ui/components/list/list-pagination';
+import { trimDecimal } from '@/core/formatting/decimal';
 import { ProductImage } from './product-image';
 import { formatProductUpdatedAt } from '../products-format';
 
@@ -63,6 +64,9 @@ export function ProductsTable({
                                 <Table.Column id="listPrice" className="po-list-numeric">
                                     {t('products.table.listPrice')}
                                 </Table.Column>
+                                <Table.Column id="taxRate" className="po-list-numeric">
+                                    {t('products.table.taxRate')}
+                                </Table.Column>
                                 <Table.Column id="updated" className="po-list-date-column">
                                     {t('products.table.updated')}
                                 </Table.Column>
@@ -104,6 +108,7 @@ export function ProductsTable({
                                         <Table.Cell className="po-list-numeric">
                                             {formatINRAmount(product.listPrice, 4)}
                                         </Table.Cell>
+                                        <Table.Cell className="po-list-numeric">{`${trimDecimal(product.taxRate)}%`}</Table.Cell>
                                         <Table.Cell>
                                             <span className="po-list-date">
                                                 {formatProductUpdatedAt(product.updatedAt)}

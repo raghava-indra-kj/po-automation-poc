@@ -103,6 +103,7 @@ class ProductService:
             "uom": product.uom,
             "shipper_size": product.shipper_size,
             "list_price": product.list_price,
+            "tax_rate": product.tax_rate,
             "updated_at": self._timestamp(product.updated_at),
         }
 
@@ -176,6 +177,7 @@ class ProductService:
                     uom=body.uom,
                     shipper_size=body.shipper_size,
                     list_price=body.list_price,
+                    tax_rate=body.tax_rate,
                 )
                 session.add(product)
                 session.flush()
@@ -215,6 +217,7 @@ class ProductService:
                 product.uom = body.uom
                 product.shipper_size = body.shipper_size
                 product.list_price = body.list_price
+                product.tax_rate = body.tax_rate
                 self._replace_slabs(session, product.id, body)
                 now = utc_database_now()
                 if has_conversion_update:

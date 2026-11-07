@@ -23,6 +23,7 @@ KEEP_ACTIONS = {
     "BELOW_ONE_SHIPPER": ("KEEP_AS_ORDERED", "quantity"),
     # Preserve old decisions when reading decided requests. Pending requests require conversion.
     "UNIT_MISMATCH": ("KEEP_AS_ORDERED", "quantity"),
+    "TAX_MISMATCH": ("KEEP_CUSTOMER_TAX_RATE", "tax_rate"),
 }
 
 
@@ -70,7 +71,12 @@ def _product_terms(session: Session, codes: set[str]) -> dict[str, ProductTerms]
         slabs[slab.product_id].append(DiscountSlabTerms(slab.min_quantity, slab.max_quantity, slab.discount_pct))
     return {
         product.sku.lower(): ProductTerms(
-            product.id, product.list_price, product.shipper_size, tuple(slabs[product.id]), product.uom
+            product.id,
+            product.list_price,
+            product.shipper_size,
+            tuple(slabs[product.id]),
+            product.uom,
+            product.tax_rate,
         )
         for product in products
     }
@@ -92,6 +98,7 @@ def refresh_line_checks(session: Session, request_id: int, *, now: datetime) -> 
             item.unit_price,
             products.get(code) if code is not None else None,
             item.uom,
+            item.tax_rate,
         )
         session.add(
             PoLineCheck(
@@ -106,6 +113,8 @@ def refresh_line_checks(session: Session, request_id: int, *, now: datetime) -> 
                 suggested_quantity=result.suggested_quantity,
                 quantity_status=result.quantity_status,
                 unit_status=result.unit_status,
+                expected_tax_rate=result.expected_tax_rate,
+                tax_status=result.tax_status,
                 checked_at=now,
             )
         )
@@ -187,6 +196,7 @@ def _line_check(
     unit_status = check.unit_status
     price_status = check.price_status
     quantity_status = check.quantity_status
+    tax_status = check.tax_status
     conversion = problem = None
     needs_conversion = False
     if (
@@ -198,17 +208,17 @@ def _line_check(
         needs_conversion = True
         # Also apply this rule to pending checks saved before unit conversion was introduced.
         unit_status = "MISMATCH"
-        price_status = quantity_status = "NOT_CHECKED"
+        price_status = quantity_status = tax_status = "NOT_CHECKED"
         conversion, problem = preview_unit_conversion(
             item.uom,
             product_uom,
             factors.get((check.product_id, normalize_unit(item.uom or ""))),
             item.quantity,
             item.unit_price,
-            item.line_amount,
+            item.printed_line_amount,
             product_id=check.product_id,
         )
-    issues = line_issues(check.product_match_status, price_status, quantity_status, unit_status)
+    issues = line_issues(check.product_match_status, price_status, quantity_status, unit_status, tax_status)
     kept = _kept_issues([issue for issue in issues if not pending or issue != "UNIT_MISMATCH"], item, latest)
     return LineCheck.model_validate(
         {
@@ -225,6 +235,8 @@ def _line_check(
             "quantity_status": quantity_status,
             "product_uom": product_uom,
             "unit_status": unit_status,
+            "expected_tax_rate": check.expected_tax_rate,
+            "tax_status": tax_status,
             "unit_conversion": conversion,
             "unit_conversion_problem": problem,
             "issues": issues,

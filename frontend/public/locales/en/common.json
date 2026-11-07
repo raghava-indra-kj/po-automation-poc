@@ -91,7 +91,7 @@
             "item": "Item",
             "quantity": "Quantity",
             "bannerTitle": "Auto Plan Shipment",
-            "subtitle": "Split this order into shipments using the PO’s delivery instructions.",
+            "subtitle": "Draft a delivery plan from the PO’s delivery instructions.",
             "planning": "Auto-planning your shipments…",
             "copy": "Copy error details",
             "copied": "Copied",
@@ -144,8 +144,6 @@
         "savedDraft": "Draft saved.",
         "confirmed": "Confirmed",
         "draft": "Draft",
-        "planConfirmed_one": "Plan confirmed · {{count}} shipment",
-        "planConfirmed_other": "Plan confirmed · {{count}} shipments",
         "readyToConfirm_one": "Ready to confirm · {{count}} shipment",
         "readyToConfirm_other": "Ready to confirm · {{count}} shipments",
         "shipmentNeeds": "{{shipment}} · {{issue}}",
@@ -263,11 +261,21 @@
         "upload": {
             "trigger": "New Purchase Order",
             "title": "Upload Purchase Order",
-            "chooseFile": "Choose a PDF",
-            "dropHint": "Drop your PDF here",
+            "chooseFile": "Choose PDFs",
+            "dropHint": "Drop your PDFs here",
             "or": "or",
             "changeFile": "Change",
-            "removeFile": "Remove file",
+            "removeFile": "Remove {{name}}",
+            "removeFileShort": "Remove file",
+            "addMore": "Add more files",
+            "queued": "Waiting to upload",
+            "reviewShort": "Review",
+            "batchProgress": "Upload progress",
+            "batchProgressCount": "Uploading {{done}} of {{total}}…",
+            "batchDone_one": "{{count}} file uploaded",
+            "batchDone_other": "{{count}} files uploaded",
+            "checkingShort": "Checking…",
+            "extractingShort": "Extracting details…",
             "progress": "Extraction progress",
             "steps": {
                 "identify": "Check document",
@@ -278,9 +286,10 @@
                 "failed": "Failed",
                 "retry": "Retry scheduled"
             },
-            "allowedTypes": "PDF only · Up to {{maxSize}}",
+            "allowedTypes": "PDF only · Up to {{maxSize}} each · Up to {{maxFiles}} files",
             "selectedFile": "Selected document",
             "submit": "Upload",
+            "submitMany": "Upload {{count}} files",
             "cancel": "Cancel",
             "close": "Close",
             "another": "Upload another",
@@ -302,6 +311,7 @@
             "errors": {
                 "missing": "Choose a document before uploading.",
                 "multiple": "Upload one document at a time.",
+                "tooMany": "Upload up to {{max}} files at a time.",
                 "empty": "The selected file is empty. Choose a valid document.",
                 "tooLarge": "This file exceeds the upload limit. Choose a smaller document.",
                 "unsupported": "Only PDF files are supported.",
@@ -376,8 +386,6 @@
             "billToAddress": "Billing Address",
             "shipToAddress": "Shipping Address",
             "subtotal": "Subtotal",
-            "discountAmount": "Discount Amount",
-            "taxRate": "Tax Rate (%)",
             "taxAmount": "Tax Amount",
             "grandTotal": "Grand Total",
             "requestedDeliveryDate": "Delivery Date",
@@ -417,7 +425,6 @@
             "hsnCode": "HSN Code",
             "quantity": "Quantity",
             "uom": "Unit of Measure",
-            "packSize": "Pack Size",
             "unitPrice": "Unit Price",
             "taxRate": "Tax Rate (%)",
             "lineAmount": "Amount",
@@ -430,6 +437,7 @@
         },
         "checks": {
             "title": "Product checks",
+            "verified": "Verified. Product, price, quantity and unit match our master data.",
             "flags": {
                 "notChecked": "Not fully checked",
                 "notSupplied": "Not supplied",
@@ -441,7 +449,9 @@
                 "unitMismatch": "Unit differs",
                 "kept": "Kept: {{issue}}",
                 "newCustomer": "New customer",
-                "newAddress": "New delivery address"
+                "newAddress": "New delivery address",
+                "taxMismatch": "Tax mismatch",
+                "missingPoTax": "Missing tax rate"
             },
             "product": {
                 "label": "Product",
@@ -483,7 +493,14 @@
                 "unsaved": "Save your changes to check the edited lines again."
             },
             "waitingForProduct": "Not checked until the product is matched",
-            "state": { "pass": "Passed", "fail": "Failed", "skip": "Not checked" }
+            "state": { "pass": "Passed", "fail": "Failed", "skip": "Not checked" },
+            "tax": {
+                "label": "Tax",
+                "pass": "PO {{rate}} matches our rate",
+                "mismatch": "PO {{rate}} · ours {{ours}}",
+                "missing": "No tax rate on the PO · ours {{ours}}",
+                "notChecked": "Not checked: the product has no tax rate"
+            }
         },
         "conversion": {
             "title": "Unit conversion",
@@ -493,6 +510,15 @@
             "message": "The PO says {{ordered}}. We stock this product in {{unit}}, so the line becomes {{target}}.",
             "convertTo": "Convert to {{target}}",
             "moreDetails": "More details",
+            "addRule": {
+                "title": "Add the conversion rule",
+                "label": "Number of {{to}} in one {{from}}",
+                "placeholder": "Enter amount",
+                "save": "Save rule",
+                "saving": "Saving…",
+                "note": "This rule is saved on {{product}} and applies to all orders.",
+                "failed": "The rule could not be saved. Try again."
+            },
             "lessDetails": "Less details",
             "rule": "Conversion rule: 1 {{from}} = {{factor}} {{to}}.",
             "confirmPriceBasis": "The quoted price is per {{unit}}.",
@@ -567,7 +593,9 @@
                 "linkCustomer": "Link to existing customer",
                 "createCustomer": "Create new customer",
                 "linkAddress": "Link to existing address",
-                "addAddress": "Add new address"
+                "addAddress": "Add new address",
+                "useOurTaxRate": "Use our tax rate",
+                "keepCustomerTaxRate": "Keep customer tax rate"
             },
             "history": {
                 "useOurPrice": "Used our price: {{old}} → {{new}}",
@@ -582,7 +610,9 @@
                 "linkCustomer": "Linked to customer {{new}}",
                 "createCustomer": "Created customer {{new}} from the PO",
                 "linkAddress": "Linked to delivery address {{new}}",
-                "addAddress": "Added delivery address {{new}}"
+                "addAddress": "Added delivery address {{new}}",
+                "useOurTaxRate": "Used our tax rate: {{old}} → {{new}}",
+                "keepCustomerTaxRate": "Kept the customer tax rate {{new}}"
             },
             "context": "Line {{number}}",
             "change": {
@@ -590,7 +620,9 @@
                 "keepCustomerPrice": "Keeps {{price}} (ours {{ours}})",
                 "quantity": "Quantity {{from}} → {{to}}",
                 "keepAsOrdered": "Keeps {{quantity}}",
-                "removeLine": "Removes line {{number}} from the PO"
+                "removeLine": "Removes line {{number}} from the PO",
+                "useOurTaxRate": "Tax rate {{from}} → {{to}}",
+                "keepCustomerTaxRate": "Keeps {{rate}} (ours {{ours}})"
             },
             "summary": {
                 "customer": "Customer",
@@ -668,6 +700,23 @@
             "panelRatio": "{{panel}} width {{percent}} percent"
         },
         "chooseDate": "Choose {{field}}",
+        "help": {
+            "label": "More about {{field}}",
+            "forExample": "For example:",
+            "taxRate": { "intro": "Enter the tax percentage.", "examples": ["5", "12", "18", "28"] },
+            "uom": { "intro": "Enter the unit of the quantity.", "examples": ["Bottle", "Tube", "KG", "Case"] },
+            "unitPrice": { "intro": "Enter the price for one unit before tax.", "examples": ["700", "1,176"] },
+            "hsnCode": { "intro": "Enter the product's HSN code for GST.", "examples": ["3506", "35069190"] },
+            "quantity": { "intro": "Enter the number of units ordered.", "examples": ["20", "100"] },
+            "deliveryInstructions": {
+                "intro": "Enter the delivery details given by the customer.",
+                "examples": ["Delivery location", "Receiving hours", "Delivery conditions"]
+            },
+            "paymentTerms": {
+                "intro": "Enter the payment terms stated on the PO.",
+                "examples": ["Net 30 days", "Payment on delivery"]
+            }
+        },
         "placeholders": {
             "poNumber": "Enter PO number",
             "customerName": "Enter customer name",
@@ -680,22 +729,16 @@
             "billingAddress": "Enter billing address",
             "shippingName": "Enter shipping recipient",
             "shippingAddress": "Enter shipping address",
-            "subtotal": "e.g. 1000.00",
-            "discountAmount": "e.g. 50.00",
-            "taxRate": "e.g. 18",
-            "taxAmount": "e.g. 180.00",
-            "grandTotal": "e.g. 1130.00",
+            "taxRate": "Enter tax rate",
             "deliveryInstructions": "Enter delivery instructions",
-            "paymentTerms": "e.g. Payment within 30 days",
+            "paymentTerms": "Enter payment terms",
             "notes": "Enter additional order notes",
             "description": "Enter product description",
             "productCode": "Enter product code",
             "hsnCode": "Enter HSN code",
-            "quantity": "e.g. 5",
-            "uom": "e.g. pcs, kg, litre",
-            "packSize": "e.g. 500 ml",
-            "unitPrice": "e.g. 250.00",
-            "lineAmount": "e.g. 1250.00"
+            "quantity": "Enter quantity",
+            "uom": "Enter unit of measure",
+            "unitPrice": "Enter unit price"
         },
         "validation": {
             "notProvided": "Not provided",
@@ -711,9 +754,22 @@
                 "poDate": "Select a valid PO date.",
                 "customerName": "Enter the customer name.",
                 "supplierName": "Enter the supplier name.",
-                "description": "Enter the product description."
+                "description": "Enter the product description.",
+                "productCode": "Enter the product code.",
+                "uom": "Enter the unit of measure.",
+                "unitPrice": "Enter the unit price.",
+                "taxRate": "Enter the tax rate."
             },
-            "totalsWarning": "Totals do not match. Check tax and discounts."
+            "totalsWarning": "The PO's grand total differs from the calculated total."
+        },
+        "totals": {
+            "title": "Order totals",
+            "incomplete": "Incomplete",
+            "incompleteHint": "Totals appear when every line has a quantity, a unit price and a tax rate.",
+            "printed": "The PO shows {{amount}}",
+            "subtotalHelp": "The sum of all line amounts, before tax.",
+            "taxHelp": "The sum of each line's tax, at that line's own rate.",
+            "grandHelp": "Subtotal plus tax."
         }
     },
     "orders": {
@@ -807,7 +863,6 @@
                 "taxRate": "Tax Rate",
                 "amount": "Amount",
                 "productCode": "Code",
-                "pack": "Pack",
                 "hsn": "HSN",
                 "count": "{{count}} item",
                 "count_other": "{{count}} items",
@@ -1046,6 +1101,7 @@
             "uom": "Unit",
             "shipperSize": "Shipper Size",
             "listPrice": "Unit Price",
+            "taxRate": "Tax %",
             "updated": "Updated Date",
             "actions": "Actions",
             "loading": "Loading products…",
@@ -1074,6 +1130,7 @@
             "uom": "Unit of measure",
             "shipperSize": "Units per shipper",
             "listPrice": "Unit Price",
+            "taxRate": "Tax rate (%)",
             "conversions": {
                 "title": "Unit conversions",
                 "add": "Add conversion",
@@ -1105,6 +1162,7 @@
                 "uom": "Enter unit of measure",
                 "shipperSize": "Enter units per shipper",
                 "listPrice": "Enter list price",
+                "taxRate": "Enter tax rate",
                 "minQuantity": "Enter quantity",
                 "maxQuantity": "No limit",
                 "discountPct": "Enter %"
@@ -1132,6 +1190,7 @@
                 "required": "This field is required.",
                 "shipperSize": "Enter a whole number of 1 or more.",
                 "price": "Enter a price of 0 or more with up to 4 decimal places.",
+                "taxRate": "Enter a tax rate from 0 to 100 with up to 2 decimal places.",
                 "minQuantity": "Enter a quantity above 0 with up to 3 decimal places.",
                 "quantity": "Enter a quantity with up to 3 decimal places.",
                 "maxBelowMin": "Must be greater than the from quantity.",
@@ -1142,7 +1201,7 @@
         },
         "delete": {
             "title": "Delete Product",
-            "description": "Delete {{sku}} – {{name}} and its discount slabs and unit conversions? This cannot be undone.",
+            "description": "This also deletes its discount slabs and unit conversions. This cannot be undone.",
             "confirm": "Delete",
             "deleting": "Deleting…",
             "deleted": "Product {{sku}} deleted.",
@@ -1223,7 +1282,9 @@
         },
         "delete": {
             "title": "Delete Customer",
-            "description": "Delete {{name}} and its delivery addresses? This cannot be undone.",
+            "description": "This also deletes its delivery addresses. This cannot be undone.",
+            "addresses_one": "{{count}} delivery address",
+            "addresses_other": "{{count}} delivery addresses",
             "confirm": "Delete",
             "deleting": "Deleting…",
             "deleted": "Customer {{name}} deleted.",

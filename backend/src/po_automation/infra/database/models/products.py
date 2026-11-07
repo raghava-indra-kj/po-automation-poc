@@ -15,6 +15,7 @@ class Product(IdentifierMixin, TimestampsMixin, Base):
         UniqueConstraint("sku", name="uq_prod_sku"),
         CheckConstraint("shipper_size >= 1", name="prod_shipper_size"),
         CheckConstraint("list_price >= 0", name="prod_list_price"),
+        CheckConstraint("tax_rate >= 0 AND tax_rate <= 100", name="prod_tax_rate"),
         {"mysql_engine": "InnoDB"},
     )
 
@@ -23,6 +24,8 @@ class Product(IdentifierMixin, TimestampsMixin, Base):
     uom: Mapped[str] = mapped_column(String(40), nullable=False)
     shipper_size: Mapped[int] = mapped_column(UNSIGNED_INT, nullable=False)
     list_price: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 4), nullable=False)
+    # GST percentage charged on this product; each PO line is checked against it.
+    tax_rate: Mapped[Decimal] = mapped_column(mysql.DECIMAL(5, 2), nullable=False)
     image_file: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
     discount_slabs: Mapped[list[ProductDiscountSlab]] = relationship(

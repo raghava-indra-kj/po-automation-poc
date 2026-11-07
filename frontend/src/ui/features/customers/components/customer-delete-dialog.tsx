@@ -3,6 +3,7 @@ import { CircleAlert, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CustomerSummary } from '@/infra/api/po-automation/contracts/customers';
 import { commonNamespace } from '@/infra/i18n/namespaces';
+import { DialogSubject } from '@/ui/components/dialog-subject';
 
 export function CustomerDeleteDialog({
     customer,
@@ -35,7 +36,16 @@ export function CustomerDeleteDialog({
                             {!isPending && <Modal.CloseTrigger />}
                         </Modal.Header>
                         <Modal.Body className="po-products-dialog-body">
-                            {customer && <p>{t('customers.delete.description', { name: customer.name })}</p>}
+                            {customer && (
+                                <>
+                                    <DialogSubject
+                                        tone="danger"
+                                        title={customer.name}
+                                        detail={t('customers.delete.addresses', { count: customer.addressCount })}
+                                    />
+                                    <p className="po-dialog-note">{t('customers.delete.description')}</p>
+                                </>
+                            )}
                             {error && (
                                 <p className="po-products-form-error" role="alert">
                                     <CircleAlert size={16} aria-hidden="true" />

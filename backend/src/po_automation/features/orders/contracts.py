@@ -70,16 +70,8 @@ class PartyPatch(TextPatch):
         return value.strip() or None if value is not None else None
 
 
-class TotalsPatch(ApiSchema):
-    subtotal: Decimal | None = Field(default=None, max_digits=18, decimal_places=2)
-    discount_amount: Decimal | None = Field(default=None, max_digits=18, decimal_places=2)
-    tax_rate: Decimal | None = Field(default=None, max_digits=7, decimal_places=4)
-    tax_amount: Decimal | None = Field(default=None, max_digits=18, decimal_places=2)
-    grand_total: Decimal | None = Field(default=None, max_digits=18, decimal_places=2)
-
-
 class ReviewItem(ApiSchema):
-    """A replacement draft item; missing optional fields become null."""
+    """A replacement draft item; missing optional fields become null. The line amount is calculated."""
 
     line_number: int = Field(ge=1, le=2_147_483_647)
     product_code: str | None = Field(default=None, max_length=100)
@@ -87,12 +79,12 @@ class ReviewItem(ApiSchema):
     hsn_code: str | None = Field(default=None, max_length=20)
     quantity: Decimal | None = Field(default=None, max_digits=18, decimal_places=3)
     uom: str | None = Field(default=None, max_length=40)
-    pack_size: str | None = Field(default=None, max_length=100)
     unit_price: Decimal | None = Field(default=None, max_digits=18, decimal_places=4)
-    tax_rate: Decimal | None = Field(default=None, max_digits=7, decimal_places=4)
-    line_amount: Decimal | None = Field(default=None, max_digits=18, decimal_places=2)
+    tax_rate: Decimal | None = Field(default=None, ge=0, le=100, max_digits=7, decimal_places=4)
+    # Read-only: the server calculates it. Accepted so a line read from a response can be sent back unchanged.
+    line_amount: Decimal | None = Field(default=None, exclude=True)
 
-    @field_validator("product_code", "description", "hsn_code", "uom", "pack_size")
+    @field_validator("product_code", "description", "hsn_code", "uom")
     @classmethod
     def strip_text(cls, value: str | None) -> str | None:
         return value.strip() or None if value is not None else None
@@ -107,7 +99,6 @@ class ReviewPatch(ApiSchema):
     supplier: PartyPatch | None = None
     bill_to: TextPatch | None = None
     ship_to: TextPatch | None = None
-    totals: TotalsPatch | None = None
     items: list[ReviewItem] | None = Field(default=None, max_length=500)
     requested_delivery_date: date | None = None
     delivery_instructions: str | None = Field(default=None, max_length=10000)
@@ -122,7 +113,7 @@ class ReviewPatch(ApiSchema):
     @model_validator(mode="after")
     def validate_sections(self) -> Self:
         # An omitted section means no change. Explicit null must not silently wipe an entire section.
-        for section in ("buyer", "supplier", "bill_to", "ship_to", "totals", "items"):
+        for section in ("buyer", "supplier", "bill_to", "ship_to", "items"):
             if section in self.model_fields_set and getattr(self, section) is None:
                 raise ValueError("Provide an object or list for the selected section, not null.")
         if self.items is not None:
@@ -196,6 +187,8 @@ class RequestDetails(ApiSchema):
     sender_email: str | None
     email_subject: str | None
     po: ExtractedPO
+    # The grand total printed on the PO; the totals in `po` are calculated from the lines.
+    printed_grand_total: Decimal | None = None
     # Image address of each line's matched product, by line number; lines without an image are left out.
     product_images: dict[int, str] = {}
     extraction_warnings: list[dict[str, str]]

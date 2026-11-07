@@ -60,7 +60,6 @@ def test_approved_demo_pdf_review_and_planning(application, monkeypatch, number)
                 "hsnCode": None,
                 "quantity": str(item["qty"]),
                 "uom": item.get("unit", FIXTURES["products"][item["sku"]]["unit"]),
-                "packSize": FIXTURES["products"][item["sku"]]["size"],
                 "unitPrice": str(Decimal(item["pricePaise"]) / 100),
                 "taxRate": "18",
                 "lineAmount": str(Decimal(item["qty"]) * item["pricePaise"] / 100),

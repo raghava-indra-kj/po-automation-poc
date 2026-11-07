@@ -25,6 +25,7 @@ class ProductTerms:
     shipper_size: int
     slabs: tuple[DiscountSlabTerms, ...] = ()
     uom: str = ""
+    tax_rate: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,10 +40,16 @@ class LineCheckResult:
     suggested_quantity: Decimal | None
     quantity_status: str
     unit_status: str = "NOT_CHECKED"
+    expected_tax_rate: Decimal | None = None
+    tax_status: str = "NOT_CHECKED"
 
 
 def line_issues(
-    product_match_status: str, price_status: str, quantity_status: str, unit_status: str = "NOT_CHECKED"
+    product_match_status: str,
+    price_status: str,
+    quantity_status: str,
+    unit_status: str = "NOT_CHECKED",
+    tax_status: str = "NOT_CHECKED",
 ) -> list[str]:
     """List the line discrepancies a reviewer must resolve before acceptance."""
     issues = []
@@ -56,6 +63,10 @@ def line_issues(
         issues.append(quantity_status)
     if unit_status == "MISMATCH":
         issues.append("UNIT_MISMATCH")
+    if tax_status == "MISMATCH":
+        issues.append("TAX_MISMATCH")
+    elif tax_status == "MISSING_PO_TAX":
+        issues.append("MISSING_PO_TAX")
     return issues
 
 
@@ -130,12 +141,22 @@ def expected_unit_price(list_price: Decimal, discount_pct: Decimal) -> Decimal:
     return (list_price * (Decimal("100") - discount_pct) / Decimal("100")).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+def tax_status_for(tax_rate: Decimal | None, product: ProductTerms) -> str:
+    """The line's own rate against the product's; a product without a rate cannot be checked."""
+    if product.tax_rate is None:
+        return "NOT_CHECKED"
+    if tax_rate is None:
+        return "MISSING_PO_TAX"
+    return "MATCH" if tax_rate == product.tax_rate else "MISMATCH"
+
+
 def check_line(
     product_code: str | None,
     quantity: Decimal | None,
     unit_price: Decimal | None,
     product: ProductTerms | None,
     uom: str | None = None,
+    tax_rate: Decimal | None = None,
 ) -> LineCheckResult:
     """Product match first; price and shipper size are only checked for a supplied product with a quantity."""
     if product is None:
@@ -143,6 +164,8 @@ def check_line(
         return LineCheckResult(None, status, None, None, None, "NOT_CHECKED", None, None, "NOT_CHECKED")
 
     unit_status = unit_status_for(uom, product.uom)
+    # Tax does not depend on the quantity, but it waits for the unit like the other checks.
+    tax_status = "NOT_CHECKED" if unit_status == "MISMATCH" else tax_status_for(tax_rate, product)
     if quantity is None or quantity <= 0 or unit_status == "MISMATCH":
         # Discounts and packing need a quantity expressed in the product's standard unit.
         return LineCheckResult(
@@ -156,6 +179,8 @@ def check_line(
             None,
             "NOT_CHECKED",
             unit_status,
+            product.tax_rate,
+            tax_status,
         )
 
     shipper_size = Decimal(product.shipper_size)
@@ -185,4 +210,6 @@ def check_line(
         suggested_quantity,
         quantity_status,
         unit_status,
+        product.tax_rate,
+        tax_status,
     )

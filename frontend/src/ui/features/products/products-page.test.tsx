@@ -56,6 +56,7 @@ function product(id: number, overrides: Partial<ProductDetails> = {}): ProductDe
         uom: 'Bottle',
         shipperSize: 24,
         listPrice: '850.0000',
+        taxRate: '18.00',
         updatedAt: stamp,
         createdAt: stamp,
         discountSlabs: [],
@@ -229,6 +230,7 @@ describe('ProductsPage', () => {
         await fill(user, dialog, 'Unit of measure', 'Pack');
         await fill(user, dialog, 'Units per shipper', '24');
         await fill(user, dialog, 'Unit Price', '1100');
+        await fill(user, dialog, 'Tax rate (%)', '18');
 
         // Slab ordering and "and above" slabs are covered by the product-form validation tests.
         await user.click(within(dialog).getByRole('button', { name: 'Add Slab' }));
@@ -249,6 +251,7 @@ describe('ProductsPage', () => {
             uom: 'Pack',
             shipperSize: 24,
             listPrice: '1100',
+            taxRate: '18',
             discountSlabs: [{ minQuantity: '48', maxQuantity: '94.999', discountPct: '5' }],
             unitConversions: [],
         });
@@ -309,6 +312,7 @@ describe('ProductsPage', () => {
         await fill(user, dialog, 'Unit of measure', 'Bottle');
         await fill(user, dialog, 'Units per shipper', '24');
         await fill(user, dialog, 'Unit Price', '850');
+        await fill(user, dialog, 'Tax rate (%)', '18');
         await user.click(within(dialog).getByRole('button', { name: 'Create Product' }));
 
         expect(await within(dialog).findByText('A product with this SKU already exists.')).toBeInTheDocument();
@@ -343,6 +347,7 @@ describe('ProductsPage', () => {
             uom: 'Bottle',
             shipperSize: 24,
             listPrice: '900.5',
+            taxRate: '18',
             discountSlabs: [],
             unitConversions: [],
         });
@@ -379,7 +384,8 @@ describe('ProductsPage', () => {
 
         await user.click(screen.getByRole('button', { name: 'Delete DEMO-L638-050' }));
         const dialog = await screen.findByRole('dialog', { name: 'Delete Product' });
-        expect(within(dialog).getByText(/DEMO-L638-050 – LOCTITE 638 retaining compound/)).toBeInTheDocument();
+        expect(within(dialog).getByText('LOCTITE 638 retaining compound')).toBeInTheDocument();
+        expect(within(dialog).getByText('SKU DEMO-L638-050')).toBeInTheDocument();
         await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
         expect(await screen.findByText('Product DEMO-L638-050 deleted.')).toBeInTheDocument();

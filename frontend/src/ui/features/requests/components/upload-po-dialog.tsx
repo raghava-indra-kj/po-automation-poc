@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Button, Modal, Spinner, Tooltip } from '@heroui/react';
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, X, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Plus, X, XCircle } from 'lucide-react';
 import { FaFilePdf } from 'react-icons/fa6';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -11,8 +11,10 @@ import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
 import { getDocumentUploadOutcome, type DocumentUploadOutcome } from '../upload/document-upload-state';
 import { MAX_PO_UPLOAD_BYTES, validatePOUpload, type UploadValidationIssue } from '../upload/upload-file-validation';
+import { MAX_BATCH_FILES, useBatchUpload } from '../upload/use-batch-upload';
 import { useDocumentUploadStatus, useUploadDocument } from '../upload/use-document-upload';
 import { NewPurchaseOrderButton } from './new-purchase-order-button';
+import { UploadBatchList } from './upload-batch-list';
 import '../upload/upload.css';
 
 const issueKey = {
@@ -32,13 +34,16 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
     const inputId = useId();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isOpen, setIsOpen] = useState(initiallyOpen);
-    const [file, setFile] = useState<File | null>(null);
-    const [issue, setIssue] = useState<UploadValidationIssue | null>(null);
+    const [files, setFiles] = useState<File[]>([]);
+    const [problems, setProblems] = useState<SelectionProblem[]>([]);
     const [dragOver, setDragOver] = useState(false);
     const [documentId, setDocumentId] = useState<number | null>(null);
     const invalidatedRef = useRef('');
     const uploadInFlightRef = useRef(false);
     const upload = useUploadDocument();
+    const batch = useBatchUpload();
+    const isBatch = batch.entries.length > 0;
+    const file = files.length === 1 ? files[0] : null;
     const tracking = useDocumentUploadStatus(documentId, isOpen);
     const status = tracking.data;
     const outcome = status ? getDocumentUploadOutcome(status) : null;
@@ -57,17 +62,23 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
         }
     }, [status, outcome?.kind, queryClient]);
 
-    function selectFiles(files: FileList | File[] | null) {
-        if (!files || files.length === 0) return;
-        if (files.length !== 1) {
-            setIssue('multiple');
-            setFile(null);
-            return;
+    function selectFiles(selected: FileList | File[] | null) {
+        if (!selected || selected.length === 0) return;
+        const rejected: SelectionProblem[] = [];
+        const accepted: File[] = [];
+        const known = new Set(files.map(fileKey));
+        for (const candidate of Array.from(selected)) {
+            const issue = validatePOUpload(candidate);
+            if (issue) rejected.push({ name: candidate.name, issue });
+            else if (!known.has(fileKey(candidate))) {
+                known.add(fileKey(candidate));
+                accepted.push(candidate);
+            }
         }
-        const candidate = files[0];
-        const problem = validatePOUpload(candidate);
-        setIssue(problem);
-        setFile(problem ? null : candidate);
+        const room = MAX_BATCH_FILES - files.length;
+        if (accepted.length > room) rejected.push({ name: null, issue: 'tooMany' });
+        setFiles([...files, ...accepted.slice(0, Math.max(room, 0))]);
+        setProblems(rejected);
         upload.reset();
     }
 
@@ -80,24 +91,35 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
     function handleDrop(event: DragEvent<HTMLElement>) {
         event.preventDefault();
         setDragOver(false);
-        if (documentId !== null || upload.isPending) return;
+        if (documentId !== null || isBatch || upload.isPending) return;
         selectFiles(event.dataTransfer.files);
     }
 
+    function removeFile(target: File) {
+        setFiles((current) => current.filter((candidate) => candidate !== target));
+        setProblems([]);
+        upload.reset();
+    }
+
     function resetForAnotherUpload() {
-        setFile(null);
-        setIssue(null);
+        setFiles([]);
+        setProblems([]);
         setDocumentId(null);
         setDragOver(false);
         upload.reset();
+        batch.reset();
         invalidatedRef.current = '';
         if (fileInputRef.current) fileInputRef.current.value = '';
     }
 
     function submit() {
+        if (files.length > 1) {
+            if (!batch.running) void batch.start(files);
+            return;
+        }
         const error = validatePOUpload(file);
         if (error) {
-            setIssue(error);
+            setProblems([{ name: file?.name ?? null, issue: error }]);
             return;
         }
         if (!file || uploadInFlightRef.current || upload.isPending || documentId !== null) return;
@@ -112,8 +134,10 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
         });
     }
 
+    const busy = upload.isPending || batch.running;
+
     function handleOpenChange(nextOpen: boolean) {
-        if (!nextOpen && (upload.isPending || uploadInFlightRef.current)) return;
+        if (!nextOpen && (busy || uploadInFlightRef.current)) return;
         setIsOpen(nextOpen);
     }
 
@@ -135,70 +159,89 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
             <Modal.Backdrop
                 isOpen={isOpen}
                 onOpenChange={handleOpenChange}
-                isDismissable={!upload.isPending}
-                isKeyboardDismissDisabled={upload.isPending}
+                isDismissable={!busy}
+                isKeyboardDismissDisabled={busy}
             >
                 <Modal.Container size="md" placement="center" scroll="inside" className="po-upload-modal-container">
-                    <Modal.Dialog aria-label={t('requests.upload.title')} className="po-upload-modal-dialog">
+                    <Modal.Dialog
+                        aria-label={t('requests.upload.title')}
+                        className={`po-upload-modal-dialog${files.length > 1 || isBatch ? ' is-batch' : ''}`}
+                    >
                         <Modal.Header className="po-upload-modal-header">
                             <Modal.Heading className="po-upload-modal-heading">
                                 {t('requests.upload.title')}
                             </Modal.Heading>
-                            {!upload.isPending && <Modal.CloseTrigger />}
+                            {!busy && <Modal.CloseTrigger />}
                         </Modal.Header>
                         <Modal.Body className="po-upload-modal-body">
-                            {!isTracking ? (
+                            {isBatch ? (
+                                <UploadBatchList entries={batch.entries} isOpen={isOpen} onReview={openRequest} />
+                            ) : !isTracking ? (
                                 <div className="po-upload-selection">
                                     <input
                                         ref={fileInputRef}
                                         id={inputId}
                                         type="file"
+                                        multiple
                                         className="po-upload-file-input"
                                         accept=".pdf,application/pdf"
                                         aria-label={t('requests.upload.chooseFile')}
                                         onChange={handleFileChange}
                                         disabled={upload.isPending}
                                     />
-                                    {file ? (
-                                        <div
-                                            className="po-upload-selected-file"
-                                            aria-label={t('requests.upload.selectedFile')}
-                                        >
-                                            <span className="po-upload-pdf-icon" aria-hidden="true">
-                                                <FaFilePdf size={24} />
-                                            </span>
-                                            <div className="po-upload-file-details">
-                                                <span className="po-upload-selected-name" title={file.name}>
-                                                    {file.name}
-                                                </span>
-                                                <small>{formatDecimalFileSize(file.size)}</small>
-                                            </div>
-                                            <Button
-                                                size="sm"
-                                                variant="tertiary"
-                                                onPress={() => fileInputRef.current?.click()}
-                                                isDisabled={upload.isPending}
+                                    {files.length > 0 ? (
+                                        <>
+                                            <ul
+                                                className="po-upload-file-list"
+                                                aria-label={t('requests.upload.selectedFile')}
                                             >
-                                                {t('requests.upload.changeFile')}
-                                            </Button>
-                                            <Tooltip delay={250}>
+                                                {files.map((selected) => (
+                                                    <li key={fileKey(selected)} className="po-upload-selected-file">
+                                                        <span className="po-upload-pdf-icon" aria-hidden="true">
+                                                            <FaFilePdf size={24} />
+                                                        </span>
+                                                        <div className="po-upload-file-details">
+                                                            <span
+                                                                className="po-upload-selected-name"
+                                                                title={selected.name}
+                                                            >
+                                                                {selected.name}
+                                                            </span>
+                                                            <small>{formatDecimalFileSize(selected.size)}</small>
+                                                        </div>
+                                                        <Tooltip delay={250}>
+                                                            <Button
+                                                                size="sm"
+                                                                variant="tertiary"
+                                                                isIconOnly
+                                                                aria-label={t('requests.upload.removeFile', {
+                                                                    name: selected.name,
+                                                                })}
+                                                                isDisabled={upload.isPending}
+                                                                onPress={() => removeFile(selected)}
+                                                            >
+                                                                <X size={16} aria-hidden="true" />
+                                                            </Button>
+                                                            <Tooltip.Content>
+                                                                {t('requests.upload.removeFileShort')}
+                                                            </Tooltip.Content>
+                                                        </Tooltip>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                            {files.length < MAX_BATCH_FILES && (
                                                 <Button
                                                     size="sm"
                                                     variant="tertiary"
-                                                    isIconOnly
-                                                    aria-label={t('requests.upload.removeFile')}
+                                                    className="po-upload-add-more"
+                                                    onPress={() => fileInputRef.current?.click()}
                                                     isDisabled={upload.isPending}
-                                                    onPress={() => {
-                                                        setFile(null);
-                                                        setIssue(null);
-                                                        upload.reset();
-                                                    }}
                                                 >
-                                                    <X size={16} aria-hidden="true" />
+                                                    <Plus size={15} aria-hidden="true" />
+                                                    {t('requests.upload.addMore')}
                                                 </Button>
-                                                <Tooltip.Content>{t('requests.upload.removeFile')}</Tooltip.Content>
-                                            </Tooltip>
-                                        </div>
+                                            )}
+                                        </>
                                     ) : (
                                         <div
                                             className={`po-upload-dropzone${dragOver ? ' is-dragging' : ''}`}
@@ -229,15 +272,23 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
                                                         maxSize: formatDecimalFileSize(MAX_PO_UPLOAD_BYTES, {
                                                             maximumFractionDigits: 2,
                                                         }),
+                                                        maxFiles: MAX_BATCH_FILES,
                                                     })}
                                                 </small>
                                             </label>
                                         </div>
                                     )}
-                                    {issue && (
-                                        <p className="po-upload-inline-error" role="alert">
-                                            {t(issueKey[issue])}
-                                        </p>
+                                    {problems.length > 0 && (
+                                        <div className="po-upload-inline-error" role="alert">
+                                            {problems.map((problem) => (
+                                                <p key={`${problem.name}-${problem.issue}`}>
+                                                    {problem.name ? `${problem.name}: ` : ''}
+                                                    {problem.issue === 'tooMany'
+                                                        ? t('requests.upload.errors.tooMany', { max: MAX_BATCH_FILES })
+                                                        : t(issueKey[problem.issue])}
+                                                </p>
+                                            ))}
+                                        </div>
                                     )}
                                     {upload.isError && (
                                         <p className="po-upload-inline-error" role="alert">
@@ -263,20 +314,30 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
                                     variant="secondary"
                                     size="sm"
                                     onPress={() => handleOpenChange(false)}
-                                    isDisabled={upload.isPending}
+                                    isDisabled={busy}
                                 >
-                                    {isTracking ? t('requests.upload.close') : t('requests.upload.cancel')}
+                                    {isTracking || isBatch ? t('requests.upload.close') : t('requests.upload.cancel')}
                                 </Button>
                             )}
-                            {!isTracking ? (
+                            {isBatch ? (
+                                !batch.running && (
+                                    <Button size="sm" variant="primary" onPress={resetForAnotherUpload}>
+                                        {t('requests.upload.another')}
+                                    </Button>
+                                )
+                            ) : !isTracking ? (
                                 <Button
                                     variant="primary"
                                     size="sm"
                                     onPress={submit}
-                                    isDisabled={!file || upload.isPending}
+                                    isDisabled={files.length === 0 || upload.isPending}
                                     isPending={upload.isPending}
                                 >
-                                    {t(upload.isPending ? 'requests.upload.uploading' : 'requests.upload.submit')}
+                                    {upload.isPending
+                                        ? t('requests.upload.uploading')
+                                        : files.length > 1
+                                          ? t('requests.upload.submitMany', { count: files.length })
+                                          : t('requests.upload.submit')}
                                 </Button>
                             ) : (
                                 <>
@@ -303,6 +364,13 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
             </Modal.Backdrop>
         </Modal>
     );
+}
+
+type SelectionProblem = { name: string | null; issue: UploadValidationIssue | 'tooMany' };
+
+/** The same file picked twice is one file. */
+function fileKey(file: File) {
+    return `${file.name}:${file.size}:${file.lastModified}`;
 }
 
 type UploadTrackingProps = {
