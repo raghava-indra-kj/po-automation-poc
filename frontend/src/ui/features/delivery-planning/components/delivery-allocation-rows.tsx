@@ -2,6 +2,7 @@ import { Input } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
 import type { AcceptedPlanningLine } from '@/infra/api/po-automation/contracts/delivery-plans';
 import { commonNamespace } from '@/infra/i18n/namespaces';
+import { ProductImage } from '../../products/components/product-image';
 import {
     lineTotals,
     packingBasis,
@@ -77,24 +78,27 @@ export function DeliveryAllocationRows({
                     .join(' ');
                 return (
                     <li key={line.id} className="po-delivery-allocation-row">
-                        <div className="po-delivery-product">
-                            <strong>{line.description}</strong>
-                            <div className="po-delivery-product-meta">
-                                {line.productCode && <span>{line.productCode}</span>}
-                                <span>
-                                    {line.productCode && <span aria-hidden="true">· </span>}
-                                    {t('deliveryPlanning.acceptedQuantity', { quantity: format(approved) })}
-                                </span>
-                                {basis && (
+                        <div className="po-delivery-product-cell">
+                            <ProductImage size="sm" url={line.productImageUrl} />
+                            <div className="po-delivery-product">
+                                <strong>{line.description}</strong>
+                                <div className="po-delivery-product-meta">
+                                    {line.productCode && <span>{line.productCode}</span>}
                                     <span>
-                                        <span aria-hidden="true">· </span>
-                                        {t('deliveryPlanning.packQuantity', { quantity: basis.size })}
+                                        {line.productCode && <span aria-hidden="true">· </span>}
+                                        {t('deliveryPlanning.acceptedQuantity', { quantity: format(approved) })}
                                     </span>
+                                    {basis && (
+                                        <span>
+                                            <span aria-hidden="true">· </span>
+                                            {t('deliveryPlanning.packQuantity', { quantity: basis.size })}
+                                        </span>
+                                    )}
+                                </div>
+                                {issues[`packing-${line.id}`] && (
+                                    <p className="po-delivery-field-error">{t('deliveryPlanning.missingPacking')}</p>
                                 )}
                             </div>
-                            {issues[`packing-${line.id}`] && (
-                                <p className="po-delivery-field-error">{t('deliveryPlanning.missingPacking')}</p>
-                            )}
                         </div>
                         <div className="po-delivery-allocation-values">
                             <div className="po-delivery-quantity-field">

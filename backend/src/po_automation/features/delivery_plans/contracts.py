@@ -44,6 +44,7 @@ class AcceptedPlanningLine(ApiSchema):
     id: int
     line_number: int
     product_id: int
+    product_image_url: str | None = None
     product_code: str | None
     description: str
     quantity: Decimal

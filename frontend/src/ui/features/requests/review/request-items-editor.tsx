@@ -10,6 +10,7 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestAmount, formatRequestQuantity } from '../requests-format';
 import { LineCheckDetails, LineCheckFlags, type LineResolveHandler } from './line-check-flags';
 import { isLineLocked } from './line-check-issues';
+import { ProductImage } from '../../products/components/product-image';
 import { newReviewItem } from './review-draft';
 import { ReviewField } from './review-field';
 import type { WarningTarget } from './review-warnings';
@@ -25,6 +26,8 @@ type RequestItemsEditorProps = {
     /** Results for the saved lines, matched to draft lines by line number. */
     lineChecks?: LineCheck[];
     resolutions?: LineResolution[];
+    /** Product image address by line number; lines without one show a placeholder. */
+    productImages?: Record<string, string>;
     /** Omitted when lines can no longer be resolved, e.g. after a decision. */
     onResolve?: LineResolveHandler;
     resolveDisabledReason?: string | null;
@@ -65,6 +68,7 @@ export function RequestItemsEditor({
     warningTarget,
     lineChecks = [],
     resolutions = [],
+    productImages = {},
     onResolve,
     resolveDisabledReason,
     conversionError,
@@ -117,21 +121,18 @@ export function RequestItemsEditor({
                 id={id}
                 className="po-review-item-details"
                 role="region"
-                aria-label={t('review.items.editLine', {
-                    number: selected.lineNumber,
-                })}
+                aria-label={t('review.items.editLine', { number: selected.lineNumber })}
             >
                 {checksByLine.has(selected.lineNumber) && (
                     <LineCheckDetails
                         check={checksByLine.get(selected.lineNumber)!}
                         item={selected}
-                        resolutions={resolutions.filter(
-                            (resolution) =>
-                                resolution.lineNumber === selected.lineNumber,
-                        )}
+                        resolutions={resolutions.filter((resolution) => resolution.lineNumber === selected.lineNumber)}
                         onResolve={onResolve}
                         resolveDisabledReason={resolveDisabledReason}
-                        conversionError={conversionError?.lineNumber === selected.lineNumber ? conversionError.message : undefined}
+                        conversionError={
+                            conversionError?.lineNumber === selected.lineNumber ? conversionError.message : undefined
+                        }
                     />
                 )}
                 <div className="po-review-item-field-grid">
@@ -139,9 +140,10 @@ export function RequestItemsEditor({
                         const { key } = config;
                         if (displayValue && key === 'uom') return null;
                         const path = 'items[' + currentIndex + '].' + key;
-                        const value = displayValue && key === 'quantity' && (selected.quantity !== null || selected.uom?.trim())
-                            ? formatRequestQuantity(selected.quantity, selected.uom)
-                            : selected[key];
+                        const value =
+                            displayValue && key === 'quantity' && (selected.quantity !== null || selected.uom?.trim())
+                                ? formatRequestQuantity(selected.quantity, selected.uom)
+                                : selected[key];
                         return (
                             <ReviewField
                                 key={path}
@@ -152,7 +154,9 @@ export function RequestItemsEditor({
                                 maximumFractionDigits={key === 'unitPrice' ? 4 : undefined}
                                 maxLength={config.maxLength}
                                 required={config.required}
-                                isReadOnly={isReadOnly || (LOCKED_WHEN_FLAGGED.has(key) && isFlagged(selected.lineNumber))}
+                                isReadOnly={
+                                    isReadOnly || (LOCKED_WHEN_FLAGGED.has(key) && isFlagged(selected.lineNumber))
+                                }
                                 displayValue={displayValue}
                                 className={key === 'description' ? 'po-review-field-wide' : undefined}
                                 onChange={(next) => updateField(key, next)}
@@ -166,7 +170,12 @@ export function RequestItemsEditor({
     }
 
     return (
-        <div className="po-review-items-wrapper" data-responsive-tiles={responsiveTiles || undefined} data-review-path="items" tabIndex={-1}>
+        <div
+            className="po-review-items-wrapper"
+            data-responsive-tiles={responsiveTiles || undefined}
+            data-review-path="items"
+            tabIndex={-1}
+        >
             {!isReadOnly && (
                 <div className="po-review-items-toolbar">
                     <Button size="sm" variant="secondary" onPress={addItem} isDisabled={items.length >= 500}>
@@ -199,9 +208,7 @@ export function RequestItemsEditor({
                                         textValue={t('review.items.editLine', { number: item.lineNumber })}
                                         className="po-review-item-detail-row"
                                     >
-                                        <Table.Cell colSpan={4}>
-                                            {renderDetails(detailsId)}
-                                        </Table.Cell>
+                                        <Table.Cell colSpan={4}>{renderDetails(detailsId)}</Table.Cell>
                                     </Table.Row>
                                 ) : (
                                     <Table.Row
@@ -211,12 +218,15 @@ export function RequestItemsEditor({
                                         className={index === currentIndex ? 'po-review-item-selected' : undefined}
                                     >
                                         <Table.Cell>
-                                            <div className="po-review-item-identity">
-                                                <strong>{item.description || t('review.items.unnamed')}</strong>
-                                                <span>
-                                                    {item.productCode ||
-                                                        t('review.items.line', { number: item.lineNumber })}
-                                                </span>
+                                            <div className="po-review-item-product">
+                                                <ProductImage size="sm" url={productImages[item.lineNumber]} />
+                                                <div className="po-review-item-identity">
+                                                    <strong>{item.description || t('review.items.unnamed')}</strong>
+                                                    <span>
+                                                        {item.productCode ||
+                                                            t('review.items.line', { number: item.lineNumber })}
+                                                    </span>
+                                                </div>
                                             </div>
                                             <LineCheckFlags check={checksByLine.get(item.lineNumber)} />
                                         </Table.Cell>
@@ -283,18 +293,23 @@ export function RequestItemsEditor({
                                         <button
                                             type="button"
                                             className="po-review-item-tile"
-                                            aria-label={t(expanded ? 'review.items.hideLine' : 'review.items.expandLine', {
-                                                number: item.lineNumber,
-                                            })}
+                                            aria-label={t(
+                                                expanded ? 'review.items.hideLine' : 'review.items.expandLine',
+                                                { number: item.lineNumber },
+                                            )}
                                             aria-describedby={summaryId}
                                             aria-expanded={expanded}
                                             aria-controls={expanded ? tileDetailsId : undefined}
                                             onClick={() => toggleDetails(index)}
                                         >
+                                            <ProductImage size="sm" url={productImages[item.lineNumber]} />
                                             <span id={summaryId} className="po-review-item-tile-copy">
                                                 <strong>{item.description || t('review.items.unnamed')}</strong>
                                                 <span className="po-review-item-tile-meta">
-                                                    <span>{item.productCode || t('review.items.line', { number: item.lineNumber })}</span>
+                                                    <span>
+                                                        {item.productCode ||
+                                                            t('review.items.line', { number: item.lineNumber })}
+                                                    </span>
                                                     <span>
                                                         <span aria-hidden="true">· </span>
                                                         {formatRequestQuantity(item.quantity, item.uom)}

@@ -17,12 +17,10 @@ export const discountSlabSchema = z.strictObject({
 
 const unitConversionSchema = z.strictObject({ alternateUnit: z.string().trim().min(1).max(40), factor: decimalSchema });
 
+export const productImageUrlSchema = z.string().regex(/^\/api\/v1\/products\/\d+\/image\?v=[0-9a-f]{32}\.png$/);
+
 export const productSummarySchema = z.strictObject({
-    imageUrl: z
-        .string()
-        .regex(/^\/api\/v1\/products\/\d+\/image\?v=[0-9a-f]{32}\.png$/)
-        .nullable()
-        .optional(),
+    imageUrl: productImageUrlSchema.nullable().optional(),
     id: z.number().int(),
     sku: z.string(),
     name: z.string(),

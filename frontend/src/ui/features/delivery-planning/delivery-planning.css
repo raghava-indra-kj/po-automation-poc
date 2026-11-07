@@ -66,14 +66,40 @@
 .po-auto-banner [role='progressbar'] {
     margin-top: 10px;
 }
-.po-delivery-auto-dialog {
+/* Wide enough for the shipment table; the modal keeps its own gutter on narrow screens. */
+.modal__dialog.po-delivery-auto-dialog {
+    width: 100%;
+    max-width: 880px;
     max-height: 85dvh;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+/* Header strip, body and shaded footer, like the other dialogs in the app. */
+.po-delivery-auto-dialog .po-delivery-auto-header {
+    margin: 0;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--separator);
+}
+.po-delivery-auto-dialog .modal__heading {
+    font-size: 16px;
+    font-weight: 600;
+}
+.po-delivery-auto-dialog .po-delivery-auto-footer {
+    margin: 0;
+    padding: 12px 20px;
+    border-top: 1px solid var(--separator);
+    background: var(--surface-secondary);
 }
 .po-delivery-auto-body {
     display: flex;
     flex-direction: column;
     gap: 16px;
+    margin: 0;
+    padding: 16px 20px;
     overflow-y: auto;
+    /* The modal body is muted grey by default, which makes everything look disabled. */
+    color: var(--foreground);
     font-size: 13px;
 }
 .po-delivery-auto-body h3 {
@@ -86,37 +112,7 @@
 .po-delivery-auto-body ul {
     margin: 0;
 }
-.po-delivery-auto-lead {
-    color: var(--muted);
-}
 /* Where the plan delivers to and how many shipments it has, as ruled rows. */
-.po-delivery-auto-summary,
-.po-delivery-auto-meta {
-    border: 1px solid var(--separator);
-}
-.po-delivery-auto-summary > div,
-.po-delivery-auto-meta > div {
-    display: grid;
-    grid-template-columns: 148px minmax(0, 1fr);
-    border-top: 1px solid var(--separator);
-}
-.po-delivery-auto-summary > div:first-child,
-.po-delivery-auto-meta > div:first-child {
-    border-top: 0;
-}
-.po-delivery-auto-summary dt,
-.po-delivery-auto-meta dt {
-    padding: 8px 12px;
-    background: var(--surface-secondary);
-    color: var(--muted);
-    font-weight: 600;
-}
-.po-delivery-auto-summary dd,
-.po-delivery-auto-meta dd {
-    margin: 0;
-    padding: 8px 12px;
-    overflow-wrap: anywhere;
-}
 /* The PO's own wording, set apart as a quotation. */
 .po-delivery-auto-quote {
     display: grid;
@@ -130,62 +126,6 @@
     font-size: 11px;
     letter-spacing: 0.4px;
     text-transform: uppercase;
-}
-/* One card per shipment: its number and date, the items, then its notes. */
-.po-delivery-auto-shipment {
-    display: grid;
-    gap: 10px;
-    padding: 12px 14px 14px;
-    border: 1px solid var(--separator);
-    overflow-wrap: anywhere;
-}
-.po-delivery-auto-shipment header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-.po-delivery-auto-shipment h3 {
-    font-size: 14px;
-}
-.po-delivery-auto-date {
-    padding: 2px 10px;
-    background: color-mix(in oklch, var(--accent) 10%, var(--surface));
-    color: var(--accent);
-    font-weight: 600;
-    white-space: nowrap;
-}
-.po-delivery-auto-items {
-    width: 100%;
-    border-collapse: collapse;
-}
-.po-delivery-auto-items th {
-    padding: 6px 0;
-    border-bottom: 1px solid var(--separator);
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.4px;
-    text-align: left;
-    text-transform: uppercase;
-}
-.po-delivery-auto-items td {
-    padding: 8px 0;
-    border-bottom: 1px solid var(--separator);
-    vertical-align: top;
-}
-.po-delivery-auto-items tr:last-child td {
-    border-bottom: 0;
-}
-.po-delivery-auto-items th:last-child,
-.po-delivery-auto-items td:last-child {
-    width: 120px;
-    padding-left: 12px;
-    text-align: right;
-    white-space: nowrap;
-}
-.po-delivery-auto-items td:last-child {
-    font-weight: 600;
 }
 .po-delivery-auto-reason {
     display: grid;
@@ -204,17 +144,6 @@
     padding: 10px 14px;
     background: color-mix(in oklch, var(--warning) 10%, var(--surface));
     border-left: 3px solid var(--warning);
-}
-.po-delivery-auto-footer {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-}
-.po-delivery-auto-hint {
-    margin: 0;
-    color: var(--muted);
-    font-size: 12px;
 }
 .po-delivery-auto-buttons {
     display: flex;
@@ -408,6 +337,12 @@
     padding-block: 10px;
     border-bottom: 1px solid var(--separator);
 }
+.po-delivery-product-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
 .po-delivery-product {
     display: grid;
     gap: 2px;
@@ -515,4 +450,65 @@
     .po-delivery-shipment-fields {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+/* All proposed shipments in one table: a shipment's number and date span its item rows. */
+.po-delivery-auto-summary {
+    border: 1px solid var(--separator);
+}
+.po-delivery-auto-summary > div {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr);
+}
+.po-delivery-auto-summary dt {
+    padding: 8px 12px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-weight: 600;
+}
+.po-delivery-auto-summary dd {
+    margin: 0;
+    padding: 8px 12px;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+.po-delivery-auto-table {
+    width: 100%;
+    border: 1px solid var(--separator);
+    border-collapse: collapse;
+}
+.po-delivery-auto-table th,
+.po-delivery-auto-table td {
+    padding: 8px 12px;
+    border-top: 1px solid var(--separator);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.po-delivery-auto-table thead th {
+    border-top: 0;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+.po-delivery-auto-table tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+.po-delivery-auto-table tbody:not(:first-of-type) > tr:first-child > * {
+    border-top: 2px solid var(--separator);
+}
+.po-delivery-auto-table .po-delivery-auto-qty,
+.po-delivery-auto-table thead th:nth-child(4) {
+    text-align: right;
+    white-space: nowrap;
+}
+.po-delivery-auto-table .po-delivery-auto-qty {
+    font-weight: 600;
+}
+.po-delivery-auto-footer {
+    display: flex;
+    justify-content: flex-end;
 }

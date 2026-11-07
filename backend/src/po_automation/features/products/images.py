@@ -13,6 +13,13 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from ...api.errors import ApiException
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+
+def product_image_url(product_id: int, image_file: str | None) -> str | None:
+    """The API address of a product's image; the file name versions it, so a replaced image is fetched again."""
+    return f"/api/v1/products/{product_id}/image?v={image_file}" if image_file else None
+
+
 PRESETS = {
     "1335884": "01_1335884_LOCTITE_243_50ml.png",
     "135462": "02_135462_LOCTITE_454_20g.png",

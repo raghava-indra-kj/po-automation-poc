@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { dateSchema, decimalSchema, timestampSchema } from './common';
-import { MAX_SHIPPER_SIZE } from './products';
+import { MAX_SHIPPER_SIZE, productImageUrlSchema } from './products';
 
 const idSchema = z.number().int().positive();
 const packingPolicySchema = z.enum(['FULL_SHIPPERS', 'PARTIAL_ALLOWED']);
@@ -11,6 +11,7 @@ const acceptedPlanningLineSchema = z.strictObject({
     id: idSchema,
     lineNumber: idSchema,
     productId: idSchema,
+    productImageUrl: productImageUrlSchema.nullable(),
     productCode: z.string().nullable(),
     description: z.string(),
     quantity: decimalSchema,

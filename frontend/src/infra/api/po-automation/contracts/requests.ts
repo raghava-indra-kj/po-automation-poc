@@ -4,6 +4,7 @@ import { lineCheckSchema } from './line-checks';
 import { customerAddressSchema, customerLinkSchema } from './customers';
 import { customerIssueSchema, lineResolutionSchema } from './resolutions';
 import { poListFilterShape, refinePOListFilters } from './list-filters';
+import { productImageUrlSchema } from './products';
 import {
     currencySchema,
     dateSchema,
@@ -95,6 +96,8 @@ export const requestDetailsSchema = z.strictObject({
     senderEmail: z.string().nullable(),
     emailSubject: z.string().nullable(),
     po: extractedPOSchema,
+    /** Image address of each line's matched product, by line number; lines without an image are absent. */
+    productImages: z.record(z.string(), productImageUrlSchema),
     extractionWarnings: z.array(z.strictObject({ code: z.string(), field: z.string(), message: z.string() })),
     lineChecks: z.array(lineCheckSchema),
     resolutions: z.array(lineResolutionSchema),

@@ -13,11 +13,13 @@ from ...api.schema import ApiSchema
 from ...infra.ai.client import JsonAIClient
 from ...infra.database.models.delivery_plans import DeliveryPlan, PlannedDelivery, PlannedDeliveryItem
 from ...infra.database.models.orders import PurchaseOrder, PurchaseOrderItem
+from ...infra.database.models.products import Product
 from ...infra.database.models.resolutions import PoLineResolution
 from ..line_checks.contracts import UnitConversion
 from ..processing.contracts import ProcessingFailure
 from ..processing.service import utc_database_now
 from ..products.contracts import normalize_unit
+from ..products.images import product_image_url
 from .contracts import (
     AcceptedPlanningLine,
     DeliveryAllocation,
@@ -422,6 +424,13 @@ class DeliveryPlanService:
         lines: list[PurchaseOrderItem],
         plan: DeliveryPlan | None,
     ) -> DeliveryPlanningDetails:
+        images = {
+            product_id: url
+            for product_id, image_file in session.execute(
+                select(Product.id, Product.image_file).where(Product.id.in_({line.product_id for line in lines}))
+            )
+            if (url := product_image_url(product_id, image_file))
+        }
         plan_details = None
         if plan is not None:
             deliveries, allocations = self._children(session, plan)
@@ -459,6 +468,11 @@ class DeliveryPlanService:
             ship_to_name=order.ship_to_name,
             ship_to_address=order.ship_to_address,
             requested_delivery_date=order.requested_delivery_date,
-            lines=[AcceptedPlanningLine.model_validate(line, by_name=True, from_attributes=True) for line in lines],
+            lines=[
+                AcceptedPlanningLine.model_validate(line, by_name=True, from_attributes=True).model_copy(
+                    update={"product_image_url": images.get(line.product_id)}
+                )
+                for line in lines
+            ],
             plan=plan_details,
         )

@@ -830,6 +830,11 @@
 .po-review-items-table .po-review-item-selected {
     background: color-mix(in oklch, var(--accent) 5%, var(--surface));
 }
+.po-review-item-product {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
 .po-review-item-identity {
     display: flex;
     flex-direction: column;
@@ -898,7 +903,7 @@
 }
 .po-review-item-tile {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
     gap: 8px;
     padding: 12px;

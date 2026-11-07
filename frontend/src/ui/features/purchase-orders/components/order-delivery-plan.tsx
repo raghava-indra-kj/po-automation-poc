@@ -4,6 +4,7 @@ import type { OrderDeliveryPlanSummary } from '@/infra/api/po-automation/contrac
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { ErrorState } from '@/ui/components/error-state';
 import { useDeliveryPlanning } from '@/ui/features/delivery-planning/delivery-plan-queries';
+import { ProductImage } from '../../products/components/product-image';
 import { formatRequestQuantity } from '../../requests/requests-format';
 import { formatOrderDate } from '../orders-format';
 
@@ -64,7 +65,10 @@ export function OrderDeliveryPlan({ orderId, summary }: { orderId: number; summa
                                                 const line = lines.get(item.purchaseOrderItemId);
                                                 return (
                                                     <li key={item.id}>
-                                                        <span>{line?.description ?? item.purchaseOrderItemId}</span>
+                                                        <span className="po-product-inline">
+                                                            <ProductImage size="sm" url={line?.productImageUrl} />
+                                                            {line?.description ?? item.purchaseOrderItemId}
+                                                        </span>
                                                         <strong>
                                                             {formatRequestQuantity(
                                                                 item.quantity,

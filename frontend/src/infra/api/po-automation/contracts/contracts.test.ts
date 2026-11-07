@@ -212,6 +212,7 @@ describe('PO Automation server contracts', () => {
             senderEmail: null,
             emailSubject: null,
             po: validPo(),
+            productImages: {},
             lineChecks: [],
             resolutions: [],
             customer: { id: 1, name: 'Velvet Roots', gstin: null },

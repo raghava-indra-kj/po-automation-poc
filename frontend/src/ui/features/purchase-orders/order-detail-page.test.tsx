@@ -38,6 +38,7 @@ beforeAll(async () => {
 function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
     return {
         contactSubmission: null,
+        productImages: {},
         id: 35,
         sourceRequestId: 11,
         sourceRequestReference: 'REQ-7K9M2X8P4Q6D',
@@ -399,6 +400,20 @@ describe('accepted Purchase Order detail', () => {
         expect(section).toHaveTextContent('27AABCV1234Z1Z5');
         expect(section).toHaveTextContent('Warehouse Two');
         expect(section).toHaveTextContent('Peenya, Bengaluru');
+    });
+
+    it('shows each product thumbnail beside its line, and a placeholder when there is none', async () => {
+        const hash = 'a'.repeat(32);
+        vi.mocked(getOrder).mockResolvedValue(
+            fixture({ productImages: { '1': `/api/v1/products/7/image?v=${hash}.png` } }),
+        );
+        renderDetail();
+        const withImage = (await screen.findByText('Hair Color Cream')).closest('tr, [role="row"]') as HTMLElement;
+        const without = screen.getByText('Hair Developer').closest('tr, [role="row"]') as HTMLElement;
+
+        expect(withImage.querySelector('img')?.getAttribute('src')).toContain(`/products/7/image?v=${hash}.png`);
+        expect(without.querySelector('img')).toBeNull();
+        expect(without.querySelector('.po-product-image svg')).not.toBeNull();
     });
 
     it('has no resolutions section when nothing needed resolving', async () => {

@@ -11,6 +11,7 @@ import type {
 } from '@/infra/api/po-automation/contracts/delivery-plans';
 import { suggestDeliveryPlan } from '@/infra/api/po-automation/delivery-plans';
 import { commonNamespace } from '@/infra/i18n/namespaces';
+import { ProductImage } from '../../products/components/product-image';
 import { planDraftFromSuggestion, validatePlan, type PlanDraft } from '../delivery-plan-draft';
 
 type PlanFailure = { message: string; report: string };
@@ -155,6 +156,8 @@ export function DeliveryAutoPlan({
         }
     }
 
+    const hasNotes = proposal?.status === 'ready' && proposal.deliveries.some((shipment) => shipment.notes);
+
     return (
         <>
             <section
@@ -247,7 +250,7 @@ export function DeliveryAutoPlan({
                             )}
                             className="po-delivery-auto-dialog"
                         >
-                            <Modal.Header>
+                            <Modal.Header className="po-delivery-auto-header">
                                 <Modal.Heading>
                                     {t(
                                         proposal?.status === 'needs_clarification'
@@ -275,9 +278,6 @@ export function DeliveryAutoPlan({
                                 ) : (
                                     proposal?.status === 'ready' && (
                                         <>
-                                            <p className="po-delivery-auto-lead">
-                                                {t('deliveryPlanning.autoPlan.description')}
-                                            </p>
                                             <dl className="po-delivery-auto-summary">
                                                 <div>
                                                     <dt>{t('deliveryPlanning.destination')}</dt>
@@ -287,10 +287,6 @@ export function DeliveryAutoPlan({
                                                             .join(', ')}
                                                     </dd>
                                                 </div>
-                                                <div>
-                                                    <dt>{t('deliveryPlanning.shipments')}</dt>
-                                                    <dd>{proposal.deliveries.length}</dd>
-                                                </div>
                                             </dl>
                                             {instructions && (
                                                 <section className="po-delivery-auto-quote">
@@ -298,62 +294,69 @@ export function DeliveryAutoPlan({
                                                     <p className="po-delivery-auto-notes">{instructions}</p>
                                                 </section>
                                             )}
-                                            {proposal.deliveries.map((shipment, index) => (
-                                                <section
-                                                    className="po-delivery-auto-shipment"
-                                                    key={index}
-                                                    aria-label={t('deliveryPlanning.delivery', { number: index + 1 })}
-                                                >
-                                                    <header>
-                                                        <h3>{t('deliveryPlanning.delivery', { number: index + 1 })}</h3>
-                                                        <span className="po-delivery-auto-date">
-                                                            <span className="sr-only">
-                                                                {t('deliveryPlanning.plannedArrival')} ·{' '}
-                                                            </span>
-                                                            {formatCalendarDate(
-                                                                calendarDateSchema.parse(shipment.plannedDeliveryDate),
-                                                            )}
-                                                        </span>
-                                                    </header>
-                                                    <table className="po-delivery-auto-items">
-                                                        <thead>
-                                                            <tr>
-                                                                <th scope="col">
-                                                                    {t('deliveryPlanning.autoPlan.item')}
-                                                                </th>
-                                                                <th scope="col">
-                                                                    {t('deliveryPlanning.autoPlan.quantity')}
-                                                                </th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {shipment.items.map((item) => {
-                                                                const line = details.lines.find(
-                                                                    (line) => line.id === item.purchaseOrderItemId,
-                                                                );
-                                                                return (
-                                                                    <tr key={item.purchaseOrderItemId}>
-                                                                        <td>{line?.description}</td>
-                                                                        <td>
-                                                                            {item.quantity} {line?.planningUom}
+                                            <table className="po-delivery-auto-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col">{t('deliveryPlanning.autoPlan.shipment')}</th>
+                                                        <th scope="col">{t('deliveryPlanning.plannedArrival')}</th>
+                                                        <th scope="col">{t('deliveryPlanning.autoPlan.item')}</th>
+                                                        <th scope="col">{t('deliveryPlanning.autoPlan.quantity')}</th>
+                                                        {hasNotes && <th scope="col">{t('deliveryPlanning.notes')}</th>}
+                                                    </tr>
+                                                </thead>
+                                                {proposal.deliveries.map((shipment, index) => (
+                                                    <tbody key={index}>
+                                                        {shipment.items.map((item, itemIndex) => {
+                                                            const line = details.lines.find(
+                                                                (line) => line.id === item.purchaseOrderItemId,
+                                                            );
+                                                            return (
+                                                                <tr key={item.purchaseOrderItemId}>
+                                                                    {itemIndex === 0 && (
+                                                                        <>
+                                                                            <th
+                                                                                scope="row"
+                                                                                rowSpan={shipment.items.length}
+                                                                            >
+                                                                                {t('deliveryPlanning.delivery', {
+                                                                                    number: index + 1,
+                                                                                })}
+                                                                            </th>
+                                                                            <td rowSpan={shipment.items.length}>
+                                                                                {formatCalendarDate(
+                                                                                    calendarDateSchema.parse(
+                                                                                        shipment.plannedDeliveryDate,
+                                                                                    ),
+                                                                                )}
+                                                                            </td>
+                                                                        </>
+                                                                    )}
+                                                                    <td>
+                                                                        <span className="po-product-inline">
+                                                                            <ProductImage
+                                                                                size="sm"
+                                                                                url={line?.productImageUrl}
+                                                                            />
+                                                                            {line?.description}
+                                                                        </span>
+                                                                    </td>
+                                                                    <td className="po-delivery-auto-qty">
+                                                                        {item.quantity} {line?.planningUom}
+                                                                    </td>
+                                                                    {hasNotes && itemIndex === 0 && (
+                                                                        <td
+                                                                            rowSpan={shipment.items.length}
+                                                                            className="po-delivery-auto-notes"
+                                                                        >
+                                                                            {shipment.notes}
                                                                         </td>
-                                                                    </tr>
-                                                                );
-                                                            })}
-                                                        </tbody>
-                                                    </table>
-                                                    {shipment.notes && (
-                                                        <dl className="po-delivery-auto-meta">
-                                                            <div>
-                                                                <dt>{t('deliveryPlanning.notes')}</dt>
-                                                                <dd className="po-delivery-auto-notes">
-                                                                    {shipment.notes}
-                                                                </dd>
-                                                            </div>
-                                                        </dl>
-                                                    )}
-                                                </section>
-                                            ))}
+                                                                    )}
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </tbody>
+                                                ))}
+                                            </table>
                                             {proposal.splitReason && (
                                                 <section className="po-delivery-auto-reason">
                                                     <h3>{t('deliveryPlanning.splitReason')}</h3>
@@ -365,9 +368,6 @@ export function DeliveryAutoPlan({
                                 )}
                             </Modal.Body>
                             <Modal.Footer className="po-delivery-auto-footer">
-                                {proposal?.status === 'ready' && (
-                                    <p className="po-delivery-auto-hint">{t('deliveryPlanning.autoPlan.applyHint')}</p>
-                                )}
                                 <div className="po-delivery-auto-buttons">
                                     <Button variant="secondary" onPress={close}>
                                         {t('deliveryPlanning.autoPlan.cancel')}

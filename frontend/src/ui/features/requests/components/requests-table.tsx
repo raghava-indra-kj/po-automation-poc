@@ -94,7 +94,11 @@ export function RequestsTable({
                     itemCount: request.itemCount,
                     cells: [
                         <div key="identity" className="po-list-identity-copy">
-                            <Link className="po-list-po-number" to={`/requests/${request.reference}`}>
+                            <Link
+                                className="po-list-po-number"
+                                to={`/requests/${request.reference}`}
+                                title={request.poNumber?.trim() || request.reference}
+                            >
                                 {request.poNumber?.trim() || request.reference}
                             </Link>
                         </div>,

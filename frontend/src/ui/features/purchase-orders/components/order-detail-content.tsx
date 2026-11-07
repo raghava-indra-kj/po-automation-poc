@@ -83,7 +83,15 @@ export function OrderDetailContent({
     const [collapsed, setCollapsed] = useState<Set<SectionId>>(() => new Set());
     const { po } = order;
     const lineItems = (
-        <RequestItemsEditor items={po.items} isReadOnly displayValue responsiveTiles={itemsOnly} onChange={ignoreChange} errors={{}} />
+        <RequestItemsEditor
+            items={po.items}
+            isReadOnly
+            displayValue
+            responsiveTiles={itemsOnly}
+            productImages={order.productImages}
+            onChange={ignoreChange}
+            errors={{}}
+        />
     );
 
     if (itemsOnly) {

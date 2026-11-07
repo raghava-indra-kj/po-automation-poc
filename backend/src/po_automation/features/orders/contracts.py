@@ -196,6 +196,8 @@ class RequestDetails(ApiSchema):
     sender_email: str | None
     email_subject: str | None
     po: ExtractedPO
+    # Image address of each line's matched product, by line number; lines without an image are left out.
+    product_images: dict[int, str] = {}
     extraction_warnings: list[dict[str, str]]
     line_checks: list[LineCheck]
     resolutions: list[LineResolution]
@@ -287,6 +289,8 @@ class OrderDetails(ApiSchema):
     source_request_id: int
     source_request_reference: str
     po: ExtractedPO
+    # Image address of each line's product, by line number; lines without an image are left out.
+    product_images: dict[int, str] = {}
     accepted_at: datetime
     created_at: datetime
     updated_at: datetime

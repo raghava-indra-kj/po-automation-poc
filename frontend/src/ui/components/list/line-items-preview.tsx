@@ -5,6 +5,7 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { getOrder } from '@/infra/api/po-automation/orders';
 import { getRequest } from '@/infra/api/po-automation/requests';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
+import { ProductImage } from '@/ui/features/products/components/product-image';
 import { formatOrderAmount } from '@/ui/features/purchase-orders/orders-format';
 import { formatOrderQuantity, formatOrderUnitPrice } from '@/ui/features/purchase-orders/order-detail-format';
 
@@ -31,7 +32,7 @@ export function LineItemsPreview({ id, kind }: { id: number; kind: 'orders' | 'r
                 </Button>
             </div>
         );
-    const { po } = detail.data;
+    const { po, productImages } = detail.data;
     if (!po.items.length) return <div className="po-line-items-feedback">{t('lists.noItems')}</div>;
     return (
         <section className="po-line-items" aria-label={t('lists.lineItems')}>
@@ -56,6 +57,7 @@ export function LineItemsPreview({ id, kind }: { id: number; kind: 'orders' | 'r
                                 <td className="po-line-number-column">{item.lineNumber}</td>
                                 <td className="po-line-description-column">
                                     <span className="po-line-product">
+                                        <ProductImage size="sm" url={productImages[item.lineNumber]} />
                                         <strong>{item.description || '—'}</strong>
                                     </span>
                                 </td>

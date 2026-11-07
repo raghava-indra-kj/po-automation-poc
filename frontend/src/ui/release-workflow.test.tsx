@@ -42,6 +42,7 @@ const i18n = i18next.createInstance();
 const timestamp = '2026-10-09T10:24:00+00:00';
 const request: RequestDetails = {
     contactSubmission: null,
+    productImages: {},
     id: 11,
     reference: 'REQ-7K9M2X8P4Q6D',
     status: 'PENDING_REVIEW',
@@ -153,6 +154,7 @@ beforeEach(() => {
     });
     const confirmed: OrderDetails = {
         contactSubmission: null,
+        productImages: {},
         id: 44,
         sourceRequestId: 11,
         sourceRequestReference: request.reference,

@@ -3,6 +3,7 @@ import { contactDetailsSchema } from './contact';
 import { poListFilterShape, refinePOListFilters } from './list-filters';
 import { customerAddressSchema, customerLinkSchema } from './customers';
 import { lineResolutionSchema } from './resolutions';
+import { productImageUrlSchema } from './products';
 import {
     currencySchema,
     dateSchema,
@@ -70,6 +71,8 @@ export const orderDetailsSchema = z.strictObject({
     sourceRequestId: z.number().int(),
     sourceRequestReference: requestReferenceSchema,
     po: extractedPOSchema,
+    /** Image address of each line's product, by line number; lines without an image are absent. */
+    productImages: z.record(z.string(), productImageUrlSchema),
     acceptedAt: timestampSchema,
     createdAt: timestampSchema,
     updatedAt: timestampSchema,

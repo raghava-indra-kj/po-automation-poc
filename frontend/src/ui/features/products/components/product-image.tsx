@@ -3,11 +3,13 @@ import { Package } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { poApiUrl } from '@/infra/api/po-automation/client';
+import './product-image.css';
 
-export function ProductImage({ url }: { url?: string | null }) {
+/** Product picture, or a placeholder when there is none; `sm` is the small thumbnail used inside item lists. */
+export function ProductImage({ url, size = 'md' }: { url?: string | null; size?: 'sm' | 'md' }) {
     const [failed, setFailed] = useState<string | null>(null);
     return (
-        <span className="po-product-image" aria-hidden="true">
+        <span className="po-product-image" data-size={size} aria-hidden="true">
             {url && failed !== url ? (
                 <img
                     src={url.startsWith('blob:') ? url : poApiUrl(url.replace('/api/v1', '') as `/${string}`)}
@@ -16,7 +18,7 @@ export function ProductImage({ url }: { url?: string | null }) {
                     onError={() => setFailed(url)}
                 />
             ) : (
-                <Package size={22} />
+                <Package size={size === 'sm' ? 16 : 22} />
             )}
         </span>
     );

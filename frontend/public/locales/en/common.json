@@ -83,8 +83,6 @@
             "button": "Auto Plan",
             "tooltip": "Generate a shipment plan automatically using AI.",
             "title": "Confirm AI-Generated Shipment Plan",
-            "description": "Review the proposed shipments before applying them.",
-            "applyHint": "Applying replaces the current shipment entries. Save or confirm the plan afterwards.",
             "apply": "Apply Plan",
             "cancel": "Cancel",
             "retry": "Retry",
@@ -96,7 +94,8 @@
             "subtitle": "Split this order into shipments using the PO’s delivery instructions.",
             "planning": "Auto-planning your shipments…",
             "copy": "Copy error details",
-            "copied": "Copied"
+            "copied": "Copied",
+            "shipment": "Shipment"
         },
         "loading": "Loading delivery plan…",
         "orderSummary": "Delivery details",

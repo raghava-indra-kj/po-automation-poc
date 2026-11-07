@@ -65,6 +65,7 @@ const acceptedLine = {
     id: 5501,
     lineNumber: 10,
     productId: 5,
+    productImageUrl: null,
     productCode: 'ADH-1',
     description: 'Adhesive A',
     quantity: '56.000',
@@ -94,6 +95,7 @@ function summary() {
 function orderDetails(): OrderDetails {
     return {
         contactSubmission: null,
+        productImages: {},
         id: orderId,
         sourceRequestId: 11,
         sourceRequestReference: 'REQ-7K9M2X8P4Q6D',
@@ -333,7 +335,8 @@ describe('delivery planning across accepted purchase order routes', () => {
                 expect(within(dialog).queryByRole('button', { name: 'Apply Plan' })).not.toBeInTheDocument();
                 return;
             }
-            expect(within(dialog).getAllByRole('region')).toHaveLength(order.plan.deliveries.length);
+            // One row header per shipment; its date and items share the table with the others.
+            expect(within(dialog).getAllByRole('rowheader')).toHaveLength(order.plan.deliveries.length);
             await user.click(within(dialog).getByRole('button', { name: 'Apply Plan' }));
             expect(saveDeliveryPlanDraft).not.toHaveBeenCalled();
             await user.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -830,6 +833,18 @@ describe('delivery planning across accepted purchase order routes', () => {
         await waitFor(() => expect(screen.queryByRole('button', { name: 'Confirm plan' })).not.toBeInTheDocument());
         expect(screen.queryByRole('textbox', { name: allocationName(1) })).not.toBeInTheDocument();
         expect(within(screen.getByRole('list', { name: 'Line allocations' })).getByText('56 EA')).toBeVisible();
+    });
+
+    it('shows the product thumbnail on each allocation row, or a placeholder without one', async () => {
+        const hash = 'b'.repeat(32);
+        const other = { ...acceptedLine, id: 5502, lineNumber: 11, description: 'Adhesive B' };
+        saved.lines = [{ ...acceptedLine, productImageUrl: `/api/v1/products/5/image?v=${hash}.png` }, other];
+        renderFlow();
+        const rows = within(await screen.findByRole('list', { name: 'Line allocations' })).getAllByRole('listitem');
+
+        expect(rows[0].querySelector('img')?.getAttribute('src')).toContain(`/products/5/image?v=${hash}.png`);
+        expect(rows[1].querySelector('img')).toBeNull();
+        expect(rows[1].querySelector('.po-product-image svg')).not.toBeNull();
     });
 
     it('identifies a missing packing rule without offering to edit the accepted PO', async () => {

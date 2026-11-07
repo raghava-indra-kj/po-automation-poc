@@ -95,7 +95,11 @@ export function OrdersTable({
                     itemCount: order.itemCount,
                     cells: [
                         <div key="identity" className="po-list-identity-copy">
-                            <Link className="po-list-po-number" to={`/purchase-orders/${order.id}`}>
+                            <Link
+                                className="po-list-po-number"
+                                to={`/purchase-orders/${order.id}`}
+                                title={order.poNumber}
+                            >
                                 {order.poNumber}
                             </Link>
                         </div>,

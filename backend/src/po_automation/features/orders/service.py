@@ -14,8 +14,10 @@ from ...api.schema import ApiSchema
 from ...infra.database.models.customers import Customer, CustomerAddress
 from ...infra.database.models.delivery_plans import DeliveryPlan, PlannedDelivery
 from ...infra.database.models.documents import SourceDocument
+from ...infra.database.models.line_checks import PoLineCheck
 from ...infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from ...infra.database.models.processing import ProcessingJob
+from ...infra.database.models.products import Product
 from ..contact.service import submission_details
 from ..customers.contracts import Address, CustomerLink
 from ..customers.matching import customer_issues, link_request
@@ -31,6 +33,7 @@ from ..po_processing.contracts import (
     extraction_warnings,
 )
 from ..processing.service import utc_database_now
+from ..products.images import product_image_url
 from ..resolutions.contracts import CustomerResolutionBody, ResolutionBody
 from ..resolutions.service import (
     apply_customer_resolution,
@@ -191,6 +194,26 @@ class PurchaseOrderService:
         )
 
     @staticmethod
+    def _request_images(session: Session, request_id: int) -> dict[int, str]:
+        """Lines of a request take the image of the product their saved check matched."""
+        rows = session.execute(
+            select(PORequestItem.line_number, Product.id, Product.image_file)
+            .join(PoLineCheck, PoLineCheck.request_item_id == PORequestItem.id)
+            .join(Product, Product.id == PoLineCheck.product_id)
+            .where(PORequestItem.request_id == request_id, Product.image_file.is_not(None))
+        )
+        return {line: url for line, product_id, image in rows if (url := product_image_url(product_id, image))}
+
+    @staticmethod
+    def _order_images(session: Session, order_id: int) -> dict[int, str]:
+        rows = session.execute(
+            select(PurchaseOrderItem.line_number, Product.id, Product.image_file)
+            .join(Product, Product.id == PurchaseOrderItem.product_id)
+            .where(PurchaseOrderItem.purchase_order_id == order_id, Product.image_file.is_not(None))
+        )
+        return {line: url for line, product_id, image in rows if (url := product_image_url(product_id, image))}
+
+    @staticmethod
     def _draft_items(session: Session, request_id: int) -> list[PORequestItem]:
         return list(
             session.scalars(
@@ -348,6 +371,7 @@ class PurchaseOrderService:
                     received_at=self._timestamp(document.received_at),
                 ),
                 po=po,
+                product_images=self._request_images(session, request.id),
                 sender_email=request.sender_email,
                 email_subject=request.email_subject,
                 extraction_warnings=request.extraction_warnings or [],
@@ -820,6 +844,7 @@ class PurchaseOrderService:
                 source_request_id=order.source_request_id,
                 source_request_reference=order.source_request.reference,
                 po=po,
+                product_images=self._order_images(session, order_id),
                 resolutions=load_resolutions(session, order.source_request_id),
                 customer=customer,
                 ship_to_address=ship_to_address,

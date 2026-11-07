@@ -450,12 +450,13 @@ export default function RequestReviewPage() {
           ? t('review.resolutions.busy')
           : null;
     const failedTarget = resolving.isError ? resolving.variables?.target : undefined;
-    const conversionError = failedTarget?.action === 'CONFIRM_CONVERSION'
-        ? {
-              lineNumber: failedTarget.lineNumber,
-              message: getSafeErrorMessage(resolving.error) || t('review.resolutions.failed'),
-          }
-        : undefined;
+    const conversionError =
+        failedTarget?.action === 'CONFIRM_CONVERSION'
+            ? {
+                  lineNumber: failedTarget.lineNumber,
+                  message: getSafeErrorMessage(resolving.error) || t('review.resolutions.failed'),
+              }
+            : undefined;
     const blocker = useBlocker(
         ({ currentLocation, nextLocation }) =>
             !allowDecisionNavigationRef.current && isDirty && currentLocation.pathname !== nextLocation.pathname,
@@ -1069,13 +1070,19 @@ export default function RequestReviewPage() {
                                                 warningTarget={warningTarget}
                                                 lineChecks={request.lineChecks}
                                                 resolutions={request.resolutions}
+                                                productImages={request.productImages}
                                                 onResolve={
                                                     editable
                                                         ? (lineNumber, issue, action, confirmation) => {
                                                               resolving.reset();
                                                               const target = { lineNumber, issue, action };
                                                               if (confirmation) {
-                                                                  resolving.mutate({ target, note: null, productId: null, ...confirmation });
+                                                                  resolving.mutate({
+                                                                      target,
+                                                                      note: null,
+                                                                      productId: null,
+                                                                      ...confirmation,
+                                                                  });
                                                               } else {
                                                                   setResolveTarget(target);
                                                               }

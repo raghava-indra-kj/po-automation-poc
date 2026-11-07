@@ -23,7 +23,7 @@ from .contracts import (
     UnitConversion,
     normalize_unit,
 )
-from .images import ProductImageStorage
+from .images import ProductImageStorage, product_image_url
 
 
 class ProductService:
@@ -97,7 +97,7 @@ class ProductService:
     def _summary_data(self, product: Product) -> dict[str, object]:
         return {
             "id": product.id,
-            "image_url": f"/api/v1/products/{product.id}/image?v={product.image_file}" if product.image_file else None,
+            "image_url": product_image_url(product.id, product.image_file),
             "sku": product.sku,
             "name": product.name,
             "uom": product.uom,

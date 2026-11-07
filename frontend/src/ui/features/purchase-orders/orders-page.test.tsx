@@ -35,6 +35,7 @@ beforeAll(async () => {
 function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
     return {
         contactSubmission: null,
+        productImages: {},
         id: 35,
         sourceRequestId: 11,
         sourceRequestReference: 'REQ-7K9M2X8P4Q6D',

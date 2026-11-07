@@ -18,6 +18,7 @@ const details: DeliveryPlanningDetails = {
             id: 12,
             lineNumber: 1,
             productId: 1,
+            productImageUrl: null,
             productCode: '2789092',
             description: 'Windscreen adhesive',
             quantity: '24.000',

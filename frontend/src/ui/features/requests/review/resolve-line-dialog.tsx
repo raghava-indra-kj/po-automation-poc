@@ -10,6 +10,7 @@ import type { LineIssue, ResolutionAction } from '@/infra/api/po-automation/cont
 import { formatINRAmount } from '@/core/formatting/currency';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { useProductsList } from '@/ui/features/products/products-queries';
+import { ProductImage } from '../../products/components/product-image';
 import { formatRequestQuantity } from '../requests-format';
 import { resolutionActionKey } from './resolution-history';
 
@@ -61,6 +62,7 @@ export function ResolveLineDialog({
                                 target={target}
                                 item={item}
                                 check={check}
+                                productImageUrl={target ? request?.productImages[target.lineNumber] : undefined}
                                 isPending={isPending}
                                 error={error}
                                 onClose={onClose}
@@ -116,6 +118,7 @@ function ResolveLineForm({
     target,
     item,
     check,
+    productImageUrl,
     isPending,
     error,
     onClose,
@@ -124,6 +127,7 @@ function ResolveLineForm({
     target: ResolveTarget;
     item: POItem | undefined;
     check: LineCheck | undefined;
+    productImageUrl: string | undefined;
     isPending: boolean;
     error: string | null;
     onClose: () => void;
@@ -141,6 +145,7 @@ function ResolveLineForm({
             <Modal.Body className="po-review-decision-body">
                 {/* The line as the PO states it, so the reviewer knows what the action applies to. */}
                 <p className="po-resolve-context">
+                    <ProductImage size="sm" url={productImageUrl} />
                     <strong>{t('review.resolutions.context', { number: target.lineNumber })}</strong>
                     {item?.productCode && <span>{item.productCode}</span>}
                     {item?.description && <span>{item.description}</span>}
@@ -232,6 +237,7 @@ function ProductPicker({
                                     checked={selected === product.id}
                                     onChange={() => onSelect(product.id)}
                                 />
+                                <ProductImage size="sm" url={product.imageUrl} />
                                 <strong>{product.sku}</strong>
                                 <span>{product.name}</span>
                             </label>

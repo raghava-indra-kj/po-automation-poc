@@ -284,7 +284,7 @@
     width: 112px;
 }
 .po-list-table--orders .po-list-reference-column {
-    width: 176px;
+    width: 224px;
 }
 .po-list-table--orders .po-list-buyer-column,
 .po-list-table--orders .po-list-supplier-column {
@@ -334,9 +334,12 @@
     white-space: nowrap;
 }
 .po-list-po-number {
+    min-width: 0;
+    overflow: hidden;
     font-size: 13px;
     font-weight: 600;
     color: var(--foreground);
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 .po-list-po-number:hover {
@@ -573,8 +576,8 @@
 }
 .po-line-product {
     display: flex;
-    flex-direction: column;
-    gap: 0;
+    align-items: center;
+    gap: 10px;
 }
 .po-line-product strong {
     color: #344054;
@@ -685,7 +688,7 @@
     min-width: 1380px;
 }
 .po-list-table--requests .po-list-reference-column {
-    width: 176px;
+    width: 224px;
 }
 .po-list-table--requests .po-list-buyer-column,
 .po-list-table--requests .po-list-supplier-column {
