@@ -18,7 +18,7 @@ import po_automation.infra.database.models  # noqa: F401
 from po_automation.infra.database.base import Base
 from po_automation.infra.database.models.customers import Customer, CustomerAddress
 from po_automation.infra.database.models.documents import SourceDocument
-from po_automation.infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
+from po_automation.infra.database.models.mail import MailMessage, MailSyncRun
 from po_automation.infra.database.models.products import Product
 
 
@@ -86,18 +86,13 @@ def seeded_document(factory: sessionmaker[Session], *, source: str = "UPLOAD") -
     yield document_id
 
 
-def create_gmail_message(factory: sessionmaker[Session]) -> int:
+def create_mail_message(factory: sessionmaker[Session]) -> int:
     with factory.begin() as session:
-        account = GmailConnection(google_account_id="google-123", email="test@example.com", status="CONNECTED")
-        session.add(account)
-        session.flush()
-        run = GmailSyncRun(connection_id=account.id, gmail_query="has:attachment")
+        run = MailSyncRun(mailbox="orders@example.com", folder="INBOX")
         session.add(run)
         session.flush()
-        message = GmailMessage(
-            connection_id=account.id,
-            first_seen_sync_run_id=run.id,
-            gmail_message_id="message-xyz",
+        message = MailMessage(
+            first_seen_sync_run_id=run.id, mailbox="orders@example.com", folder="INBOX", uid_validity=1, uid=1
         )
         session.add(message)
         session.flush()

@@ -8,13 +8,13 @@ describe('Requests URL filters', () => {
             sortDirection: 'desc',
         });
         expect(parseRequestListFilters(new URLSearchParams('sortBy=unsupported')).sortBy).toBeUndefined();
-        const next = withRequestListFilters(new URLSearchParams('page=4&source=GMAIL&search=Hair'), {
+        const next = withRequestListFilters(new URLSearchParams('page=4&source=EMAIL&search=Hair'), {
             sortBy: 'grandTotal',
             sortDirection: 'desc',
         });
         expect(next.has('page')).toBe(false);
         expect(next.get('sortBy')).toBe('grandTotal');
-        expect(next.get('source')).toBe('GMAIL');
+        expect(next.get('source')).toBe('EMAIL');
         expect(next.get('search')).toBe('Hair');
     });
     it('defaults invalid pages and never passes unsupported statuses or sources to the backend', () => {
@@ -25,18 +25,18 @@ describe('Requests URL filters', () => {
             source: undefined,
         });
         expect(parseRequestListFilters(new URLSearchParams('page=99999999999')).page).toBe(1);
-        expect(parseRequestListFilters(new URLSearchParams('page=3&status=ACCEPTED&source=GMAIL'))).toMatchObject({
+        expect(parseRequestListFilters(new URLSearchParams('page=3&status=ACCEPTED&source=EMAIL'))).toMatchObject({
             page: 3,
             status: 'ACCEPTED',
-            source: 'GMAIL',
+            source: 'EMAIL',
         });
     });
 
     it('resets page on search, status or source changes without removing other unrelated search parameters', () => {
-        const params = new URLSearchParams('page=7&source=GMAIL&search=Hair&other=preserve');
+        const params = new URLSearchParams('page=7&source=EMAIL&search=Hair&other=preserve');
         const next = withRequestListFilters(params, { status: 'FAILED' });
         expect(next.get('page')).toBeNull();
-        expect(next.get('source')).toBe('GMAIL');
+        expect(next.get('source')).toBe('EMAIL');
         expect(next.get('status')).toBe('FAILED');
         expect(next.get('other')).toBe('preserve');
         expect(withRequestListFilters(next, { source: undefined }).has('source')).toBe(false);

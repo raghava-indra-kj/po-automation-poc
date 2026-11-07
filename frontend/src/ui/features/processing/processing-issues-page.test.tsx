@@ -38,7 +38,7 @@ function issue(jobId: number, overrides: Partial<ProcessingIssue> = {}): Process
         jobId,
         stage: 'EXTRACT',
         status: 'FAILED',
-        gmailMessageId: null,
+        mailMessageId: null,
         sourceDocumentId: 45,
         attemptCount: 3,
         maxAttempts: 3,
@@ -136,11 +136,11 @@ beforeEach(() => {
         issue(11),
         issue(12, {
             stage: 'FETCH_MESSAGE',
-            gmailMessageId: 7,
+            mailMessageId: 7,
             sourceDocumentId: null,
             status: 'RETRY_WAIT',
-            lastErrorCode: 'gmail.rate_limit',
-            lastErrorMessage: 'Gmail temporary limit.',
+            lastErrorCode: 'mail.unavailable',
+            lastErrorMessage: 'The mail server could not be reached.',
             nextAttemptAt: '2026-10-09T11:00:00Z',
         }),
     ];
@@ -158,7 +158,7 @@ describe('Processing Issues page', () => {
     it('uses backend rows, statuses, references, attempts, and the supported filter', async () => {
         renderPage();
         expect(await screen.findByText('Document #45')).toBeInTheDocument();
-        expect(screen.getByText('Mail #7')).toBeInTheDocument();
+        expect(screen.getByText('Email #7')).toBeInTheDocument();
         expect(screen.getByText('Extract PO')).toBeInTheDocument();
         expect(screen.getByText('Fetch message')).toBeInTheDocument();
         expect(screen.getByText('1–2 of 2 issues')).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe('Processing Issues page', () => {
         await waitFor(() => expect(screen.getByTestId('issues-location')).not.toHaveTextContent('page=3'));
         await user.click(screen.getByRole('button', { name: /Status/ }));
         await user.click(screen.getByRole('option', { name: 'Retry Scheduled' }));
-        expect(await screen.findByText('Mail #7')).toBeInTheDocument();
+        expect(await screen.findByText('Email #7')).toBeInTheDocument();
         expect(screen.queryByText('Document #45')).not.toBeInTheDocument();
         expect(screen.getByTestId('issues-location')).toHaveTextContent('status=RETRY_WAIT');
         expect(vi.mocked(listProcessingIssues).mock.calls.some(([query]) => query?.status === 'RETRY_WAIT')).toBe(true);
@@ -222,7 +222,7 @@ describe('Processing Issues page', () => {
             await screen.findByText('Retry scheduled for Job #11. Processing continues automatically.'),
         ).toBeInTheDocument();
         await waitFor(() => expect(screen.queryByText('Document #45')).not.toBeInTheDocument());
-        expect(screen.getByText('Mail #7')).toBeInTheDocument();
+        expect(screen.getByText('Email #7')).toBeInTheDocument();
         expect(vi.mocked(retryProcessingJob).mock.calls[0][0]).toBe(11);
     });
 

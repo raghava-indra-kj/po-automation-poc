@@ -43,7 +43,7 @@ describe('shared PO list filter contracts and URL state', () => {
             [parseRequestListFilters, withRequestListFilters],
         ] as const) {
             const current = new URLSearchParams(
-                'page=5&search=Hair&source=GMAIL&customer=Alpha&dateFrom=2026-10-01&minAmount=0&other=keep',
+                'page=5&search=Hair&source=EMAIL&customer=Alpha&dateFrom=2026-10-01&minAmount=0&other=keep',
             );
             expect(parse(current)).toMatchObject({ customer: 'Alpha', dateFrom: '2026-10-01', minAmount: '0' });
             const changed = write(current, { maxAmount: '50000' });
@@ -60,7 +60,7 @@ describe('shared PO list filter contracts and URL state', () => {
                 maxAmount: undefined,
             });
             expect(cleared.get('search')).toBe('Hair');
-            expect(cleared.get('source')).toBe('GMAIL');
+            expect(cleared.get('source')).toBe('EMAIL');
             expect(cleared.get('other')).toBe('keep');
             expect(readPOListFilters(cleared)).toEqual({});
         }

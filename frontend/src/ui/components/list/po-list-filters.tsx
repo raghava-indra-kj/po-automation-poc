@@ -268,7 +268,7 @@ function FilterFields({
                                 <ListBox>
                                     {[
                                         ['ALL', 'All Sources'],
-                                        ['GMAIL', 'Gmail'],
+                                        ['EMAIL', 'Email'],
                                         ['UPLOAD', 'Upload'],
                                         ['CONTACT_FORM', 'Contact Page'],
                                     ].map(([id, label]) => (

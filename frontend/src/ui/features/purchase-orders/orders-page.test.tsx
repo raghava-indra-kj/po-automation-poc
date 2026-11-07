@@ -281,7 +281,7 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
         expect(screen.queryByText(/Accepted Oct/)).not.toBeInTheDocument();
         expect(vi.mocked(listOrders)).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
         // Neither source nor order processing status is included in this backend contract.
-        expect(screen.queryByText('Gmail')).not.toBeInTheDocument();
+        expect(screen.queryByText('Email')).not.toBeInTheDocument();
         expect(screen.queryByText('Processing')).not.toBeInTheDocument();
     });
 

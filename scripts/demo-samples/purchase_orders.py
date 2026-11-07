@@ -620,7 +620,7 @@ def render_order(o: Order) -> str:
          f"**{SUPPLIER_NAME}**<br>{br(SUPPLIER_ADDRESS)}<br>GSTIN {SUPPLIER_GSTIN}"),
         ("Bill to (`bill_to_name`, `bill_to_address`)", f"**{o.buyer_name or c.name}**<br>{br(c.office)}"),
         ("Ship to (`ship_to_name`, `ship_to_address`)", f"**{s.location}**<br>{br(s.text)}"),
-        ("Contact email (sender for Gmail demos)", c.email),
+        ("Contact email (sender for email demos)", c.email),
     ]
     for name, value in rows:
         add(f"| {name} | {value} |")

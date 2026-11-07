@@ -16,7 +16,7 @@ export function useDemoReset() {
                 queryClient.invalidateQueries({ queryKey: poQueryKeys.customerMaster.all }),
                 queryClient.invalidateQueries({ queryKey: poQueryKeys.customers.all }),
                 queryClient.invalidateQueries({ queryKey: poQueryKeys.products.all }),
-                queryClient.invalidateQueries({ queryKey: poQueryKeys.gmail.status }),
+                queryClient.invalidateQueries({ queryKey: poQueryKeys.mail.status }),
             ]);
         },
     });

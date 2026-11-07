@@ -5,8 +5,8 @@ from .customers import Customer, CustomerAddress
 from .delivery_plans import DeliveryPlan, PlannedDelivery, PlannedDeliveryItem
 from .documents import SourceDocument
 from .emails import OutboundEmail
-from .gmail import GmailConnection, GmailMessage, GmailSyncRun
 from .line_checks import PoLineCheck
+from .mail import MailMessage, MailSyncRun
 from .orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from .processing import ProcessingAttempt, ProcessingJob
 from .products import Product, ProductDiscountSlab, ProductUnitConversion
@@ -18,9 +18,8 @@ __all__ = [
     "Customer",
     "CustomerAddress",
     "DeliveryPlan",
-    "GmailConnection",
-    "GmailMessage",
-    "GmailSyncRun",
+    "MailMessage",
+    "MailSyncRun",
     "OutboundEmail",
     "PORequest",
     "PORequestItem",

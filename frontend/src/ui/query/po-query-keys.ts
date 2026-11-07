@@ -42,5 +42,5 @@ export const poQueryKeys = {
         list: (params: ProductsQuery = {}) => ['products', 'list', params] as const,
         detail: (id: number) => ['products', 'detail', id] as const,
     },
-    gmail: { status: ['gmail', 'status'] as const },
+    mail: { status: ['mail', 'status'] as const },
 } as const;

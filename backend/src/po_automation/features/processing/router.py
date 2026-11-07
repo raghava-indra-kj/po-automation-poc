@@ -33,7 +33,7 @@ class ProcessingIssue(ApiSchema):
     job_id: int
     stage: str
     status: str
-    gmail_message_id: int | None
+    mail_message_id: int | None
     source_document_id: int | None
     attempt_count: int
     max_attempts: int
@@ -79,7 +79,7 @@ def _issue(job: ProcessingJob) -> ProcessingIssue:
         job_id=job.id,
         stage=job.stage,
         status=job.status,
-        gmail_message_id=job.gmail_message_record_id,
+        mail_message_id=job.mail_message_id,
         source_document_id=job.source_document_id,
         attempt_count=job.attempt_count,
         max_attempts=job.max_attempts,

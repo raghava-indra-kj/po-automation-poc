@@ -195,7 +195,7 @@
             "splitReason": "Split reason"
         }
     },
-    "sources": { "gmail": "Gmail", "upload": "Upload", "mail": "Mail", "contact": "Contact Page" },
+    "sources": { "email": "Email", "upload": "Upload", "contact": "Contact Page" },
     "statuses": {
         "processing": "Processing",
         "pendingReview": "To Review",
@@ -938,7 +938,7 @@
             "error": "Latest Error",
             "action": "Action",
             "document": "Document #{{id}}",
-            "gmailMessage": "Mail #{{id}}",
+            "emailMessage": "Email #{{id}}",
             "jobId": "Job #{{id}}",
             "attemptCount": "{{count}} / {{max}}",
             "nextAttempt": "Next retry: {{time}}",
@@ -988,84 +988,29 @@
             "nextRetry": "Next automatic retry"
         }
     },
-    "gmail": {
-        "manage": {
-            "sidebarLabel": "Gmail connection",
-            "brand": "Gmail",
-            "open": "Manage Gmail connection",
-            "title": "Gmail integration",
-            "description": "Connect an account and synchronize potential purchase order attachments.",
-            "connection": "Connection",
-            "loading": "Checking Gmail connection…",
-            "unavailable": "Gmail status is unavailable. Check the backend Gmail configuration and try again.",
-            "noAccount": "No account connected",
-            "connectedHint": "Gmail is authorized to read purchase orders and reply to customers. Existing requests remain if you disconnect.",
-            "disconnectedHint": "Connect Gmail to discover incoming purchase order attachments.",
-            "reauthHint": "Your Gmail authorization needs to be renewed before synchronization.",
-            "connect": "Connect Gmail",
-            "reconnect": "Reconnect Gmail",
-            "oauthNote": "Google authorization opens in a new tab and returns you to Requests. Connection status updates automatically.",
-            "checking": "Waiting for Google authorization…",
-            "refresh": "Check status",
-            "disconnect": "Disconnect Gmail",
-            "disconnectNotice": "Disconnect this account? Saved Requests and Purchase Orders will remain unchanged.",
-            "cancel": "Cancel",
-            "confirmDisconnect": "Confirm disconnect",
-            "disconnectFailed": "Unable to disconnect Gmail. Try again.",
-            "disconnectedSuccess": "Gmail disconnected; previously imported data has been preserved.",
-            "close": "Close"
-        },
-        "sidebarState": {
-            "loading": "Checking connection…",
-            "unavailable": "Connection unavailable",
-            "connected": "Connected",
-            "disconnected": "Not connected",
-            "reauth": "Reconnect required"
-        },
-        "state": {
-            "loading": "Checking Gmail",
-            "unavailable": "Gmail unavailable",
-            "connected": "Gmail connected",
-            "disconnected": "Gmail disconnected",
-            "reauth": "Reconnect Gmail"
-        },
-        "sync": {
-            "section": "Synchronize inbox",
-            "action": "Sync Gmail",
-            "syncing": "Synchronizing…",
-            "description": "Discover eligible Gmail messages. Downloads, PO identification, and extraction continue automatically in the backend.",
-            "error": "Unable to confirm synchronization. Check the latest sync status before trying again.",
-            "outcomes": {
-                "success": "{{count}} new emails queued for processing.",
-                "success_zero": "No new emails found.",
-                "success_one": "{{count}} new email queued for processing.",
-                "success_other": "{{count}} new emails queued for processing.",
-                "partial": "{{count}} new message(s) discovered; synchronization stopped before completing all pages.",
-                "running": "{{count}} new message(s) discovered so far; synchronization is still running.",
-                "failed": "Gmail synchronization failed; no completion is confirmed."
-            }
-        },
-        "lastSync": {
-            "title": "Latest synchronization",
-            "discovered": "Messages discovered",
-            "newMessages": "New messages",
-            "pages": "Pages fetched",
-            "discoveryOnly": "These are email-discovery counts, not confirmed Purchase Orders.",
-            "status": { "RUNNING": "Running", "SUCCEEDED": "Succeeded", "PARTIAL": "Partial", "FAILED": "Failed" }
-        },
-        "mailControl": {
-            "connect": "Connect Emails",
-            "reconnect": "Reconnect Emails",
+    "mail": {
+        "control": {
             "sync": "Sync Emails",
             "syncing": "Syncing Emails…",
-            "options": "Email Connection Options",
-            "connected": "Connected to Gmail",
-            "closeOptions": "Close Email Connection Options",
-            "disconnect": "Disconnect",
-            "authorizing": "Waiting for email authorization…",
+            "options": "Email Options",
+            "closeOptions": "Close Email Options",
             "status": "Email Status",
             "dismiss": "Dismiss Email Status",
-            "error": "Unable to update the email connection. Try again."
+            "mailbox": "Receives purchase orders in {{folder}} and sends every reply.",
+            "neverSynced": "Not synced yet.",
+            "syncRunning": "A sync is running.",
+            "lastSync_zero": "Last sync {{date}}, {{time}}: no new emails.",
+            "lastSync_one": "Last sync {{date}}, {{time}}: {{count}} new email.",
+            "lastSync_other": "Last sync {{date}}, {{time}}: {{count}} new emails.",
+            "lastSyncFailed": "Last sync failed: {{message}}",
+            "notConfigured": "Email is not set up. Add these settings to backend/env/.env, then restart the backend:",
+            "unavailable": "Email status is unavailable. Check that the backend is running, then try again.",
+            "error": "The email sync could not be confirmed. Try again."
+        },
+        "outcomes": {
+            "success_zero": "No new emails found.",
+            "success_one": "{{count}} new email queued for processing.",
+            "success_other": "{{count}} new emails queued for processing."
         }
     },
     "demo": {
@@ -1074,13 +1019,13 @@
             "open": "Reset Demo Data",
             "title": "Reset Demo Data",
             "confirmation": "Are you sure you want to reset demo data?",
-            "description": "This will delete all customers and delivery addresses, requests, purchase orders, delivery plans, uploaded documents, and imported Gmail history. Products and their images will be restored to the original Henkel catalog. Your Gmail account will stay connected.",
+            "description": "This will delete all customers and delivery addresses, requests, purchase orders, delivery plans, uploaded documents, and imported email history. Products and their images will be restored to the original Henkel catalog. Emails in the mailbox are not touched.",
             "cancel": "Cancel",
             "confirmAction": "Reset",
             "resetting": "Resetting…",
             "done": "Done",
             "errors": {
-                "busy": "An upload, Gmail sync, worker job or another reset is running. Wait for it to finish, then try again.",
+                "busy": "An upload, email sync, worker job or another reset is running. Wait for it to finish, then try again.",
                 "localOnly": "Demo reset can only be performed through a backend running on the local computer.",
                 "unavailable": "Demo reset is unavailable. Verify the MySQL connection and restart the backend if necessary.",
                 "generic": "The reset could not be confirmed. Check the current data before trying again."

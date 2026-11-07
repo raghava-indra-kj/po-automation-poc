@@ -15,7 +15,7 @@ router = APIRouter(prefix="/demo", tags=["demo"])
 
 
 class DemoResetCommand(ApiSchema):
-    scope: Literal["gmail", "all"]
+    scope: Literal["email", "all"]
     confirmation: Literal["RESET"]
 
 
@@ -23,14 +23,14 @@ class DeletedRecordsView(ApiSchema):
     purchase_orders: int
     po_requests: int
     source_documents: int
-    gmail_messages: int
-    gmail_sync_runs: int
+    mail_messages: int
+    mail_sync_runs: int
     processing_jobs: int
     processing_attempts: int
 
 
 class DemoResetResponse(ApiSchema):
-    scope: Literal["gmail", "all"]
+    scope: Literal["email", "all"]
     deleted: DeletedRecordsView
     files_deleted: int
     file_cleanup_failures: int

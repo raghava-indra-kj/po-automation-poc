@@ -68,11 +68,11 @@ describe('composable shared UI', () => {
         translateUI(
             <>
                 <StatusChip status="PENDING_REVIEW" />
-                <SourceBadge source="GMAIL" />
+                <SourceBadge source="EMAIL" />
             </>,
         );
         expect(screen.getByText('To Review')).toBeInTheDocument();
-        expect(screen.getByText('Gmail')).toBeInTheDocument();
+        expect(screen.getByText('Email')).toBeInTheDocument();
     });
 
     it('renders missing values as a presentation-only placeholder', () => {

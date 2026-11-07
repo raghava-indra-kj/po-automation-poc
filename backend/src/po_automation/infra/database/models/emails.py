@@ -26,8 +26,9 @@ class OutboundEmail(IdentifierMixin, TimestampsMixin, Base):
     recipient: Mapped[str] = mapped_column(String(320), nullable=False)
     subject: Mapped[str] = mapped_column(String(500), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
-    gmail_thread_id: Mapped[str | None] = mapped_column(String(128, collation="utf8mb4_bin"))
-    gmail_message_id: Mapped[str | None] = mapped_column(String(128, collation="utf8mb4_bin"))
+    # The customer's Message-ID this email replies to, and the Message-ID it went out with.
+    in_reply_to: Mapped[str | None] = mapped_column(String(998))
+    sent_message_id: Mapped[str | None] = mapped_column(String(998))
     status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="PENDING")
     error_message: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime | None] = mapped_column(UTC_DATETIME)

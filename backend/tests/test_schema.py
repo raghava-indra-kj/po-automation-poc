@@ -11,9 +11,8 @@ from po_automation.infra.database.base import Base
 EXPECTED_TABLES = {
     "contact_submissions",
     "contact_submission_limits",
-    "gmail_connections",
-    "gmail_sync_runs",
-    "gmail_messages",
+    "mail_sync_runs",
+    "mail_messages",
     "source_documents",
     "processing_jobs",
     "processing_attempts",
@@ -142,7 +141,7 @@ def test_jobs_enforce_subject_and_uniqueness() -> None:
     uniques = {tuple(c.columns.keys()) for c in constraints if isinstance(c, UniqueConstraint)}
     assert "FETCH_MESSAGE" in checks and "DOWNLOAD" in checks
     assert "IDENTIFY" in checks and "EXTRACT" in checks
-    assert ("gmail_message_record_id", "stage") in uniques
+    assert ("mail_message_id", "stage") in uniques
     assert ("source_document_id", "stage") in uniques
     attempt_uniques = {
         tuple(c.columns.keys())
@@ -175,11 +174,9 @@ def test_relationship_delete_policies() -> None:
     }
     assert actual == {
         ("contact_submissions", "source_document_id", "source_documents"): "CASCADE",
-        ("gmail_sync_runs", "connection_id", "gmail_connections"): "RESTRICT",
-        ("gmail_messages", "connection_id", "gmail_connections"): "RESTRICT",
-        ("gmail_messages", "first_seen_sync_run_id", "gmail_sync_runs"): "RESTRICT",
-        ("source_documents", "gmail_message_record_id", "gmail_messages"): "CASCADE",
-        ("processing_jobs", "gmail_message_record_id", "gmail_messages"): "CASCADE",
+        ("mail_messages", "first_seen_sync_run_id", "mail_sync_runs"): "RESTRICT",
+        ("source_documents", "mail_message_id", "mail_messages"): "CASCADE",
+        ("processing_jobs", "mail_message_id", "mail_messages"): "CASCADE",
         ("processing_jobs", "source_document_id", "source_documents"): "CASCADE",
         ("processing_attempts", "job_id", "processing_jobs"): "CASCADE",
         ("po_requests", "source_document_id", "source_documents"): "RESTRICT",

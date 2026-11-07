@@ -3,9 +3,9 @@ import { formatIssueDuration, formatIssueTimestamp, issueSource, stageLabelKeys 
 
 describe('processing diagnostics formatting', () => {
     it('uses internal backend record IDs instead of inventing names or filenames', () => {
-        expect(issueSource({ sourceDocumentId: 24, gmailMessageId: null })).toEqual({ kind: 'document', id: 24 });
-        expect(issueSource({ sourceDocumentId: null, gmailMessageId: 78 })).toEqual({ kind: 'message', id: 78 });
-        expect(issueSource({ sourceDocumentId: null, gmailMessageId: null })).toEqual({ kind: 'unknown', id: null });
+        expect(issueSource({ sourceDocumentId: 24, mailMessageId: null })).toEqual({ kind: 'document', id: 24 });
+        expect(issueSource({ sourceDocumentId: null, mailMessageId: 78 })).toEqual({ kind: 'message', id: 78 });
+        expect(issueSource({ sourceDocumentId: null, mailMessageId: null })).toEqual({ kind: 'unknown', id: null });
     });
     it('supports the exact backend stages, including customer emails', () => {
         expect(Object.keys(stageLabelKeys).sort()).toEqual([

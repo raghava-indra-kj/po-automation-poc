@@ -74,7 +74,7 @@ function fixture(changes: Partial<RequestDetails> = {}): RequestDetails {
         status: 'PENDING_REVIEW',
         document: {
             id: 21,
-            source: 'GMAIL',
+            source: 'EMAIL',
             originalFilename: 'purchase.pdf',
             mimeType: 'application/pdf',
             receivedAt: '2026-10-09T10:00:00+00:00',

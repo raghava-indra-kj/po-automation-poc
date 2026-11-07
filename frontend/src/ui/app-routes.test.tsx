@@ -6,15 +6,22 @@ import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import translations from '../../public/locales/en/common.json';
+import { syncMail } from '@/infra/api/po-automation/mail';
 import { appRouteObjects } from './app-routes';
 import { getPageBreadcrumb } from './layout/navigation';
 
-// Gmail status is now shown by the shell; route tests must never contact Google or FastAPI.
-vi.mock('@/infra/api/po-automation/gmail', () => ({
-    getGmailStatus: vi.fn().mockResolvedValue({ connected: false, connection: null, lastSync: null }),
-    gmailConnectUrl: vi.fn(() => 'http://127.0.0.1:8000/api/v1/gmail/connect'),
-    disconnectGmail: vi.fn(),
-    syncGmail: vi.fn(),
+// The mailbox status is shown in the Requests toolbar; route tests must never contact FastAPI.
+vi.mock('@/infra/api/po-automation/mail', () => ({
+    getMailStatus: vi
+        .fn()
+        .mockResolvedValue({
+            configured: false,
+            address: null,
+            folder: 'INBOX',
+            missingSettings: ['APP_MAIL_PASSWORD'],
+            lastSync: null,
+        }),
+    syncMail: vi.fn(),
 }));
 
 // Reset belongs to a local-only backend route; route tests must not submit it.
@@ -97,19 +104,17 @@ describe('application shell routes', () => {
             '/purchase-orders',
         );
         expect(within(header).queryByRole('navigation')).not.toBeInTheDocument();
-        expect(within(header).queryByRole('button', { name: 'Manage Gmail connection' })).not.toBeInTheDocument();
         expect(within(header).getByRole('button', { name: 'Reset Demo Data' })).toBeInTheDocument();
         expect(within(header).getByText('Administrator')).toBeInTheDocument();
         expect(within(header).getByText('admin@gmail.com')).toBeInTheDocument();
         const pageBar = screen.getByRole('heading', { level: 1, name: 'Requests' }).closest('header')!;
         expect(within(pageBar).queryByRole('navigation')).not.toBeInTheDocument();
         expect(within(pageBar).queryByRole('link')).not.toBeInTheDocument();
-        expect(within(pageBar).queryByRole('button', { name: 'Sync Gmail' })).not.toBeInTheDocument();
+        expect(within(pageBar).queryByRole('button', { name: 'Sync Emails' })).not.toBeInTheDocument();
         const toolbar = screen
             .getByRole('button', { name: 'New Purchase Order' })
             .closest<HTMLElement>('.po-list-toolbar-actions')!;
-        expect(within(toolbar).getByRole('button', { name: 'Connect Emails' })).toBeInTheDocument();
-        expect(within(toolbar).queryByRole('button', { name: 'Sync Gmail' })).not.toBeInTheDocument();
+        expect(within(toolbar).getByRole('button', { name: 'Sync Emails' })).toBeInTheDocument();
         expect(within(pageBar).queryByRole('button', { name: 'New Purchase Order' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'New Purchase Order' })).toBeInTheDocument();
     });
@@ -226,25 +231,20 @@ describe('application shell routes', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
     });
 
-    it('starts email authorization from the Requests toolbar', async () => {
+    it('explains missing email settings from the Requests toolbar instead of syncing', async () => {
         const user = userEvent.setup();
-        const open = vi.spyOn(window, 'open').mockImplementation(() => null);
         renderRoute('/requests');
-        const button = screen.getByRole('button', { name: 'Connect Emails' });
+        const button = screen.getByRole('button', { name: 'Sync Emails' });
         await waitFor(() => expect(button).toBeEnabled());
         await user.click(button);
-        expect(open).toHaveBeenCalledWith(
-            'http://127.0.0.1:8000/api/v1/gmail/connect',
-            '_blank',
-            'noopener,noreferrer',
-        );
-        expect(screen.getByText('Waiting for email authorization…')).toBeInTheDocument();
-        open.mockRestore();
+        expect(await screen.findByRole('alert')).toHaveTextContent('Email is not set up.');
+        expect(screen.getByText('APP_MAIL_PASSWORD')).toBeInTheDocument();
+        expect(syncMail).not.toHaveBeenCalled();
     });
 
-    it('keeps Gmail controls out of the immersive review layout', () => {
+    it('keeps email controls out of the immersive review layout', () => {
         renderRoute('/requests/42');
-        expect(screen.queryByRole('button', { name: 'Manage Gmail connection' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Sync Emails' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Reset Demo Data' })).toBeInTheDocument();
         expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
     });

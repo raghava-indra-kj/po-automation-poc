@@ -36,9 +36,15 @@ def test_initial_migration_generates_all_mysql_tables() -> None:
     )
     ddl = run.stdout
     assert "ALTER TABLE products ADD COLUMN image_file VARCHAR(40)" in ddl
-    assert ddl.count("CREATE TABLE ") == len(Base.metadata.tables) + 1
+    # Plus alembic_version and the three Gmail tables that 0019_mailbox drops again.
+    assert ddl.count("CREATE TABLE ") == len(Base.metadata.tables) + 4
     for table_name in Base.metadata.tables:
         assert f"CREATE TABLE {table_name} (" in ddl
+    for table_name in ("gmail_messages", "gmail_sync_runs", "gmail_connections"):
+        assert f"DROP TABLE {table_name}" in ddl
+    assert "ALTER TABLE source_documents DROP COLUMN gmail_message_record_id" in ddl
+    assert "ALTER TABLE processing_jobs DROP COLUMN gmail_message_record_id" in ddl
+    assert "ALTER TABLE outbound_emails ADD COLUMN in_reply_to VARCHAR(998)" in ddl
     assert "ON DELETE RESTRICT" in ddl
     assert "ON DELETE CASCADE" in ddl
     assert "DATETIME(6)" in ddl
@@ -82,7 +88,8 @@ def test_initial_migration_has_reverse_downgrade() -> None:
     config = Config(str(ROOT / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
     revision = script.get_current_head()
-    assert revision == "0018_line_tax_totals"
+    assert revision == "0019_mailbox"
+    assert script.get_revision("0019_mailbox").down_revision == "0018_line_tax_totals"
     assert script.get_revision("0018_line_tax_totals").down_revision == "0017_product_images"
     assert script.get_revision("0017_product_images").down_revision == "0015_po_unit_conversion"
     assert script.get_revision("0015_po_unit_conversion").down_revision == "0014_unit_conversions"

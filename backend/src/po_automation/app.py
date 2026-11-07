@@ -20,10 +20,9 @@ from .features.documents.service import DocumentIngestionService
 from .features.documents.storage import LocalDocumentStorage
 from .features.emails.delivery import EmailDelivery
 from .features.emails.service import CustomerEmails
-from .features.gmail.client import GoogleGateway
-from .features.gmail.oauth import GmailOAuth
-from .features.gmail.pipeline import GmailProcessingPipeline
-from .features.gmail.sync import GmailSyncService
+from .features.mail.client import ImapSmtpMailbox, MailboxSettings
+from .features.mail.pipeline import MailProcessingPipeline
+from .features.mail.sync import MailSyncService
 from .features.orders.service import PurchaseOrderService
 from .features.po_processing.service import PODocumentPipeline
 from .features.processing.service import ProcessingService
@@ -60,13 +59,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if database is not None and processing_service is not None
         else None
     )
-    gmail_configured = bool(
-        resolved.gmail_client_id and resolved.gmail_client_secret and resolved.gmail_token_encryption_key
-    )
-    # Customer emails are replies sent through the connected Gmail account, so they need Gmail configured.
-    customer_emails = (
-        CustomerEmails(processing_service) if processing_service is not None and gmail_configured else None
-    )
+    mail_configured = not resolved.mail_missing_settings()
+    # Customer emails are sent from the configured mailbox, so they need it configured.
+    customer_emails = CustomerEmails(processing_service) if processing_service is not None and mail_configured else None
     order_service = (
         PurchaseOrderService(database.session_factory, document_ingestion_service.storage, emails=customer_emails)
         if database is not None and document_ingestion_service is not None
@@ -108,44 +103,52 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for stage, handler in po_pipeline.handlers().items():
             processing_worker.register(stage, handler)
 
-    gmail_gateway: GoogleGateway | None = None
-    gmail_oauth: GmailOAuth | None = None
-    gmail_sync_service: GmailSyncService | None = None
+    mail_sync_service: MailSyncService | None = None
     if (
         database is not None
         and processing_service is not None
         and processing_worker is not None
         and document_ingestion_service is not None
-        and resolved.gmail_client_id
-        and resolved.gmail_client_secret
-        and resolved.gmail_token_encryption_key
+        and mail_configured
+        and resolved.mail_address
+        and resolved.mail_password
+        and resolved.mail_imap_host
+        and resolved.mail_smtp_host
     ):
-        gmail_gateway = GoogleGateway()
-        gmail_oauth = GmailOAuth(
-            database.session_factory,
-            gmail_gateway,
-            client_id=resolved.gmail_client_id,
-            client_secret=resolved.gmail_client_secret.get_secret_value(),
-            redirect_uri=resolved.gmail_redirect_uri,
-            encryption_key=resolved.gmail_token_encryption_key.get_secret_value(),
+        address = resolved.mail_address.strip()
+        mailbox = ImapSmtpMailbox(
+            MailboxSettings(
+                address=address,
+                username=(resolved.mail_username or "").strip() or address,
+                password=resolved.mail_password.get_secret_value(),
+                imap_host=resolved.mail_imap_host.strip(),
+                imap_port=resolved.mail_imap_port,
+                smtp_host=resolved.mail_smtp_host.strip(),
+                smtp_port=resolved.mail_smtp_port,
+                folder=resolved.mail_folder,
+                sent_folder=(resolved.mail_sent_folder or "").strip() or None,
+                timeout_seconds=resolved.mail_timeout_seconds,
+            )
         )
-        gmail_sync_service = GmailSyncService(
+        mail_sync_service = MailSyncService(
             database.session_factory,
-            gmail_oauth,
+            mailbox,
             processing_service,
-            query=resolved.gmail_sync_query,
-            page_size=resolved.gmail_sync_page_size,
-            max_pages=resolved.gmail_sync_max_pages,
+            address=address,
+            folder=resolved.mail_folder,
+            sync_days=resolved.mail_sync_days,
         )
-        gmail_pipeline = GmailProcessingPipeline(
+        mail_pipeline = MailProcessingPipeline(
             database.session_factory,
-            gmail_oauth,
+            mailbox,
             document_ingestion_service.storage,
             processing_service,
+            address=address,
         )
-        for stage, handler in gmail_pipeline.handlers().items():
+        for stage, handler in mail_pipeline.handlers().items():
             processing_worker.register(stage, handler)
-        for stage, handler in EmailDelivery(database.session_factory, gmail_oauth).handlers().items():
+        delivery = EmailDelivery(database.session_factory, mailbox, address=address, from_name=resolved.mail_from_name)
+        for stage, handler in delivery.handlers().items():
             processing_worker.register(stage, handler)
 
     product_service = (
@@ -163,7 +166,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             document_ingestion_service.storage,
             worker=processing_worker,
             ingestion=document_ingestion_service,
-            gmail_sync=gmail_sync_service,
+            mail_sync=mail_sync_service,
             products=product_service,
         )
         if database is not None and document_ingestion_service is not None
@@ -179,8 +182,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             if processing_worker is not None:
                 processing_worker.stop()
-            if gmail_gateway is not None:
-                gmail_gateway.close()
             if database is not None:
                 database.dispose()
 
@@ -212,9 +213,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if document_ingestion_service is not None and po_pipeline is not None
         else None
     )
-    app.state.gmail_oauth = gmail_oauth
-    app.state.gmail_sync_service = gmail_sync_service
-    app.state.gmail_gateway = gmail_gateway
+    app.state.mail_sync_service = mail_sync_service
     app.state.demo_reset_service = demo_reset_service
 
     register_exception_handlers(app)

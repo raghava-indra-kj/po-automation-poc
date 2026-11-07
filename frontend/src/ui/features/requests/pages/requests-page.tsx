@@ -11,7 +11,7 @@ import { hasPOListFilters } from '@/infra/api/po-automation/contracts/list-filte
 import { ListSearch } from '@/ui/components/list/list-search';
 import { RequestsTable } from '../components/requests-table';
 import { UploadPODialog } from '../components/upload-po-dialog';
-import { GmailConnectionButton } from '@/ui/features/gmail/gmail-connection-button';
+import { MailSyncButton } from '@/ui/features/mail/mail-sync-button';
 import { REQUESTS_SEARCH_DELAY_MS, parseRequestListFilters, withRequestListFilters } from '../requests-filters';
 import { useRequestsList } from '../requests-list-queries';
 
@@ -94,7 +94,7 @@ export default function RequestsPage() {
                                 }
                                 actions={
                                     <>
-                                        <GmailConnectionButton />
+                                        <MailSyncButton />
                                         <UploadPODialog initiallyOpen={openUploadOnArrival} />
                                     </>
                                 }

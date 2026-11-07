@@ -15,7 +15,7 @@ The staff application currently has no built-in login. Before making the custome
 - `/api/v1/contact-submissions` (POST)
 - Static assets required by the form: `/assets/*`, `/locales/*`, and `/favicon.ico`
 
-There is no public contact-record or receipt lookup API. Requests, purchase orders, customer lookup, documents, Gmail, processing, exports, and reset routes must require staff access. Restrict the direct backend port to the loopback interface; the root launcher already binds to `127.0.0.1:5003`.
+There is no public contact-record or receipt lookup API. Requests, purchase orders, customer lookup, documents, email sync, processing, exports, and reset routes must require staff access. Restrict the direct backend port to the loopback interface; the root launcher already binds to `127.0.0.1:5003`.
 
 On IIS, install Windows Authentication and URL Authorization and configure the permitted staff users/groups at the site. Enable anonymous access only for the public allowlist. Configure these path exceptions in IIS/ApplicationHost.config if authentication sections are locked; do not disable authentication across the whole site. See Microsoft's [Windows Authentication](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/security/authentication/windowsauthentication/) and [authorization rules](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/security/authorization/add) references.
 

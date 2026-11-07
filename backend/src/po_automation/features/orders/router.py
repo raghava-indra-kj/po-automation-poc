@@ -100,7 +100,7 @@ def list_requests(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, alias="pageSize")] = 20,
     status: Literal["PROCESSING", "PENDING_REVIEW", "ACCEPTED", "REJECTED", "FAILED"] | None = None,
-    source: Literal["GMAIL", "UPLOAD", "CONTACT_FORM"] | None = None,
+    source: Literal["EMAIL", "UPLOAD", "CONTACT_FORM"] | None = None,
     search: Annotated[str | None, Query(max_length=200)] = None,
     sort_by: Annotated[RequestSortColumn | None, Query(alias="sortBy")] = None,
     sort_direction: Annotated[SortDirection, Query(alias="sortDirection")] = "asc",

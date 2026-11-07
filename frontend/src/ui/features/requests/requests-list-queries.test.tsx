@@ -3,14 +3,14 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listRequests } from '@/infra/api/po-automation/requests';
-import { syncGmail } from '@/infra/api/po-automation/gmail';
+import { syncMail } from '@/infra/api/po-automation/mail';
 import type { RequestList, RequestSummary } from '@/infra/api/po-automation/contracts/requests';
-import { useGmailSync } from '../gmail/gmail-management-queries';
+import { useMailSync } from '../mail/mail-queries';
 import { useRequestsList } from './requests-list-queries';
 import { parseRequestListFilters } from './requests-filters';
 
 vi.mock('@/infra/api/po-automation/requests', () => ({ listRequests: vi.fn() }));
-vi.mock('@/infra/api/po-automation/gmail', () => ({ syncGmail: vi.fn() }));
+vi.mock('@/infra/api/po-automation/mail', () => ({ syncMail: vi.fn() }));
 
 const row: RequestSummary = {
     id: 1,
@@ -22,7 +22,7 @@ const row: RequestSummary = {
     grandTotal: null,
     currency: 'INR',
     status: 'PROCESSING',
-    source: 'GMAIL',
+    source: 'EMAIL',
     documentId: 1,
     originalFilename: 'order.pdf',
     receivedAt: '2026-10-11T07:57:18Z',
@@ -51,12 +51,12 @@ beforeEach(() => {
     focusManager.setFocused(true);
     client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     vi.mocked(listRequests).mockResolvedValue(page([]));
-    vi.mocked(syncGmail).mockResolvedValue({
+    vi.mocked(syncMail).mockResolvedValue({
         runId: 1,
         status: 'SUCCEEDED',
-        pagesFetched: 1,
         messagesDiscovered: 1,
         newMessages: 1,
+        finishedAt: '2026-10-11T07:57:30Z',
         errorCode: null,
         errorMessage: null,
     });
@@ -72,7 +72,7 @@ afterEach(() => {
 describe('Requests refresh during asynchronous email processing', () => {
     it('refreshes after sync, discovers a later request, updates its extracted fields, and stops on unmount', async () => {
         const filters = parseRequestListFilters(new URLSearchParams());
-        const { result, unmount } = renderHook(() => ({ list: useRequestsList(filters), sync: useGmailSync() }), {
+        const { result, unmount } = renderHook(() => ({ list: useRequestsList(filters), sync: useMailSync() }), {
             wrapper: Wrapper,
         });
         await advance(1);
@@ -134,7 +134,7 @@ describe('Requests refresh during asynchronous email processing', () => {
 
     it('preserves filters and existing rows during a failed refresh, then recovers automatically', async () => {
         const filters = parseRequestListFilters(
-            new URLSearchParams('status=PENDING_REVIEW&source=GMAIL&search=Demo&sortBy=receivedAt&sortDirection=desc'),
+            new URLSearchParams('status=PENDING_REVIEW&source=EMAIL&search=Demo&sortBy=receivedAt&sortDirection=desc'),
         );
         vi.mocked(listRequests).mockResolvedValue(
             page([{ ...row, status: 'PENDING_REVIEW', buyerName: 'Demo Customer' }]),
@@ -152,7 +152,7 @@ describe('Requests refresh during asynchronous email processing', () => {
                 page: 1,
                 pageSize: 20,
                 status: 'PENDING_REVIEW',
-                source: 'GMAIL',
+                source: 'EMAIL',
                 search: 'Demo',
                 sortBy: 'receivedAt',
                 sortDirection: 'desc',

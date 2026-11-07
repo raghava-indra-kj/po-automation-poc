@@ -1,4 +1,4 @@
-"""Durable processing for Gmail messages and source documents."""
+"""Durable processing for incoming emails and source documents."""
 
 from .contracts import JobLease, ProcessingFailure, StageHandler, StageResult
 from .service import ProcessingService

@@ -41,7 +41,7 @@ def launcher(tmp_path: Path):
             'echo cwd=%CD% >> "%START_TEST_LOG%"\n'
             'echo api=%VITE_API_BASE_URL% >> "%START_TEST_LOG%"\n'
             'echo frontend=%APP_FRONTEND_DIST% >> "%START_TEST_LOG%"\n'
-            'echo callback=%APP_GMAIL_REDIRECT_URI% >> "%START_TEST_LOG%"\n'
+            'echo mailbox=%APP_MAIL_ADDRESS% >> "%START_TEST_LOG%"\n'
             'if "%START_TEST_FAIL%"=="%~1" exit /b 7\n'
             'if "%START_TEST_FAIL%"=="migration" if "%~3"=="alembic" exit /b 7\n'
             "exit /b 0\n"
@@ -53,7 +53,7 @@ def launcher(tmp_path: Path):
     environment.update(
         PATH=f"{tool_dir};{environment['PATH']}",
         START_TEST_LOG=str(log),
-        APP_GMAIL_REDIRECT_URI="https://po-automation.vivekaa.space/api/v1/gmail/callback",
+        APP_MAIL_ADDRESS="orders@example.com",
     )
 
     def run(*, fail: str = "", occupy_port: bool = False):
@@ -91,7 +91,7 @@ def test_launcher_runs_all_steps_in_order_from_any_directory(launcher) -> None:
     assert f"cwd={workspace / 'frontend'} " in log
     assert "api=/api/v1 " in log
     assert f"frontend={workspace / 'frontend/dist'} " in log
-    assert "callback=https://po-automation.vivekaa.space/api/v1/gmail/callback " in log
+    assert "mailbox=orders@example.com " in log
     assert (workspace / "backend/env/.env").read_text() == "APP_DATABASE_URL=mysql+pymysql://test/test\n"
 
 

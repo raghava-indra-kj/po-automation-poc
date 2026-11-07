@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from threading import Lock
 from typing import Literal
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -16,18 +16,18 @@ from ...infra.database.models.contact import ContactSubmissionLimit
 from ...infra.database.models.customers import Customer
 from ...infra.database.models.delivery_plans import DeliveryPlan, PlannedDelivery, PlannedDeliveryItem
 from ...infra.database.models.documents import SourceDocument
-from ...infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
+from ...infra.database.models.mail import MailMessage, MailSyncRun
 from ...infra.database.models.orders import PORequest, PurchaseOrder
 from ...infra.database.models.processing import ProcessingAttempt, ProcessingJob
 from ..documents.service import DocumentIngestionService
 from ..documents.storage import LocalDocumentStorage
-from ..gmail.sync import GmailSyncService
+from ..mail.sync import MailSyncService
 from ..processing.worker import ProcessingWorker
 from ..products.service import ProductService
 from .catalog import restore_demo_catalog
 
 logger = logging.getLogger("po_automation.demo.reset")
-type ResetScope = Literal["gmail", "all"]
+type ResetScope = Literal["email", "all"]
 _STORAGE_NAME = re.compile(r"[0-9a-f]{32}\.(?:pdf|docx|xlsx)\Z")
 
 
@@ -40,8 +40,8 @@ class DeletedRecords:
     purchase_orders: int
     po_requests: int
     source_documents: int
-    gmail_messages: int
-    gmail_sync_runs: int
+    mail_messages: int
+    mail_sync_runs: int
     processing_jobs: int
     processing_attempts: int
 
@@ -55,10 +55,10 @@ class DemoResetResult:
 
 
 class DemoResetService:
-    """Clear selected business and sync records, never Gmail credentials or mailboxes.
+    """Clear selected business and sync records, never the mailbox settings or the mailbox itself.
 
     This local POC runs one worker process. Idle guards prevent its worker,
-    in-flight uploads and Gmail discovery from creating records or files during
+    in-flight uploads and email syncs from creating records or files during
     a reset. The database transaction commits before file deletion begins.
     """
 
@@ -69,7 +69,7 @@ class DemoResetService:
         *,
         worker: ProcessingWorker | None = None,
         ingestion: DocumentIngestionService | None = None,
-        gmail_sync: GmailSyncService | None = None,
+        mail_sync: MailSyncService | None = None,
         products: ProductService | None = None,
     ) -> None:
         self.products = products
@@ -77,7 +77,7 @@ class DemoResetService:
         self.storage = storage
         self.worker = worker
         self.ingestion = ingestion
-        self.gmail_sync = gmail_sync
+        self.mail_sync = mail_sync
         self._reset_lock = Lock()
 
     @staticmethod
@@ -86,8 +86,8 @@ class DemoResetService:
 
     @staticmethod
     def _scope_condition(scope: ResetScope) -> ColumnElement[bool] | None:
-        if scope == "gmail":
-            return SourceDocument.source == "GMAIL"
+        if scope == "email":
+            return SourceDocument.source == "EMAIL"
         return None
 
     def _delete_records(
@@ -104,10 +104,9 @@ class DemoResetService:
             # Serialize with plan writers before removing any dependent rows.
             session.scalars(order_ids.order_by(PurchaseOrder.id).with_for_update()).all()
             job_ids = select(ProcessingJob.id)
-            if scope == "gmail":
+            if scope == "email":
                 job_ids = job_ids.where(
-                    (ProcessingJob.source_document_id.in_(document_ids))
-                    | (ProcessingJob.gmail_message_record_id.is_not(None))
+                    (ProcessingJob.source_document_id.in_(document_ids)) | (ProcessingJob.mail_message_id.is_not(None))
                 )
 
             key_query = select(SourceDocument.storage_key).where(SourceDocument.storage_key.is_not(None))
@@ -116,21 +115,21 @@ class DemoResetService:
             keys = {key for key in session.scalars(key_query) if key is not None}
             deleted = DeletedRecords(
                 purchase_orders=self._count(session, PurchaseOrder, PurchaseOrder.source_request_id.in_(request_ids))
-                if scope == "gmail"
+                if scope == "email"
                 else self._count(session, PurchaseOrder),
                 po_requests=self._count(session, PORequest, PORequest.id.in_(request_ids))
-                if scope == "gmail"
+                if scope == "email"
                 else self._count(session, PORequest),
                 source_documents=self._count(session, SourceDocument, source_filter)
                 if source_filter is not None
                 else self._count(session, SourceDocument),
-                gmail_messages=self._count(session, GmailMessage),
-                gmail_sync_runs=self._count(session, GmailSyncRun),
+                mail_messages=self._count(session, MailMessage),
+                mail_sync_runs=self._count(session, MailSyncRun),
                 processing_jobs=self._count(session, ProcessingJob, ProcessingJob.id.in_(job_ids))
-                if scope == "gmail"
+                if scope == "email"
                 else self._count(session, ProcessingJob),
                 processing_attempts=self._count(session, ProcessingAttempt, ProcessingAttempt.job_id.in_(job_ids))
-                if scope == "gmail"
+                if scope == "email"
                 else self._count(session, ProcessingAttempt),
             )
 
@@ -142,11 +141,10 @@ class DemoResetService:
             session.execute(delete(PORequest).where(PORequest.source_document_id.in_(document_ids)))
             if scope == "all":
                 session.execute(delete(SourceDocument))
-            # Gmail messages cascade to Gmail documents, message/document jobs and attempts.
-            session.execute(delete(GmailMessage))
-            # Gmail messages reference their first sync run with ON DELETE RESTRICT.
-            session.execute(delete(GmailSyncRun))
-            session.execute(update(GmailConnection).values(last_synced_at=None))
+            # Emails cascade to their documents, message/document jobs and attempts.
+            session.execute(delete(MailMessage))
+            # Emails reference their first sync run with ON DELETE RESTRICT.
+            session.execute(delete(MailSyncRun))
 
             if scope == "all":
                 # Orders and requests reference the customer, address, and product masters.
@@ -184,14 +182,14 @@ class DemoResetService:
         return removed, failed
 
     def reset(self, scope: ResetScope) -> DemoResetResult:
-        if scope not in ("gmail", "all"):
+        if scope not in ("email", "all"):
             raise ValueError("Unsupported reset scope")
         if not self._reset_lock.acquire(blocking=False):
             raise ResetBusy("Another demo reset is already in progress.")
         try:
             with ExitStack() as stack:
-                if self.gmail_sync is not None and not stack.enter_context(self.gmail_sync.idle_guard()):
-                    raise ResetBusy("Gmail synchronization is active. Try again after it completes.")
+                if self.mail_sync is not None and not stack.enter_context(self.mail_sync.idle_guard()):
+                    raise ResetBusy("An email sync is running. Try again after it completes.")
                 if self.worker is not None and not stack.enter_context(self.worker.idle_guard()):
                     raise ResetBusy("Document processing is active. Try again after it completes.")
                 if self.ingestion is not None and not stack.enter_context(self.ingestion.idle_guard()):

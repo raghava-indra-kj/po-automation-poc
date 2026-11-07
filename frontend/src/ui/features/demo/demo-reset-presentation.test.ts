@@ -17,13 +17,13 @@ describe('demo reset presentation', () => {
 
     it('parses real reset counts and distinguishes file cleanup warnings', () => {
         const response: ResetResponse = {
-            scope: 'gmail',
+            scope: 'email',
             deleted: {
                 purchaseOrders: 2,
                 poRequests: 3,
                 sourceDocuments: 3,
-                gmailMessages: 12,
-                gmailSyncRuns: 1,
+                mailMessages: 12,
+                mailSyncRuns: 1,
                 processingJobs: 10,
                 processingAttempts: 15,
             },

@@ -29,7 +29,7 @@ export function useProcessingJob(jobId: number | null) {
     });
 }
 
-/** A retry schedules work; it does not mean extraction or Gmail processing has already succeeded. */
+/** A retry schedules work; it does not mean extraction or email processing has already succeeded. */
 export function useRetryProcessingJob() {
     const queryClient = useQueryClient();
     return useMutation({

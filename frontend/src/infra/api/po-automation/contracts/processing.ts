@@ -7,7 +7,7 @@ export const processingIssueSchema = z.strictObject({
     jobId: z.number().int(),
     stage: processingStageSchema,
     status: processingStatusSchema,
-    gmailMessageId: z.number().int().nullable(),
+    mailMessageId: z.number().int().nullable(),
     sourceDocumentId: z.number().int().nullable(),
     attemptCount: z.number().int(),
     maxAttempts: z.number().int(),

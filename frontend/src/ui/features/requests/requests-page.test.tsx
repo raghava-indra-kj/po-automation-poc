@@ -12,11 +12,17 @@ import translations from '../../../../public/locales/en/common.json';
 import RequestsPage from './pages/requests-page';
 
 vi.mock('@/infra/api/po-automation/requests', () => ({ listRequests: vi.fn() }));
-vi.mock('@/infra/api/po-automation/gmail', () => ({
-    getGmailStatus: vi.fn().mockResolvedValue({ connected: false, connection: null, lastSync: null }),
-    syncGmail: vi.fn(),
-    disconnectGmail: vi.fn(),
-    gmailConnectUrl: vi.fn(),
+vi.mock('@/infra/api/po-automation/mail', () => ({
+    getMailStatus: vi
+        .fn()
+        .mockResolvedValue({
+            configured: false,
+            address: null,
+            folder: 'INBOX',
+            missingSettings: ['APP_MAIL_PASSWORD'],
+            lastSync: null,
+        }),
+    syncMail: vi.fn(),
 }));
 
 vi.mock('@/infra/api/po-automation/customers', () => ({ lookupCustomers: vi.fn() }));
@@ -44,7 +50,7 @@ function request(id: number, changes: Partial<RequestSummary> = {}): RequestSumm
         grandTotal: '85384.80',
         currency: 'INR',
         status: 'PENDING_REVIEW',
-        source: 'GMAIL',
+        source: 'EMAIL',
         documentId: id + 100,
         originalFilename: 'source.pdf',
         receivedAt: '2026-10-09T10:24:00+00:00',
@@ -177,7 +183,7 @@ describe('Requests page backed by the paginated API', () => {
     });
     it('combines amount filters with bookmarked request status, source, search and sorting', async () => {
         const user = userEvent.setup();
-        renderPage('/requests?search=Velvet&source=GMAIL&status=PENDING_REVIEW&sortBy=receivedAt&sortDirection=desc');
+        renderPage('/requests?search=Velvet&source=EMAIL&status=PENDING_REVIEW&sortBy=receivedAt&sortDirection=desc');
         await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
         await user.click(screen.getByRole('button', { name: /Filters, \d active/ }));
         await user.type(screen.getByLabelText('Minimum'), '10000');
@@ -187,7 +193,7 @@ describe('Requests page backed by the paginated API', () => {
                 page: 1,
                 pageSize: 20,
                 search: 'Velvet',
-                source: 'GMAIL',
+                source: 'EMAIL',
                 status: 'PENDING_REVIEW',
                 sortBy: 'receivedAt',
                 sortDirection: 'desc',
@@ -220,7 +226,7 @@ describe('Requests page backed by the paginated API', () => {
             'href',
             '/requests/REQ-8M3P6K9X2D7Q',
         );
-        expect(screen.getAllByText('Mail').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText('Email').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Upload').length).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('source.pdf')).not.toBeInTheDocument();
         expect(screen.getByRole('columnheader', { name: /Created Date/ })).toBeInTheDocument();
@@ -302,7 +308,7 @@ describe('Requests page backed by the paginated API', () => {
 
     it('sorts request headers through the API and preserves search and bookmarked filters', async () => {
         const user = userEvent.setup();
-        renderPage('/requests?search=Velvet&source=GMAIL&sortBy=receivedAt&sortDirection=desc');
+        renderPage('/requests?search=Velvet&source=EMAIL&sortBy=receivedAt&sortDirection=desc');
         await screen.findByRole('link', { name: 'Velvet Roots Beauty' });
         expect(screen.getByRole('columnheader', { name: /Created Date/ })).toHaveAttribute('aria-sort', 'descending');
         const buyer = screen.getByRole('columnheader', { name: /Customer/ });
@@ -312,7 +318,7 @@ describe('Requests page backed by the paginated API', () => {
                 page: 1,
                 pageSize: 20,
                 search: 'Velvet',
-                source: 'GMAIL',
+                source: 'EMAIL',
                 sortBy: 'buyerName',
                 sortDirection: 'asc',
             }),
@@ -322,7 +328,7 @@ describe('Requests page backed by the paginated API', () => {
         await waitFor(() => expect(buyer).toHaveAttribute('aria-sort', 'descending'));
         await user.click(buyer);
         await waitFor(() => expect(buyer).not.toHaveAttribute('aria-sort', 'descending'));
-        expect(listRequests).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, search: 'Velvet', source: 'GMAIL' });
+        expect(listRequests).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, search: 'Velvet', source: 'EMAIL' });
         expect(screen.getByRole('columnheader', { name: /Created Date/ })).toHaveAttribute('aria-sort', 'descending');
     });
 

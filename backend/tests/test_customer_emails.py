@@ -1,94 +1,44 @@
-"""Customer emails: queued with the event that causes them, sent as Gmail replies through the job queue."""
+"""Customer emails: queued with the event that causes them, sent from the mailbox as replies through the job queue."""
 
-import base64
-import email
-import json
+from datetime import timedelta
 from decimal import Decimal
-from email import policy
-from email.message import EmailMessage
 from pathlib import Path
-from typing import cast
 
-import httpx
 import pytest
+from mail_fixtures import ADDRESS, FakeMailbox, create_services, order_email
 from processing_fixtures import seed_sample_master_data, seeded_document
 from sqlalchemy import select
-from test_gmail_oauth_sync import MockGoogle, authorize, create_services
 from test_po_ai_pipeline import FakeAI, sample_po
 
 from po_automation.features.emails import templates
 from po_automation.features.emails.delivery import EmailDelivery
 from po_automation.features.emails.service import CustomerEmails
-from po_automation.features.gmail.client import GMAIL_SCOPE, GoogleGatewayError
+from po_automation.features.mail.client import MailGatewayError
 from po_automation.features.orders.contracts import RejectBody
 from po_automation.features.orders.service import PurchaseOrderService
 from po_automation.features.po_processing.service import PODocumentPipeline
-from po_automation.features.processing.service import ProcessingService
+from po_automation.features.processing.service import ProcessingService, utc_database_now
 from po_automation.features.resolutions.contracts import LineResolution
 from po_automation.infra.database.models.emails import OutboundEmail
-from po_automation.infra.database.models.gmail import GmailConnection
 from po_automation.infra.database.models.orders import PORequest
 from po_automation.infra.database.models.processing import ProcessingJob
-
-SENT_PATH = "/gmail/v1/users/me/messages/send"
-
-
-class MailingGoogle(MockGoogle):
-    """Adds the original Message-ID header and records sent messages."""
-
-    def __init__(self, *, send_scope_missing: bool = False, granted_scope: str | None = None) -> None:
-        super().__init__()
-        self.sent: list[dict] = []
-        self.send_scope_missing = send_scope_missing
-        self.granted_scope = granted_scope
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        path = request.url.path
-        if path == SENT_PATH:
-            self.calls.append(f"{request.method} {path}")
-            if self.send_scope_missing:
-                return httpx.Response(
-                    403,
-                    json={"error": {"status": "PERMISSION_DENIED", "errors": [{"reason": "insufficientPermissions"}]}},
-                )
-            body = json.loads(request.content)
-            self.sent.append(body)
-            return httpx.Response(200, json={"id": f"sent-{len(self.sent)}", "threadId": body.get("threadId")})
-        if request.url.params.get("format") == "metadata":
-            self.calls.append(f"{request.method} {path}")
-            name = path.rsplit("/", 1)[-1]
-            headers = [{"name": "Message-ID", "value": f"<{name}@buyer.example>"}]
-            return httpx.Response(200, json={"id": name, "payload": {"headers": headers}})
-        response = super().__call__(request)
-        if (
-            path == "/token"
-            and self.granted_scope is not None
-            and "grant_type=refresh_token" not in request.content.decode()
-        ):
-            data = response.json() | {"scope": self.granted_scope}
-            return httpx.Response(200, json=data)
-        return response
-
-    def messages(self) -> list[EmailMessage]:
-        return [
-            cast(EmailMessage, email.message_from_bytes(base64.urlsafe_b64decode(entry["raw"]), policy=policy.default))
-            for entry in self.sent
-        ]
 
 
 @pytest.fixture
 def mailbox(tmp_path: Path):
-    """Gmail with two messages: msg1 is identified as a PO (from buyer@example.com), msg2 is not."""
-    google = MailingGoogle()
-    engine, factory, _gateway, oauth, sync, worker, storage = create_services(tmp_path, google)
+    """Two emails: msg1 is identified as a PO (from buyer@example.com), msg2 is not."""
+    inbox = FakeMailbox()
+    inbox.deliver(order_email(message_id="<msg1@buyer.example>", references="<a@buyer.example> <b@buyer.example>"))
+    inbox.deliver(order_email(message_id="<msg2@buyer.example>"))
+    engine, factory, sync, worker, storage = create_services(tmp_path, inbox)
     emails = CustomerEmails(worker.service)
     ai = FakeAI([{"classification": "PO"}, {"classification": "NOT_PO"}, sample_po()])
     for stage, handler in PODocumentPipeline(factory, storage, worker.service, ai, emails=emails).handlers().items():
         worker.register(stage, handler)
-    for stage, handler in EmailDelivery(factory, oauth).handlers().items():
+    delivery = EmailDelivery(factory, inbox, address=ADDRESS, from_name="Henkel Order Desk")
+    for stage, handler in delivery.handlers().items():
         worker.register(stage, handler)
     orders = PurchaseOrderService(factory, storage, emails=emails)
-    authorize(oauth)
 
     def receive() -> int:
         assert sync.sync().status == "SUCCEEDED"
@@ -102,7 +52,7 @@ def mailbox(tmp_path: Path):
                 return
         raise AssertionError("The worker did not become idle.")
 
-    yield google, factory, orders, worker, oauth, receive, drain
+    yield inbox, factory, orders, worker, receive, drain
     engine.dispose()
 
 
@@ -111,8 +61,8 @@ def emails_by_kind(factory) -> dict[str, OutboundEmail]:
         return {row.kind: row for row in session.scalars(select(OutboundEmail))}
 
 
-def test_matching_po_gets_received_and_accepted_replies_in_its_thread(mailbox) -> None:
-    google, factory, orders, _worker, _oauth, receive, drain = mailbox
+def test_matching_po_gets_received_and_accepted_replies_in_its_conversation(mailbox) -> None:
+    inbox, factory, orders, _worker, receive, drain = mailbox
     seed_sample_master_data(factory)  # Every line matches, so there is no discrepancy email.
     request_id = receive()
 
@@ -120,7 +70,7 @@ def test_matching_po_gets_received_and_accepted_replies_in_its_thread(mailbox) -
     assert set(rows) == {"RECEIVED"}
     assert rows["RECEIVED"].status == "SENT"
     assert rows["RECEIVED"].sent_at is not None
-    assert rows["RECEIVED"].gmail_message_id == "sent-1"
+    assert rows["RECEIVED"].in_reply_to == "<msg1@buyer.example>"
 
     orders.accept_request(request_id)
     drain()
@@ -128,13 +78,17 @@ def test_matching_po_gets_received_and_accepted_replies_in_its_thread(mailbox) -
     assert set(rows) == {"RECEIVED", "ACCEPTED"}
     assert rows["ACCEPTED"].status == "SENT"
 
-    assert [entry["threadId"] for entry in google.sent] == ["thread-msg1", "thread-msg1"]
-    received, accepted = google.messages()
-    for message in (received, accepted):
+    received, accepted = inbox.sent
+    assert inbox.saved == inbox.sent  # A copy of each reply is kept in the Sent folder.
+    for message, row in ((received, rows["RECEIVED"]), (accepted, rows["ACCEPTED"])):
+        assert message["From"] == f"Henkel Order Desk <{ADDRESS}>"
         assert message["To"] == "buyer@example.com"
         assert message["Subject"] == "Re: Order attachment"
         assert message["In-Reply-To"] == "<msg1@buyer.example>"
-        assert message["References"] == "<msg1@buyer.example>"
+        assert message["References"] == "<a@buyer.example> <b@buyer.example> <msg1@buyer.example>"
+        assert message["Message-ID"].endswith("@henkel.example>")
+        assert row.sent_message_id == message["Message-ID"]
+    assert received["Message-ID"] != accepted["Message-ID"]
     with factory() as session:
         reference = session.get(PORequest, request_id).reference
     assert "We have received your purchase order" in received.get_content()
@@ -144,7 +98,7 @@ def test_matching_po_gets_received_and_accepted_replies_in_its_thread(mailbox) -
 
 
 def test_flagged_po_gets_a_discrepancy_email_and_a_rejection_with_the_reason(mailbox) -> None:
-    google, factory, orders, _worker, _oauth, receive, drain = mailbox
+    inbox, factory, orders, _worker, receive, drain = mailbox
     request_id = receive()  # No products in the master: both lines are not supplied.
 
     rows = emails_by_kind(factory)
@@ -158,34 +112,57 @@ def test_flagged_po_gets_a_discrepancy_email_and_a_rejection_with_the_reason(mai
     drain()
     rows = emails_by_kind(factory)
     assert rows["REJECTED"].status == "SENT"
-    rejection = google.messages()[-1].get_content()
-    assert "We are unable to accept your purchase order D-2026-110." in rejection
-    assert "Reason: Products are not in our catalogue" in rejection
-    assert len(google.sent) == 3
+    rejection = inbox.sent[-1]
+    assert rejection["In-Reply-To"] == "<msg1@buyer.example>"
+    assert "We are unable to accept your purchase order D-2026-110." in rejection.get_content()
+    assert "Reason: Products are not in our catalogue" in rejection.get_content()
+    assert len(inbox.sent) == 3
 
 
-def test_missing_send_permission_asks_to_reconnect_and_the_email_can_be_retried(mailbox) -> None:
-    google, factory, _orders, worker, oauth, receive, drain = mailbox
+def test_refused_recipient_fails_the_email_and_it_can_be_retried(mailbox) -> None:
+    inbox, factory, _orders, worker, receive, drain = mailbox
     seed_sample_master_data(factory)
-    google.send_scope_missing = True
+    inbox.fail_send = MailGatewayError("mail.recipient_refused", "The mail server refused the recipient address.")
     receive()
 
     received = emails_by_kind(factory)["RECEIVED"]
     assert received.status == "FAILED"
-    assert received.error_message == "Gmail permission is missing. Reconnect Gmail to grant it."
+    assert received.error_message == "The mail server refused the recipient address."
     with factory() as session:
         job = session.scalar(select(ProcessingJob).where(ProcessingJob.stage == "EMAIL_RECEIVED"))
         assert job.status == "FAILED"
-        assert job.last_error_code == "gmail.insufficient_scope"
-        assert session.scalar(select(GmailConnection.status)) == "REAUTH_REQUIRED"
+        assert job.last_error_code == "mail.recipient_refused"
 
-    google.send_scope_missing = False
-    authorize(oauth)  # Reconnecting grants the send permission.
+    inbox.fail_send = None
     assert worker.service.retry_failed(job.id) is not None
     assert emails_by_kind(factory)["RECEIVED"].status == "PENDING"
     drain()
     assert emails_by_kind(factory)["RECEIVED"].status == "SENT"
-    assert len(google.sent) == 1
+    assert len(inbox.sent) == 1
+
+
+def test_temporary_send_failure_keeps_the_email_pending_for_the_automatic_retry(mailbox) -> None:
+    inbox, factory, _orders, _worker, receive, drain = mailbox
+    seed_sample_master_data(factory)
+    inbox.fail_send = MailGatewayError("mail.send_failed", "The email could not be sent.", retryable=True)
+    receive()
+    assert emails_by_kind(factory)["RECEIVED"].status == "PENDING"
+    with factory.begin() as session:
+        job = session.scalar(select(ProcessingJob).where(ProcessingJob.stage == "EMAIL_RECEIVED"))
+        assert job.status == "RETRY_WAIT"
+        job.next_attempt_at = utc_database_now() - timedelta(seconds=1)
+    inbox.fail_send = None
+    drain()
+    assert emails_by_kind(factory)["RECEIVED"].status == "SENT"
+
+
+def test_a_missing_sent_folder_never_fails_or_repeats_a_sent_email(mailbox) -> None:
+    inbox, factory, _orders, _worker, receive, _drain = mailbox
+    seed_sample_master_data(factory)
+    inbox.fail_save = MailGatewayError("mail.sent_folder_missing", "No Sent folder was found on the mail server.")
+    receive()
+    assert emails_by_kind(factory)["RECEIVED"].status == "SENT"
+    assert len(inbox.sent) == 1 and inbox.saved == []
 
 
 def test_requests_without_a_sender_get_no_emails(tmp_path: Path) -> None:
@@ -199,24 +176,11 @@ def test_requests_without_a_sender_get_no_emails(tmp_path: Path) -> None:
             session.add(request)
             session.flush()
             emails.queue_received(session, request)
-            request.sender_email = "buyer@example.com"  # Still no Gmail thread to reply in.
+            request.sender_email = "buyer@example.com"  # Still not received by email, so nothing to reply to.
             emails.queue_received(session, request)
         with factory() as session:
             assert session.scalar(select(OutboundEmail)) is None
             assert session.scalar(select(ProcessingJob)) is None
-    finally:
-        engine.dispose()
-
-
-def test_connecting_without_the_send_permission_is_refused(tmp_path: Path) -> None:
-    google = MailingGoogle(granted_scope=f"openid email {GMAIL_SCOPE}")
-    engine, factory, _gateway, oauth, _sync, _worker, _storage = create_services(tmp_path, google)
-    try:
-        with pytest.raises(GoogleGatewayError) as error:
-            authorize(oauth)
-        assert error.value.code == "gmail.invalid_token"
-        with factory() as session:
-            assert session.scalar(select(GmailConnection)) is None
     finally:
         engine.dispose()
 

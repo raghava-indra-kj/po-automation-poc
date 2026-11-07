@@ -64,15 +64,15 @@ class ProcessingService:
             self._retry_hooks[stage] = on_retry
 
     @staticmethod
-    def _validate_subject(stage: Stage, gmail_message_record_id: int | None, source_document_id: int | None) -> None:
+    def _validate_subject(stage: Stage, mail_message_id: int | None, source_document_id: int | None) -> None:
         if stage not in STAGES:
             raise ValueError("Unknown processing stage.")
         if stage == "FETCH_MESSAGE":
-            if gmail_message_record_id is None or source_document_id is not None:
-                raise ValueError("FETCH_MESSAGE requires a Gmail message ID only.")
-        elif source_document_id is None or gmail_message_record_id is not None:
+            if mail_message_id is None or source_document_id is not None:
+                raise ValueError("FETCH_MESSAGE requires an email message ID only.")
+        elif source_document_id is None or mail_message_id is not None:
             raise ValueError(f"{stage} requires a source document ID only.")
-        if gmail_message_record_id is not None and gmail_message_record_id < 1:
+        if mail_message_id is not None and mail_message_id < 1:
             raise ValueError("Message ID must be positive.")
         if source_document_id is not None and source_document_id < 1:
             raise ValueError("Document ID must be positive.")
@@ -82,7 +82,7 @@ class ProcessingService:
         session: Session,
         stage: Stage,
         *,
-        gmail_message_record_id: int | None = None,
+        mail_message_id: int | None = None,
         source_document_id: int | None = None,
     ) -> ProcessingJob:
         """Idempotently register work in the caller's transaction.
@@ -91,10 +91,10 @@ class ProcessingService:
         A savepoint protects the parent transaction if another caller won the
         unique (subject, stage) insertion race.
         """
-        self._validate_subject(stage, gmail_message_record_id, source_document_id)
+        self._validate_subject(stage, mail_message_id, source_document_id)
         subject = (
-            ProcessingJob.gmail_message_record_id == gmail_message_record_id
-            if gmail_message_record_id is not None
+            ProcessingJob.mail_message_id == mail_message_id
+            if mail_message_id is not None
             else ProcessingJob.source_document_id == source_document_id
         )
         existing = session.scalar(select(ProcessingJob).where(subject, ProcessingJob.stage == stage))
@@ -102,12 +102,12 @@ class ProcessingService:
             return existing
 
         if session.get_bind().dialect.name == "mysql":
-            # The initial SELECT can race another Gmail/manual ingestion.
+            # The initial SELECT can race another email or manual ingestion.
             # MySQL's atomic upsert is safe even at REPEATABLE READ; the
             # locking SELECT below sees the committed winner, unlike a
             # subsequent snapshot read after a duplicate-key exception.
             stmt = mysql_insert(ProcessingJob).values(
-                gmail_message_record_id=gmail_message_record_id,
+                mail_message_id=mail_message_id,
                 source_document_id=source_document_id,
                 stage=stage,
                 status="PENDING",
@@ -127,7 +127,7 @@ class ProcessingService:
         try:
             with session.begin_nested():
                 job = ProcessingJob(
-                    gmail_message_record_id=gmail_message_record_id,
+                    mail_message_id=mail_message_id,
                     source_document_id=source_document_id,
                     stage=stage,
                     status="PENDING",
@@ -150,14 +150,14 @@ class ProcessingService:
         self,
         stage: Stage,
         *,
-        gmail_message_record_id: int | None = None,
+        mail_message_id: int | None = None,
         source_document_id: int | None = None,
     ) -> ProcessingJob:
         with self.session_factory.begin() as session:
             job = self.enqueue_in_session(
                 session,
                 stage,
-                gmail_message_record_id=gmail_message_record_id,
+                mail_message_id=mail_message_id,
                 source_document_id=source_document_id,
             )
         return job
@@ -197,7 +197,7 @@ class ProcessingService:
                 job_id=job.id,
                 attempt_number=job.attempt_count,
                 stage=cast(Stage, job.stage),
-                gmail_message_record_id=job.gmail_message_record_id,
+                mail_message_id=job.mail_message_id,
                 source_document_id=job.source_document_id,
             )
         return lease

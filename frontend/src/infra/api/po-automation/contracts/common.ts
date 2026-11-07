@@ -11,7 +11,7 @@ export const decimalSchema = z.string().regex(/^-?\d+(?:\.\d+)?$/, 'Expected a d
 export const sortDirectionSchema = z.enum(['asc', 'desc']);
 export const nullableDecimalSchema = decimalSchema.nullable();
 
-export const documentSourceSchema = z.enum(['GMAIL', 'UPLOAD', 'CONTACT_FORM']);
+export const documentSourceSchema = z.enum(['EMAIL', 'UPLOAD', 'CONTACT_FORM']);
 export const requestStatusSchema = z.enum(['PROCESSING', 'PENDING_REVIEW', 'ACCEPTED', 'REJECTED', 'FAILED']);
 export const processingStageSchema = z.enum([
     'FETCH_MESSAGE',

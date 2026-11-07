@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, HttpUrl, SecretStr, TypeAdapter, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 type AppEnvironment = Literal["development", "testing", "staging", "production"]
@@ -45,35 +45,34 @@ class Settings(BaseSettings):
     ai_identification_max_chars: int = Field(default=30000, ge=100, le=250000)
     ai_extraction_max_chars: int = Field(default=100000, ge=100, le=250000)
 
-    # Gmail integration stays disabled until all required OAuth settings are present.
-    gmail_client_id: str | None = None
-    gmail_client_secret: SecretStr | None = None
-    gmail_redirect_uri: str = "http://127.0.0.1:8000/api/v1/gmail/callback"
-    gmail_token_encryption_key: SecretStr | None = None
-    gmail_sync_query: str = "newer_than:7d has:attachment"
-    gmail_sync_page_size: int = Field(default=25, ge=1, le=100)
-    gmail_sync_max_pages: int = Field(default=10, ge=1, le=100)
+    # The mailbox purchase orders arrive at and customer emails are sent from (IMAP to read, SMTP to send).
+    # Email stays off until the address, password and both servers are set; the password lives only in .env.
+    mail_address: str | None = Field(default=None, max_length=320)
+    mail_username: str | None = Field(default=None, max_length=320)
+    mail_password: SecretStr | None = None
+    mail_imap_host: str | None = None
+    mail_imap_port: int = Field(default=993, ge=1, le=65535)
+    mail_smtp_host: str | None = None
+    mail_smtp_port: int = Field(default=465, ge=1, le=65535)
+    mail_folder: str = "INBOX"
+    # Where copies of sent emails are saved; left empty, the server's own Sent folder is found automatically.
+    mail_sent_folder: str | None = None
+    mail_from_name: str = "Henkel Order Desk"
+    mail_sync_days: int = Field(default=7, ge=1, le=365)
+    mail_timeout_seconds: float = Field(default=30.0, ge=5.0, le=300.0)
 
-    @model_validator(mode="after")
-    def validate_gmail_configuration(self) -> Settings:
-        supplied = (
-            bool(self.gmail_client_id),
-            bool(self.gmail_client_secret and self.gmail_client_secret.get_secret_value()),
-            bool(self.gmail_token_encryption_key and self.gmail_token_encryption_key.get_secret_value()),
-        )
-        if any(supplied) and not all(supplied):
-            raise ValueError(
-                "Gmail integration needs APP_GMAIL_CLIENT_ID, APP_GMAIL_CLIENT_SECRET and APP_GMAIL_TOKEN_ENCRYPTION_KEY."
-            )
-        if all(supplied):
-            callback = TypeAdapter(HttpUrl).validate_python(self.gmail_redirect_uri)
-            if (
-                (callback.scheme != "https" and callback.host not in ("127.0.0.1", "localhost", "[::1]"))
-                or callback.username
-                or callback.password
-            ):
-                raise ValueError("Gmail OAuth callbacks require HTTPS, or HTTP on localhost for development.")
-        return self
+    def mail_missing_settings(self) -> list[str]:
+        """The APP_MAIL_* settings that still need a value before email can be used."""
+        missing = []
+        if not (self.mail_address or "").strip():
+            missing.append("APP_MAIL_ADDRESS")
+        if not (self.mail_password and self.mail_password.get_secret_value()):
+            missing.append("APP_MAIL_PASSWORD")
+        if not (self.mail_imap_host or "").strip():
+            missing.append("APP_MAIL_IMAP_HOST")
+        if not (self.mail_smtp_host or "").strip():
+            missing.append("APP_MAIL_SMTP_HOST")
+        return missing
 
     @model_validator(mode="after")
     def validate_ai_configuration(self) -> Settings:

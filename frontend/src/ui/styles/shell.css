@@ -148,7 +148,6 @@
         display: none;
     }
 }
-.po-header-gmail,
 .po-header-icon-button {
     display: inline-flex;
     align-items: center;
@@ -166,45 +165,13 @@
         background 140ms ease,
         border-color 140ms ease;
 }
-.po-header-gmail:hover,
 .po-header-icon-button:hover {
     background: rgb(255 255 255 / 20%);
     border-color: rgb(255 255 255 / 40%);
 }
-.po-header-gmail-icon {
-    position: relative;
-    display: inline-flex;
-}
-.po-header-gmail-label {
-    font-weight: 600;
-}
-.po-header-gmail-state {
-    color: rgb(255 255 255 / 85%);
-    padding-left: 8px;
-    border-left: 1px solid rgb(255 255 255 / 24%);
-}
 .po-header-icon-button {
     width: 32px;
     padding: 0;
-}
-.po-gmail-status-dot {
-    position: absolute;
-    right: -3px;
-    bottom: -2px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #e2e8f0;
-    box-shadow: 0 0 0 2px #6243d5;
-}
-.po-gmail-status-dot[data-state='connected'] {
-    background: #6ee7b7;
-}
-.po-gmail-status-dot[data-state='reauth'] {
-    background: #fcd34d;
-}
-.po-gmail-status-dot[data-state='unavailable'] {
-    background: #fda4af;
 }
 .po-header-profile {
     display: flex;
@@ -471,7 +438,6 @@
 @media (prefers-reduced-motion: reduce) {
     .po-rail-link,
     .po-rail-icon,
-    .po-header-gmail,
     .po-header-icon-button {
         transition: none;
     }

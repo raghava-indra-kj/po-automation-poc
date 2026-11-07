@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ...infra.database.models.documents import SourceDocument
 from ...infra.database.models.emails import OutboundEmail
-from ...infra.database.models.gmail import GmailMessage
+from ...infra.database.models.mail import MailMessage
 from ...infra.database.models.orders import PORequest, PORequestItem
 from ..line_checks.service import load_line_checks
 from ..processing.contracts import Stage
@@ -31,7 +31,7 @@ KINDS_FOR_STAGE: dict[str, tuple[str, ...]] = {
 
 
 class CustomerEmails:
-    """Emails go only to POs received by Gmail, as replies in the original thread to the sender."""
+    """Emails go only to POs received by email, as replies to the sender in their own conversation."""
 
     def __init__(self, processing: ProcessingService) -> None:
         self.processing = processing
@@ -39,12 +39,12 @@ class CustomerEmails:
     def _queue(self, session: Session, request: PORequest, kind: EmailKind, content: templates.EmailContent) -> None:
         if not request.sender_email:
             return  # Manual uploads and contact-page orders have no email to reply to.
-        thread_id = session.scalar(
-            select(GmailMessage.gmail_thread_id)
-            .join(SourceDocument, SourceDocument.gmail_message_record_id == GmailMessage.id)
+        original = session.execute(
+            select(MailMessage.id, MailMessage.internet_message_id)
+            .join(SourceDocument, SourceDocument.mail_message_id == MailMessage.id)
             .where(SourceDocument.id == request.source_document_id)
-        )
-        if thread_id is None:
+        ).one_or_none()
+        if original is None:
             return
         existing = session.scalar(
             select(OutboundEmail.id).where(OutboundEmail.request_id == request.id, OutboundEmail.kind == kind)
@@ -58,7 +58,7 @@ class CustomerEmails:
                 recipient=request.sender_email,
                 subject=content.subject,
                 body=content.body,
-                gmail_thread_id=thread_id,
+                in_reply_to=original.internet_message_id,
                 status="PENDING",
             )
         )

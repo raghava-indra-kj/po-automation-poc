@@ -803,7 +803,7 @@ def test_lists_pagination_search_filter_and_stable_page_boundaries(application) 
     assert client.get("/api/v1/requests?search=wave").json()["items"][0]["id"] == second
     assert client.get("/api/v1/requests?search=%25").json()["items"][0]["id"] == third
     assert client.get("/api/v1/requests?search=nonexistent").json()["total"] == 0
-    assert client.get("/api/v1/requests?source=GMAIL").json()["total"] == 0
+    assert client.get("/api/v1/requests?source=EMAIL").json()["total"] == 0
     assert client.get("/api/v1/requests?status=REJECTED").json()["total"] == 0
     assert client.post(f"/api/v1/requests/{first}/accept").status_code == 200
     assert client.post(f"/api/v1/requests/{second}/accept").status_code == 200

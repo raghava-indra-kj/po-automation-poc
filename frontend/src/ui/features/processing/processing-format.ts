@@ -16,12 +16,12 @@ export const stageLabelKeys: Record<
 };
 
 /** The API only returns internal document/message record IDs; never infer an email address or filename. */
-export function issueSource(issue: Pick<ProcessingIssue, 'sourceDocumentId' | 'gmailMessageId'>): {
+export function issueSource(issue: Pick<ProcessingIssue, 'sourceDocumentId' | 'mailMessageId'>): {
     kind: 'document' | 'message' | 'unknown';
     id: number | null;
 } {
     if (issue.sourceDocumentId !== null) return { kind: 'document', id: issue.sourceDocumentId };
-    if (issue.gmailMessageId !== null) return { kind: 'message', id: issue.gmailMessageId };
+    if (issue.mailMessageId !== null) return { kind: 'message', id: issue.mailMessageId };
     return { kind: 'unknown', id: null };
 }
 

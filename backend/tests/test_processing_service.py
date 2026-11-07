@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 
 import pytest
-from processing_fixtures import create_gmail_message, processing_test_database, seeded_document
+from processing_fixtures import create_mail_message, processing_test_database, seeded_document
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -42,13 +42,13 @@ def test_enqueue_is_idempotent_and_validates_stage_subject(backend) -> None:
         assert first.id != third.id
         assert first.status == "PENDING"
         with pytest.raises(ValueError, match="requires a source document"):
-            service.enqueue("IDENTIFY", gmail_message_record_id=1)
-        with pytest.raises(ValueError, match="Gmail message ID"):
+            service.enqueue("IDENTIFY", mail_message_id=1)
+        with pytest.raises(ValueError, match="email message ID"):
             service.enqueue("FETCH_MESSAGE", source_document_id=document_id)
 
-    message_id = create_gmail_message(factory)
-    job = service.enqueue("FETCH_MESSAGE", gmail_message_record_id=message_id)
-    assert job.gmail_message_record_id == message_id
+    message_id = create_mail_message(factory)
+    job = service.enqueue("FETCH_MESSAGE", mail_message_id=message_id)
+    assert job.mail_message_id == message_id
     with factory() as session:
         assert session.scalar(select(func.count()).select_from(ProcessingJob)) == 3
 

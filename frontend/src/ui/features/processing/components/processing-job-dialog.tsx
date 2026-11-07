@@ -101,7 +101,7 @@ export function ProcessingJobDialog({
                                                         : t(
                                                               source.kind === 'document'
                                                                   ? 'processing.table.document'
-                                                                  : 'processing.table.gmailMessage',
+                                                                  : 'processing.table.emailMessage',
                                                               { id: source.id },
                                                           ))}
                                             </strong>

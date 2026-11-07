@@ -16,24 +16,23 @@ from po_automation.features.demo.catalog import render_mysql_seed
 from po_automation.features.demo.service import DemoResetService, ResetBusy
 from po_automation.features.documents.service import DocumentIngestionService
 from po_automation.features.documents.storage import LocalDocumentStorage
-from po_automation.features.gmail.sync import GmailSyncService
+from po_automation.features.mail.sync import MailSyncService
 from po_automation.features.processing.service import ProcessingService
 from po_automation.features.processing.worker import ProcessingWorker
 from po_automation.infra.database.models.customers import Customer, CustomerAddress
 from po_automation.infra.database.models.delivery_plans import DeliveryPlan, PlannedDelivery, PlannedDeliveryItem
 from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.emails import OutboundEmail
-from po_automation.infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
 from po_automation.infra.database.models.line_checks import PoLineCheck
+from po_automation.infra.database.models.mail import MailMessage, MailSyncRun
 from po_automation.infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from po_automation.infra.database.models.processing import ProcessingAttempt, ProcessingJob
 from po_automation.infra.database.models.products import Product, ProductDiscountSlab, ProductUnitConversion
 from po_automation.infra.database.models.resolutions import PoLineResolution
 
 TABLES = (
-    GmailConnection,
-    GmailSyncRun,
-    GmailMessage,
+    MailSyncRun,
+    MailMessage,
     SourceDocument,
     ProcessingJob,
     ProcessingAttempt,
@@ -60,7 +59,7 @@ def store_fixture(storage: LocalDocumentStorage) -> str:
 
 
 def seed_data(factory, storage):
-    gmail_key = store_fixture(storage)
+    email_key = store_fixture(storage)
     manual_key = store_fixture(storage)
     now = datetime(2026, 10, 9, 12)
     with factory.begin() as session:
@@ -79,33 +78,26 @@ def seed_data(factory, storage):
         address = CustomerAddress(customer_id=customer.id, address="Peenya", is_default=True)
         session.add(address)
         session.flush()
-        connection = GmailConnection(
-            google_account_id="google-1",
-            email="demo@gmail.com",
-            status="CONNECTED",
-            refresh_token_encrypted="encrypted-token-test",
-            last_synced_at=now,
-        )
-        session.add(connection)
-        session.flush()
-        run = GmailSyncRun(connection_id=connection.id, gmail_query="has:attachment", status="SUCCEEDED")
+        run = MailSyncRun(mailbox="orders@example.com", folder="INBOX", status="SUCCEEDED")
         session.add(run)
         session.flush()
-        message = GmailMessage(
-            connection_id=connection.id,
+        message = MailMessage(
             first_seen_sync_run_id=run.id,
-            gmail_message_id="msg-1",
+            mailbox="orders@example.com",
+            folder="INBOX",
+            uid_validity=1,
+            uid=1,
             received_at=now,
         )
         session.add(message)
         session.flush()
         documents = [
             SourceDocument(
-                source="GMAIL",
-                gmail_message_record_id=message.id,
-                gmail_part_key="1",
+                source="EMAIL",
+                mail_message_id=message.id,
+                mail_part_key="1",
                 original_filename="g.pdf",
-                storage_key=gmail_key,
+                storage_key=email_key,
                 classification="PO",
                 received_at=now,
             ),
@@ -170,7 +162,7 @@ def seed_data(factory, storage):
             session.flush()
             session.add(ProcessingAttempt(job_id=job.id, attempt_number=1, status="SUCCEEDED"))
         job = ProcessingJob(
-            gmail_message_record_id=message.id,
+            mail_message_id=message.id,
             stage="FETCH_MESSAGE",
             status="SUCCEEDED",
             attempt_count=1,
@@ -180,7 +172,7 @@ def seed_data(factory, storage):
         session.add(job)
         session.flush()
         session.add(ProcessingAttempt(job_id=job.id, attempt_number=1, status="SUCCEEDED"))
-    return gmail_key, manual_key
+    return email_key, manual_key
 
 
 @pytest.fixture
@@ -192,23 +184,22 @@ def demo(tmp_path: Path):
     engine.dispose()
 
 
-def test_gmail_reset_preserves_manual_records_and_connection(demo):
+def test_email_reset_preserves_manual_records(demo):
     _, factory, storage, service = demo
-    gmail_key, manual_key = seed_data(factory, storage)
-    result = service.reset("gmail")
-    assert result.scope == "gmail"
+    email_key, manual_key = seed_data(factory, storage)
+    result = service.reset("email")
+    assert result.scope == "email"
     assert result.deleted.purchase_orders == result.deleted.po_requests == 1
     assert result.deleted.source_documents == 1
-    assert result.deleted.gmail_messages == result.deleted.gmail_sync_runs == 1
+    assert result.deleted.mail_messages == result.deleted.mail_sync_runs == 1
     assert result.deleted.processing_jobs == result.deleted.processing_attempts == 2
     assert result.files_deleted == 1 and result.file_cleanup_failures == 0
-    assert not storage.path_for(gmail_key).exists()
+    assert not storage.path_for(email_key).exists()
     assert storage.path_for(manual_key).is_file()
     counts = row_counts(factory)
     assert counts == {
-        "gmail_connections": 1,
-        "gmail_sync_runs": 0,
-        "gmail_messages": 0,
+        "mail_sync_runs": 0,
+        "mail_messages": 0,
         "source_documents": 1,
         "processing_jobs": 1,
         "processing_attempts": 1,
@@ -218,13 +209,10 @@ def test_gmail_reset_preserves_manual_records_and_connection(demo):
         "purchase_order_items": 1,
     }
     with factory() as session:
-        connection = session.scalar(select(GmailConnection))
-        assert connection.refresh_token_encrypted == "encrypted-token-test"
-        assert connection.status == "CONNECTED" and connection.last_synced_at is None
         assert session.scalars(select(Product.sku)).all() == ["HC-1N"]
         assert session.scalars(select(Customer.name)).all() == ["Velvet Roots"]
         assert session.scalars(select(CustomerAddress.address)).all() == ["Peenya"]
-    assert service.reset("gmail").files_deleted == 0  # Repeat is safe.
+    assert service.reset("email").files_deleted == 0  # Repeat is safe.
 
 
 def test_reset_clears_customer_and_request_data_and_restores_catalog(demo):
@@ -312,23 +300,21 @@ def test_standalone_sql_matches_demo_catalog():
     assert seed.read_text(encoding="utf-8") == render_mysql_seed()
 
 
-def test_full_reset_clears_business_data_and_orphan_files_but_not_credentials(demo):
+def test_full_reset_clears_business_data_and_orphan_files(demo):
     _, factory, storage, service = demo
-    gmail_key, manual_key = seed_data(factory, storage)
+    email_key, manual_key = seed_data(factory, storage)
     orphan = store_fixture(storage)  # e.g. file left by a prior failed NOT_PO cleanup
     result = service.reset("all")
     assert result.deleted.po_requests == result.deleted.purchase_orders == 2
     assert result.deleted.source_documents == 2
     assert result.deleted.processing_jobs == result.deleted.processing_attempts == 3
     assert result.files_deleted == 3 and result.file_cleanup_failures == 0
-    assert all(not storage.path_for(key).exists() for key in (gmail_key, manual_key, orphan))
-    assert row_counts(factory) == {name: (1 if name == "gmail_connections" else 0) for name in row_counts(factory)}
-    with factory() as session:
-        assert session.scalar(select(GmailConnection)).refresh_token_encrypted == "encrypted-token-test"
+    assert all(not storage.path_for(key).exists() for key in (email_key, manual_key, orphan))
+    assert row_counts(factory) == dict.fromkeys(row_counts(factory), 0)
     assert service.reset("all").files_deleted == 0
 
 
-@pytest.mark.parametrize("scope", ["gmail", "all"])
+@pytest.mark.parametrize("scope", ["email", "all"])
 def test_reset_removes_delivery_plans_and_allocations_only_for_selected_orders(demo, scope):
     _, factory, storage, service = demo
     seed_data(factory, storage)
@@ -351,17 +337,17 @@ def test_reset_removes_delivery_plans_and_allocations_only_for_selected_orders(d
             )
 
     result = service.reset(scope)
-    assert result.deleted.purchase_orders == (1 if scope == "gmail" else 2)
+    assert result.deleted.purchase_orders == (1 if scope == "email" else 2)
 
     with factory() as session:
-        remaining = [manual_order_id] if scope == "gmail" else []
+        remaining = [manual_order_id] if scope == "email" else []
         for model in (DeliveryPlan, PlannedDelivery, PlannedDeliveryItem):
             assert session.scalars(select(model.purchase_order_id)).all() == remaining
 
 
 def test_rollback_preserves_rows_and_files_on_database_failure(demo):
     engine, factory, storage, service = demo
-    gmail_key, manual_key = seed_data(factory, storage)
+    email_key, manual_key = seed_data(factory, storage)
     before = row_counts(factory)
 
     def fail_catalog_insert(_conn, _cursor, statement, _parameters, _context, _executemany):
@@ -380,14 +366,14 @@ def test_rollback_preserves_rows_and_files_on_database_failure(demo):
         assert session.scalars(select(Product.sku)).all() == ["HC-1N"]
         assert session.scalars(select(Customer.name)).all() == ["Velvet Roots"]
         assert session.scalars(select(CustomerAddress.address)).all() == ["Peenya"]
-    assert storage.path_for(gmail_key).is_file()
+    assert storage.path_for(email_key).is_file()
     assert storage.path_for(manual_key).is_file()
     assert service.reset("all").deleted.po_requests == 2
 
 
 def test_postcommit_cleanup_failure_is_reported_and_next_full_reset_recovers(demo, monkeypatch):
     _, factory, storage, service = demo
-    gmail_key, _manual_key = seed_data(factory, storage)
+    email_key, _manual_key = seed_data(factory, storage)
     real_delete = storage.delete
 
     def fail_delete(_key):
@@ -398,7 +384,7 @@ def test_postcommit_cleanup_failure_is_reported_and_next_full_reset_recovers(dem
     assert result.deleted.purchase_orders == 2
     assert result.file_cleanup_failures == 2
     assert row_counts(factory)["po_requests"] == 0
-    assert storage.path_for(gmail_key).is_file()
+    assert storage.path_for(email_key).is_file()
     monkeypatch.setattr(storage, "delete", real_delete)
     retry = service.reset("all")
     assert retry.files_deleted == 2 and retry.file_cleanup_failures == 0
@@ -417,26 +403,28 @@ def test_reset_refuses_active_sync_worker_upload_or_another_reset(demo):
     with ingestion.idle_guard() as acquired:
         assert acquired
         with pytest.raises(ResetBusy, match="upload is active"):
-            service.reset("gmail")
+            service.reset("email")
     assert service._reset_lock.acquire(blocking=False)
     try:
         with pytest.raises(ResetBusy, match="already in progress"):
-            service.reset("gmail")
+            service.reset("email")
     finally:
         service._reset_lock.release()
 
 
-def test_reset_refuses_gmail_sync_lock(demo):
+def test_reset_refuses_email_sync_lock(demo):
     from unittest.mock import Mock
 
     _, factory, storage, _ = demo
-    sync = GmailSyncService(factory, Mock(), ProcessingService(factory), query="has:attachment")
-    service = DemoResetService(factory, storage, gmail_sync=sync)
+    sync = MailSyncService(
+        factory, Mock(), ProcessingService(factory), address="orders@example.com", folder="INBOX", sync_days=7
+    )
+    service = DemoResetService(factory, storage, mail_sync=sync)
     with sync.idle_guard() as acquired:
         assert acquired
-        with pytest.raises(ResetBusy, match="synchronization is active"):
+        with pytest.raises(ResetBusy, match="email sync is running"):
             service.reset("all")
-    assert service.reset("all").deleted.gmail_messages == 0
+    assert service.reset("all").deleted.mail_messages == 0
 
 
 def test_reset_endpoint_requires_local_request_and_explicit_confirmation(demo):
@@ -448,7 +436,7 @@ def test_reset_endpoint_requires_local_request_and_explicit_confirmation(demo):
         response = local.post("/api/v1/demo/reset", json={"scope": "all", "confirmation": "WRONG"})
         assert response.status_code == 422
         assert row_counts(factory)["po_requests"] == 2
-        response = local.post("/api/v1/demo/reset", json={"scope": "gmail", "confirmation": "RESET"})
+        response = local.post("/api/v1/demo/reset", json={"scope": "email", "confirmation": "RESET"})
         assert response.status_code == 200, response.text
         assert response.json()["deleted"]["purchaseOrders"] == 1
         assert response.json()["filesDeleted"] == 1
@@ -479,23 +467,24 @@ def test_api_reset_busy_is_not_a_server_failure(demo):
         assert response.json()["code"] == "demo.busy"
 
 
-def test_gmail_to_confirmed_po_reset_and_resync(tmp_path: Path):
-    """Live service integration with mocked Gmail and AI, including accepting a PO."""
-    from test_gmail_oauth_sync import MockGoogle, authorize, create_services
+def test_email_to_confirmed_po_reset_and_resync(tmp_path: Path):
+    """Live service integration with a fake mailbox and AI, including accepting a PO."""
+    from mail_fixtures import FakeMailbox, create_services, order_email
     from test_po_ai_pipeline import FakeAI, sample_po
 
     from po_automation.features.orders.service import PurchaseOrderService
     from po_automation.features.po_processing.service import PODocumentPipeline
 
-    google = MockGoogle()
-    engine, factory, gateway, oauth, sync, worker, storage = create_services(tmp_path, google)
+    mailbox = FakeMailbox()
+    mailbox.deliver(order_email(message_id="<msg1@buyer.example>"))
+    mailbox.deliver(order_email(message_id="<msg2@buyer.example>"))
+    engine, factory, sync, worker, storage = create_services(tmp_path, mailbox)
     seed_sample_master_data(factory)
     ai = FakeAI([{"classification": "PO"}, {"classification": "NOT_PO"}, sample_po()])
     for stage, handler in PODocumentPipeline(factory, storage, worker.service, ai).handlers().items():
         worker.register(stage, handler)
-    service = DemoResetService(factory, storage, worker=worker, gmail_sync=sync)
+    service = DemoResetService(factory, storage, worker=worker, mail_sync=sync)
     try:
-        authorize(oauth)
         assert sync.sync().status == "SUCCEEDED"
         for _ in range(20):
             if not worker.run_once():
@@ -506,25 +495,24 @@ def test_gmail_to_confirmed_po_reset_and_resync(tmp_path: Path):
         accepted = PurchaseOrderService(factory, storage).accept_request(request_id)
         assert accepted.status == "ACCEPTED"
         assert row_counts(factory)["purchase_order_items"] == 2
-        remote_calls_before_reset = len(google.calls)
-        result = service.reset("gmail")
-        assert len(google.calls) == remote_calls_before_reset  # Never modifies or even calls Gmail.
+        searches_before_reset = len(mailbox.searches)
+        result = service.reset("email")
+        assert len(mailbox.searches) == searches_before_reset  # Never touches the mailbox itself.
+        assert mailbox.emails.keys() == {1, 2}
         assert result.deleted.purchase_orders == 1 and result.deleted.po_requests == 1
-        assert result.deleted.gmail_messages == 2 and result.deleted.source_documents == 2
+        assert result.deleted.mail_messages == 2 and result.deleted.source_documents == 2
         assert result.file_cleanup_failures == 0
-        assert row_counts(factory)["gmail_connections"] == 1
-        assert row_counts(factory)["gmail_messages"] == 0
+        assert row_counts(factory)["mail_messages"] == 0
         assert row_counts(factory)["purchase_order_items"] == 0
         ai.responses.extend([{"classification": "PO"}, {"classification": "NOT_PO"}, sample_po()])
-        assert sync.sync().new_messages == 2  # Old Gmail IDs can be re-imported.
+        assert sync.sync().new_messages == 2  # The same emails can be imported again.
         for _ in range(20):
             if not worker.run_once():
                 break
-        assert row_counts(factory)["gmail_messages"] == 2
+        assert row_counts(factory)["mail_messages"] == 2
         assert row_counts(factory)["po_requests"] == 1
         assert row_counts(factory)["purchase_orders"] == 0  # Requires fresh acceptance.
     finally:
-        gateway.close()
         engine.dispose()
 
 

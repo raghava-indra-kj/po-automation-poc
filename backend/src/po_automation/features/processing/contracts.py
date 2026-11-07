@@ -28,7 +28,7 @@ class JobLease:
     job_id: int
     attempt_number: int
     stage: Stage
-    gmail_message_record_id: int | None
+    mail_message_id: int | None
     source_document_id: int | None
 
 

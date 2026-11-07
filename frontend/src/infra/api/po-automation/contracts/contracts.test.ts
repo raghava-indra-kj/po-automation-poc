@@ -144,7 +144,7 @@ describe('PO Automation server contracts', () => {
                     grandTotal: null,
                     currency: 'INR',
                     status: 'PROCESSING',
-                    source: 'GMAIL',
+                    source: 'EMAIL',
                     documentId: 5,
                     originalFilename: 'po.pdf',
                     receivedAt: timestamp,
@@ -197,7 +197,7 @@ describe('PO Automation server contracts', () => {
             status: 'PENDING_REVIEW',
             document: {
                 id: 5,
-                source: 'GMAIL',
+                source: 'EMAIL',
                 originalFilename: 'po.pdf',
                 mimeType: 'application/pdf',
                 receivedAt: timestamp,

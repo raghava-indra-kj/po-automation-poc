@@ -37,11 +37,17 @@ vi.mock('@/infra/api/po-automation/requests', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/infra/api/po-automation/requests')>()),
     getRequest: vi.fn(),
 }));
-vi.mock('@/infra/api/po-automation/gmail', () => ({
-    getGmailStatus: vi.fn().mockResolvedValue({ connected: false, connection: null, lastSync: null }),
-    gmailConnectUrl: vi.fn(() => '/api/v1/gmail/connect'),
-    disconnectGmail: vi.fn(),
-    syncGmail: vi.fn(),
+vi.mock('@/infra/api/po-automation/mail', () => ({
+    getMailStatus: vi
+        .fn()
+        .mockResolvedValue({
+            configured: false,
+            address: null,
+            folder: 'INBOX',
+            missingSettings: ['APP_MAIL_PASSWORD'],
+            lastSync: null,
+        }),
+    syncMail: vi.fn(),
 }));
 vi.mock('./features/requests/review/request-document-viewer', () => ({
     RequestDocumentViewer: ({ onClose }: { onClose: () => void }) => (

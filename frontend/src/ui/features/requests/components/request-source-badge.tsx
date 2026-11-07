@@ -6,7 +6,7 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 
 export function RequestSourceBadge({ source }: { source: DocumentSource }) {
     const { t } = useTranslation(commonNamespace);
-    const Icon = source === 'GMAIL' ? Mail : source === 'CONTACT_FORM' ? ContactRound : Upload;
+    const Icon = source === 'EMAIL' ? Mail : source === 'CONTACT_FORM' ? ContactRound : Upload;
     return (
         <Chip
             variant="soft"
@@ -15,7 +15,7 @@ export function RequestSourceBadge({ source }: { source: DocumentSource }) {
             className="po-request-source-badge"
         >
             <Icon size={13} aria-hidden="true" />
-            {t(source === 'GMAIL' ? 'sources.mail' : source === 'CONTACT_FORM' ? 'sources.contact' : 'sources.upload')}
+            {t(source === 'EMAIL' ? 'sources.email' : source === 'CONTACT_FORM' ? 'sources.contact' : 'sources.upload')}
         </Chip>
     );
 }

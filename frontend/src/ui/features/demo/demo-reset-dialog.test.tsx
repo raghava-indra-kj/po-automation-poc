@@ -30,8 +30,8 @@ const result: ResetResponse = {
         purchaseOrders: 1,
         poRequests: 2,
         sourceDocuments: 3,
-        gmailMessages: 5,
-        gmailSyncRuns: 6,
+        mailMessages: 5,
+        mailSyncRuns: 6,
         processingJobs: 7,
         processingAttempts: 8,
     },
@@ -66,7 +66,7 @@ describe('demo reset dialog', () => {
         expect(screen.getByText('Are you sure you want to reset demo data?')).toBeInTheDocument();
         expect(
             screen.getByText(
-                'This will delete all customers and delivery addresses, requests, purchase orders, delivery plans, uploaded documents, and imported Gmail history. Products and their images will be restored to the original Henkel catalog. Your Gmail account will stay connected.',
+                'This will delete all customers and delivery addresses, requests, purchase orders, delivery plans, uploaded documents, and imported email history. Products and their images will be restored to the original Henkel catalog. Emails in the mailbox are not touched.',
             ),
         ).toBeInTheDocument();
         expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
@@ -96,7 +96,7 @@ describe('demo reset dialog', () => {
         const resultPanel = screen.getByRole('status');
         expect(within(resultPanel).queryByText('Accepted orders')).not.toBeInTheDocument();
         expect(within(resultPanel).queryByText('Files deleted')).not.toBeInTheDocument();
-        expect(resultPanel).not.toHaveTextContent(/Gmail/i);
+        expect(resultPanel).not.toHaveTextContent(/mailbox/i);
         expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
         await waitFor(() => expect(onCompleted).toHaveBeenCalledOnce());
         for (const key of [
@@ -107,7 +107,7 @@ describe('demo reset dialog', () => {
             ['customer-master'],
             ['customers'],
             ['products'],
-            ['gmail', 'status'],
+            ['mail', 'status'],
         ]) {
             expect(invalidation).toHaveBeenCalledWith({ queryKey: key });
         }
