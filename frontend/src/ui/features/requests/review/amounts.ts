@@ -67,3 +67,12 @@ export function calculateTotals(items: POItem[]): CalculatedTotals {
     }
     return { subtotal: paiseText(subtotal), taxAmount: paiseText(tax), grandTotal: paiseText(subtotal + tax) };
 }
+
+/** Absolute difference between monetary totals, using exact paise. */
+export function absoluteAmountDifference(left: string, right: string): string | null {
+    const a = units(left, 2);
+    const b = units(right, 2);
+    if (a === null || b === null) return null;
+    const difference = a - b;
+    return paiseText(difference < 0n ? -difference : difference);
+}

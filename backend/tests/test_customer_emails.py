@@ -88,13 +88,24 @@ def test_matching_po_gets_received_and_accepted_replies_in_its_conversation(mail
         assert message["References"] == "<a@buyer.example> <b@buyer.example> <msg1@buyer.example>"
         assert message["Message-ID"].endswith("@henkel.example>")
         assert row.sent_message_id == message["Message-ID"]
+        assert message.get_content_type() == "multipart/alternative"
+        assert message.get_body(preferencelist=("plain",)).get_content().strip() == row.body.strip()
+        assert row.html_body is not None
+        html_part = message.get_body(preferencelist=("html",))
+        assert html_part is not None
+        assert html_part.get_content().strip() == row.html_body.strip()
+        assert "<strong>" in row.html_body
+        assert "Our reference" in row.html_body
     assert received["Message-ID"] != accepted["Message-ID"]
     with factory() as session:
         reference = session.get(PORequest, request_id).reference
-    assert "We have received your purchase order" in received.get_content()
-    assert reference in received.get_content()
-    assert "Your purchase order D-2026-110 has been accepted." in accepted.get_content()
-    assert "It was accepted as sent." in accepted.get_content()
+    assert "We have received your purchase order" in received.get_body(preferencelist=("plain",)).get_content()
+    assert reference in received.get_body(preferencelist=("plain",)).get_content()
+    assert (
+        "Your purchase order D-2026-110 has been accepted."
+        in accepted.get_body(preferencelist=("plain",)).get_content()
+    )
+    assert "Your order was accepted as submitted." in accepted.get_body(preferencelist=("plain",)).get_content()
 
 
 def test_flagged_po_gets_a_discrepancy_email_and_a_rejection_with_the_reason(mailbox) -> None:
@@ -114,8 +125,11 @@ def test_flagged_po_gets_a_discrepancy_email_and_a_rejection_with_the_reason(mai
     assert rows["REJECTED"].status == "SENT"
     rejection = inbox.sent[-1]
     assert rejection["In-Reply-To"] == "<msg1@buyer.example>"
-    assert "We are unable to accept your purchase order D-2026-110." in rejection.get_content()
-    assert "Reason: Products are not in our catalogue" in rejection.get_content()
+    assert (
+        "We are unable to accept your purchase order D-2026-110."
+        in rejection.get_body(preferencelist=("plain",)).get_content()
+    )
+    assert "Reason: Products are not in our catalogue" in rejection.get_body(preferencelist=("plain",)).get_content()
     assert len(inbox.sent) == 3
 
 
@@ -229,3 +243,57 @@ def test_accepted_email_lists_changes_but_not_kept_values_or_internal_notes() ->
 def test_money_uses_two_decimals_and_grouping() -> None:
     assert templates._money(Decimal("1234567.5")) == "₹1,234,567.50"
     assert templates._money(None) == "—"
+
+
+def test_templates_escape_customer_content_and_keep_reviewer_notes_private() -> None:
+    request = PORequest(
+        reference="REQ-ESCAPE",
+        po_number="PO-<123>",
+        buyer_name='Buyer <script>alert("x")</script>',
+        rejection_reason="Unavailable <img src=x onerror=alert(1)>",
+    )
+    for content in (templates.received(request), templates.accepted(request, []), templates.rejected(request)):
+        assert "<script>" not in content.html_body
+        assert "<img" not in content.html_body
+        assert "&lt;script&gt;" in content.html_body
+        assert "PO-&lt;123&gt;" in content.html_body
+        assert "<strong>Buyer &lt;script&gt;" in content.html_body
+        assert "Hello Buyer <script>" in content.body
+    accepted = templates.accepted(request, [resolution("USE_OUR_PRICE", "10", "12")])
+    assert "Internal:" not in accepted.html_body
+    assert "Internal:" not in accepted.body
+
+
+def test_accepted_template_has_clear_no_changes_and_tax_changes() -> None:
+    request = PORequest(reference="REQ-1", po_number="PO-1")
+    unchanged = templates.accepted(request, [])
+    assert "Your order was accepted as submitted." in unchanged.html_body
+    assert "Hello," in unchanged.html_body
+    assert "<thead>" not in unchanged.html_body
+    changed = templates.accepted(request, [resolution("USE_OUR_TAX_RATE", "12", "18")])
+    assert "Tax rate" in changed.html_body
+    assert "12%" in changed.html_body and "18%" in changed.html_body
+    assert "tax rate changed" in changed.body
+    assert "does not confirm a delivery date" in changed.body
+
+
+def test_unit_conversion_is_explained_in_both_email_alternatives() -> None:
+    from po_automation.features.line_checks.contracts import UnitConversion
+
+    conversion = UnitConversion.model_construct(
+        product_id=1,
+        alternate_unit="CS",
+        standard_unit="Bottle",
+        factor=Decimal("10"),
+        source_quantity=Decimal("2"),
+        source_unit_price=Decimal("7000"),
+        quantity=Decimal("20"),
+        unit_price=Decimal("700"),
+        requires_price_basis_confirmation=False,
+    )
+    change = resolution("CONFIRM_CONVERSION", None, None).model_copy(update={"unit_conversion": conversion})
+    content = templates.accepted(PORequest(reference="REQ-1", po_number="PO-1"), [change])
+    for body in (content.body, content.html_body):
+        assert "2 CS" in body and "20 Bottle" in body
+        assert "₹7,000.00" in body and "₹700.00" in body
+    assert "Unit conversion" in content.html_body

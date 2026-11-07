@@ -58,6 +58,7 @@ class CustomerEmails:
                 recipient=request.sender_email,
                 subject=content.subject,
                 body=content.body,
+                html_body=content.html_body,
                 in_reply_to=original.internet_message_id,
                 status="PENDING",
             )
@@ -78,7 +79,14 @@ class CustomerEmails:
     def queue_decision(self, session: Session, request: PORequest) -> None:
         if request.status == "ACCEPTED":
             self._queue(
-                session, request, "ACCEPTED", templates.accepted(request, load_resolutions(session, request.id))
+                session,
+                request,
+                "ACCEPTED",
+                templates.accepted(
+                    request,
+                    load_resolutions(session, request.id),
+                    list(session.scalars(select(PORequestItem).where(PORequestItem.request_id == request.id))),
+                ),
             )
         elif request.status == "REJECTED":
             self._queue(session, request, "REJECTED", templates.rejected(request))

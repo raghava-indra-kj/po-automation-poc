@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
-import { calculateLineAmount, calculateTotals } from './amounts';
+import { absoluteAmountDifference, calculateLineAmount, calculateTotals } from './amounts';
 
 function line(quantity: string | null, unitPrice: string | null, taxRate: string | null): POItem {
     return {
@@ -37,5 +37,14 @@ describe('calculated amounts', () => {
         expect(calculateTotals([line('1', '10', '18'), line('1', '10', null)])).toBeNull();
         expect(calculateTotals([line(null, '10', '18')])).toBeNull();
         expect(calculateTotals([])).toBeNull();
+    });
+});
+
+describe('total comparisons', () => {
+    it('compares exact paise in either direction, including large totals', () => {
+        expect(absoluteAmountDifference('533360.00', '530720.00')).toBe('2640.00');
+        expect(absoluteAmountDifference('530720.00', '533360.00')).toBe('2640.00');
+        expect(absoluteAmountDifference('9999999999999999.99', '9999999999999999.94')).toBe('0.05');
+        expect(absoluteAmountDifference('100.00', '100.00')).toBe('0.00');
     });
 });

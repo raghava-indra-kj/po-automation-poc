@@ -764,6 +764,10 @@
         },
         "totals": {
             "title": "Order totals",
+            "calculatedTotal": "Calculated total",
+            "mismatch": "Total differs from the PO",
+            "poTotal": "PO total",
+            "difference": "Difference",
             "incomplete": "Incomplete",
             "incompleteHint": "Totals appear when every line has a quantity, a unit price and a tax rate.",
             "printed": "The PO shows {{amount}}",

@@ -1638,7 +1638,11 @@ describe('line checks', () => {
         expect(totals).toHaveTextContent('₹1,335');
         expect(totals).toHaveTextContent('₹240.30');
         expect(totals).toHaveTextContent('₹1,575.30');
-        expect(within(totals).getByText('The PO shows ₹2,000')).toBeInTheDocument();
+        expect(within(totals).getByText('Calculated total')).toBeInTheDocument();
+        const comparison = within(totals).getByRole('status');
+        expect(comparison).toHaveTextContent('Total differs from the PO');
+        expect(comparison).toHaveTextContent('PO total₹2,000');
+        expect(comparison).toHaveTextContent('Difference₹424.70');
         expect(screen.queryByRole('textbox', { name: 'Grand Total' })).not.toBeInTheDocument();
     });
 

@@ -67,11 +67,12 @@ class EmailDelivery:
                 .join(SourceDocument, SourceDocument.mail_message_id == MailMessage.id)
                 .where(SourceDocument.id == lease.source_document_id)
             )
-            email_id, recipient, subject, body, in_reply_to = (
+            email_id, recipient, subject, body, html_body, in_reply_to = (
                 email.id,
                 email.recipient,
                 email.subject,
                 email.body,
+                email.html_body,
                 email.in_reply_to,
             )
 
@@ -87,6 +88,8 @@ class EmailDelivery:
             message["In-Reply-To"] = in_reply_to
             message["References"] = " ".join(part for part in (references, in_reply_to) if part)
         message.set_content(body)
+        if html_body:
+            message.add_alternative(html_body, subtype="html")
         try:
             self.mailbox.send(message)
         except MailGatewayError as exc:

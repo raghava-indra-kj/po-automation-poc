@@ -1349,7 +1349,7 @@
 .po-review-totals-summary {
     display: grid;
     gap: 6px;
-    max-width: 420px;
+    width: min(100%, 360px);
     margin: 0 0 0 auto;
     font-size: 13px;
 }
@@ -1383,10 +1383,29 @@
 .po-review-totals-row.is-grand dd {
     font-weight: 700;
 }
-.po-review-totals-printed {
-    color: var(--warning);
-    font-size: 11.5px;
+.po-review-totals-values {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+.po-review-totals-comparison {
+    display: grid;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 12px;
+    border-radius: 8px;
+    background: color-mix(in oklch, var(--warning) 7%, var(--surface));
+    border: 1px solid color-mix(in oklch, var(--warning) 28%, var(--border));
+}
+.po-review-totals-warning {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
     font-weight: 500;
+}
+.po-review-totals-warning svg {
+    flex-shrink: 0;
 }
 .po-review-totals-note {
     margin: 0;
