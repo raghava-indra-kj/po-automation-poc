@@ -1959,10 +1959,10 @@ describe('customer panel', () => {
 
         const panel = await screen.findByRole('region', { name: 'Customer' });
         expect(panel).toHaveTextContent('New customer');
-        expect(panel).toHaveTextContent('“Velvet Roots” is not in the customer list.');
+        expect(panel).toHaveTextContent('Velvet Roots');
         // Until the customer is linked the address is not checked, and the PO's address is shown for reference.
-        expect(panel).toHaveTextContent('Not checked');
-        expect(panel).toHaveTextContent('Checked once the customer is linked.');
+        expect(panel).not.toHaveTextContent('Not checked');
+        expect(panel).toHaveTextContent('Link the customer to check this delivery address.');
         expect(panel).not.toHaveTextContent('Waiting');
         expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
 

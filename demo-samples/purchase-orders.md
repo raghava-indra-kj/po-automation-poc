@@ -23,7 +23,7 @@ Expected planning result: Two shipments. The customer booked two receiving slots
 - 2026-11-16: line 1: 40 Tube, line 2: 20 Bottle
 - 2026-11-18: line 1: 60 Tube, line 2: 20 Bottle
 ## PO 03 - Partial deliveries allowed
-Ready to accept.
+Line 2 is printed at 12% GST, but the product is taxed at 18%. Use our tax rate on line 2.
 Expected planning result: One suggested shipment. Partial delivery is optional. Use the requested deadline as the draft date and verify availability before confirming.
 
 - 2026-11-18: line 1: 500 Bottle, line 2: 20 Bottle

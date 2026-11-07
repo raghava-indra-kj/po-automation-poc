@@ -346,15 +346,14 @@
     color: var(--muted);
     font-size: 12px;
 }
-/* Customer section: one ruled row per item. Label, status and details each have their own column;
-   the actions sit under the details of the row they resolve. */
+/* Customer statuses sit above their details; actions align beneath those details. */
 .po-customer-rows {
     display: grid;
     margin: 0;
 }
 .po-customer-row {
     display: grid;
-    grid-template-columns: minmax(96px, 128px) 150px minmax(0, 1fr);
+    grid-template-columns: minmax(96px, 128px) minmax(0, 1fr);
     align-items: start;
     gap: 8px 16px;
     padding-block: 12px;
@@ -381,7 +380,7 @@
 .po-customer-details {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
     padding-top: 1px;
     line-height: 1.5;
     white-space: pre-line;
@@ -392,7 +391,7 @@
     font-size: 12px;
 }
 .po-customer-actions {
-    grid-column: 3;
+    grid-column: 2;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;

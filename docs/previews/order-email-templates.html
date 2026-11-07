@@ -1,0 +1,106 @@
+<div id="order-email-previews">
+  <style>
+    #order-email-previews { --email-bg: light-dark(#ffffff,#1d222a); --email-text: light-dark(#202c3a,#edf1f7); --email-muted: light-dark(#526174,#adb9c9); --email-line: light-dark(#e2e7ed,#3a4553); --email-soft: light-dark(#f4f6f9,#282f39); --email-blue: light-dark(#1557b0,#90baff); color:var(--email-text); font:14px/1.65 Arial,sans-serif; display:grid; gap:28px; }
+    #order-email-previews * { box-sizing:border-box; }
+    #order-email-previews .email { background:var(--email-bg); border:1px solid var(--email-line); border-radius:10px; overflow:hidden; }
+    #order-email-previews .envelope { background:var(--email-soft); padding:14px 22px; border-bottom:1px solid var(--email-line); color:var(--email-muted); font-size:12px; }
+    #order-email-previews .envelope strong { color:var(--email-text); }
+    #order-email-previews .brand { padding:20px 24px 0; font-weight:600; color:var(--email-blue); }
+    #order-email-previews .content { padding:12px 24px 24px; }
+    #order-email-previews h2 { font:600 23px/1.3 Arial,sans-serif; margin:10px 0 20px; color:var(--email-text); }
+    #order-email-previews h3 { font:600 14px/1.5 Arial,sans-serif; margin:20px 0 6px; }
+    #order-email-previews p { margin:0 0 14px; }
+    #order-email-previews strong { font-weight:600; }
+    #order-email-previews .status { display:inline-block; border-radius:4px; background:var(--email-soft); color:var(--email-text); padding:2px 8px; font-size:12px; font-weight:600; }
+    #order-email-previews .received { background:light-dark(#eaf2ff,#233b58); color:light-dark(#1557b0,#acd0ff); }
+    #order-email-previews .review { background:light-dark(#fff3dc,#47391f); color:light-dark(#805000,#f2d18f); }
+    #order-email-previews .accepted { background:light-dark(#e8f5ec,#203e30); color:light-dark(#216b3c,#a5dfb6); }
+    #order-email-previews .rejected { background:light-dark(#fcebed,#48282e); color:light-dark(#a3293e,#ffb4c0); }
+    #order-email-previews dl { display:grid; grid-template-columns:115px minmax(0,1fr); gap:7px 16px; margin:18px 0; padding:14px 16px; background:var(--email-soft); border-radius:6px; }
+    #order-email-previews dt { color:var(--email-muted); }
+    #order-email-previews dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+    #order-email-previews table { border-collapse:collapse; width:100%; font-size:13px; margin:12px 0 18px; }
+    #order-email-previews th { background:var(--email-soft); text-align:left; font-weight:600; }
+    #order-email-previews th,#order-email-previews td { padding:10px 12px; border-bottom:1px solid var(--email-line); vertical-align:top; overflow-wrap:anywhere; }
+    #order-email-previews .sku { display:block; color:var(--email-muted); font-size:12px; }
+    #order-email-previews .notice { color:var(--email-muted); font-size:12px; padding-top:12px; border-top:1px solid var(--email-line); }
+    #order-email-previews .signature { margin:20px 0 0; }
+    @media(max-width:480px) { #order-email-previews .content {padding:12px 16px 20px;} #order-email-previews .brand {padding:18px 16px 0;} #order-email-previews .envelope {padding:12px 16px;} #order-email-previews dl {grid-template-columns:1fr; gap:2px;} #order-email-previews dd {margin-bottom:8px;} #order-email-previews th,#order-email-previews td {padding:8px 6px;} }
+  </style>
+
+  <article class="email" aria-label="Purchase order received email">
+    <div class="envelope"><strong>From:</strong> Henkel Order Desk<br><strong>Subject:</strong> Re: Purchase Order</div>
+    <div class="brand">Henkel Order Desk</div>
+    <div class="content">
+      <span class="status received">Received · Awaiting review</span>
+      <h2>Purchase order received</h2>
+      <p>Hello <strong>Deccan Fastening Solutions Pvt Ltd</strong> team,</p>
+      <p>Thank you for sending your purchase order. We have received <strong>PO-20261107-001</strong> for review.</p>
+      <dl><dt>PO number</dt><dd>PO-20261107-001</dd><dt>Our reference</dt><dd>REQ-ACAWPF7AYL7U</dd></dl>
+      <h3>What happens next?</h3>
+      <p>Our team will check the products, prices, quantities, and units. We will email you when the review is complete.</p>
+      <p><strong>No action is required from you at this stage.</strong></p>
+      <p class="notice">This email confirms receipt only. Your order has not yet been accepted.</p>
+      <p class="signature">Regards,<br><strong>Henkel Order Desk</strong></p>
+    </div>
+  </article>
+
+  <article class="email" aria-label="Purchase order discrepancies email">
+    <div class="envelope"><strong>From:</strong> Henkel Order Desk<br><strong>Subject:</strong> Re: Purchase Order</div>
+    <div class="brand">Henkel Order Desk</div>
+    <div class="content">
+      <span class="status review">Under review</span>
+      <h2>Your purchase order needs review</h2>
+      <p>Hello <strong>Deccan Fastening Solutions Pvt Ltd</strong> team,</p>
+      <p>We found the following differences while reviewing <strong>PO-20261107-001</strong>.</p>
+      <dl><dt>PO number</dt><dd>PO-20261107-001</dd><dt>Our reference</dt><dd>REQ-ACAWPF7AYL7U</dd></dl>
+      <table><thead><tr><th scope="col">Product</th><th scope="col">On your PO</th><th scope="col">Our standard</th></tr></thead><tbody>
+        <tr><td><strong>LOCTITE 243 Threadlocker</strong><span class="sku">Line 1 · L243-50</span></td><td>Unit price<br><strong>₹680.00 per bottle</strong></td><td>Unit price<br><strong>₹700.00 per bottle</strong></td></tr>
+        <tr><td><strong>LOCTITE 577 Pipe Thread Sealant</strong><span class="sku">Line 2 · L577-50</span></td><td>Quantity<br><strong>25 bottles</strong></td><td><strong>10 bottles per pack</strong><br>Suggested quantity: <strong>20 bottles</strong></td></tr>
+      </tbody></table>
+      <h3>What happens next?</h3>
+      <p>Our team is reviewing these differences and will email you the final decision.</p>
+      <p>If you would like to correct any details, <strong>reply to this email with an updated PO</strong>.</p>
+      <p class="notice">The values above are under review. No changes have been confirmed by this email.</p>
+      <p class="signature">Regards,<br><strong>Henkel Order Desk</strong></p>
+    </div>
+  </article>
+
+  <article class="email" aria-label="Purchase order accepted email">
+    <div class="envelope"><strong>From:</strong> Henkel Order Desk<br><strong>Subject:</strong> Re: Purchase Order</div>
+    <div class="brand">Henkel Order Desk</div>
+    <div class="content">
+      <span class="status accepted">Accepted</span>
+      <h2>Your purchase order has been accepted</h2>
+      <p>Hello <strong>Deccan Fastening Solutions Pvt Ltd</strong> team,</p>
+      <p>We have accepted <strong>PO-20261107-001</strong> with the following changes made during review.</p>
+      <dl><dt>PO number</dt><dd>PO-20261107-001</dd><dt>Our reference</dt><dd>REQ-ACAWPF7AYL7U</dd></dl>
+      <table><thead><tr><th scope="col">Product / change</th><th scope="col">Original</th><th scope="col">Accepted</th></tr></thead><tbody>
+        <tr><td><strong>LOCTITE 243 Threadlocker</strong><span class="sku">Line 1 · L243-50</span>Unit price</td><td>₹680.00 per bottle</td><td><strong>₹700.00 per bottle</strong></td></tr>
+        <tr><td><strong>LOCTITE 577 Pipe Thread Sealant</strong><span class="sku">Line 2 · L577-50</span>Quantity</td><td>25 bottles</td><td><strong>20 bottles</strong></td></tr>
+      </tbody></table>
+      <h3>What happens next?</h3>
+      <p>Your order is ready for delivery planning.</p>
+      <p>For any questions about the accepted details, <strong>reply to this email</strong> and quote the PO number.</p>
+      <p class="notice">Order acceptance does not confirm a delivery date.</p>
+      <p class="signature">Regards,<br><strong>Henkel Order Desk</strong></p>
+    </div>
+  </article>
+
+  <article class="email" aria-label="Purchase order not accepted email">
+    <div class="envelope"><strong>From:</strong> Henkel Order Desk<br><strong>Subject:</strong> Re: Purchase Order</div>
+    <div class="brand">Henkel Order Desk</div>
+    <div class="content">
+      <span class="status rejected">Not accepted</span>
+      <h2>We could not accept your purchase order</h2>
+      <p>Hello <strong>Deccan Fastening Solutions Pvt Ltd</strong> team,</p>
+      <p>We are unable to accept <strong>PO-20261107-001</strong>.</p>
+      <dl><dt>PO number</dt><dd>PO-20261107-001</dd><dt>Our reference</dt><dd>REQ-ACAWPF7AYL7U</dd></dl>
+      <h3>Reason</h3>
+      <p><strong>The requested product is not in our catalogue.</strong></p>
+      <h3>What can you do next?</h3>
+      <p><strong>Reply to this email with a corrected PO</strong>, or contact our team to discuss an alternative product.</p>
+      <p class="signature">Regards,<br><strong>Henkel Order Desk</strong></p>
+    </div>
+  </article>
+</div>

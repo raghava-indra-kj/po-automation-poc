@@ -40,7 +40,7 @@ export function CustomerPanel({
     const rows: {
         key: string;
         label: string;
-        chip: { color: 'success' | 'danger' | 'default'; text: string };
+        chip: { color: 'success' | 'danger'; text: string } | null;
         details: ReactNode;
         hint?: string;
         issue: CustomerIssue;
@@ -52,11 +52,7 @@ export function CustomerPanel({
                 color: customer ? 'success' : 'danger',
                 text: t(customer ? 'review.customer.linked' : 'review.checks.flags.newCustomer'),
             },
-            details: customer ? (
-                <strong>{customer.name}</strong>
-            ) : (
-                t('review.customer.notInMaster', { name: po.buyer.name || '—' })
-            ),
+            details: <strong>{customer?.name || po.buyer.name || '—'}</strong>,
             hint: customer?.gstin ? `GSTIN ${customer.gstin}` : undefined,
             issue: 'NEW_CUSTOMER',
         },
@@ -67,15 +63,13 @@ export function CustomerPanel({
                 ? { color: 'success', text: t('review.customer.linked') }
                 : customer
                   ? { color: 'danger', text: t('review.checks.flags.newAddress') }
-                  : { color: 'default', text: t('review.customer.notChecked') },
+                  : null,
             details: shipToAddress ? (
                 shipToAddress.name ? (
                     <strong>{shipToAddress.name}</strong>
                 ) : (
                     shipToAddress.address
                 )
-            ) : customer ? (
-                t('review.customer.addressNotSaved', { address: po.shipTo.address || '—' })
             ) : (
                 po.shipTo.address || '—'
             ),
@@ -97,12 +91,14 @@ export function CustomerPanel({
                 {rows.map((row) => (
                     <div key={row.key} className="po-customer-row">
                         <dt>{row.label}</dt>
-                        <dd className="po-customer-status">
-                            <Chip size="sm" variant="soft" color={row.chip.color}>
-                                {row.chip.text}
-                            </Chip>
-                        </dd>
                         <dd className="po-customer-details">
+                            {row.chip && (
+                                <span className="po-customer-status">
+                                    <Chip size="sm" variant="soft" color={row.chip.color}>
+                                        {row.chip.text}
+                                    </Chip>
+                                </span>
+                            )}
                             <span>{row.details}</span>
                             {row.hint && <small className="po-customer-hint">{row.hint}</small>}
                         </dd>
