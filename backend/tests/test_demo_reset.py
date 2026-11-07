@@ -12,6 +12,7 @@ from sqlalchemy import event, func, select
 
 import po_automation.app as app_module
 from po_automation.config import Settings
+from po_automation.features.demo.catalog import render_mysql_seed
 from po_automation.features.demo.service import DemoResetService, ResetBusy
 from po_automation.features.documents.service import DocumentIngestionService
 from po_automation.features.documents.storage import LocalDocumentStorage
@@ -19,13 +20,14 @@ from po_automation.features.gmail.sync import GmailSyncService
 from po_automation.features.processing.service import ProcessingService
 from po_automation.features.processing.worker import ProcessingWorker
 from po_automation.infra.database.models.customers import Customer, CustomerAddress
+from po_automation.infra.database.models.delivery_plans import DeliveryPlan, PlannedDelivery, PlannedDeliveryItem
 from po_automation.infra.database.models.documents import SourceDocument
 from po_automation.infra.database.models.emails import OutboundEmail
 from po_automation.infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
 from po_automation.infra.database.models.line_checks import PoLineCheck
 from po_automation.infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from po_automation.infra.database.models.processing import ProcessingAttempt, ProcessingJob
-from po_automation.infra.database.models.products import Product
+from po_automation.infra.database.models.products import Product, ProductDiscountSlab, ProductUnitConversion
 from po_automation.infra.database.models.resolutions import PoLineResolution
 
 TABLES = (
@@ -207,10 +209,13 @@ def test_gmail_reset_preserves_manual_records_and_connection(demo):
         connection = session.scalar(select(GmailConnection))
         assert connection.refresh_token_encrypted == "encrypted-token-test"
         assert connection.status == "CONNECTED" and connection.last_synced_at is None
+        assert session.scalars(select(Product.sku)).all() == ["HC-1N"]
+        assert session.scalars(select(Customer.name)).all() == ["Velvet Roots"]
+        assert session.scalars(select(CustomerAddress.address)).all() == ["Peenya"]
     assert service.reset("gmail").files_deleted == 0  # Repeat is safe.
 
 
-def test_reset_clears_request_data_but_keeps_products_and_customers(demo):
+def test_reset_clears_customer_and_request_data_and_restores_catalog(demo):
     _, factory, storage, service = demo
     seed_data(factory, storage)
     with factory.begin() as session:
@@ -243,15 +248,54 @@ def test_reset_clears_request_data_but_keeps_products_and_customers(demo):
                     request_id=item.request_id, kind="RECEIVED", recipient="buyer@example.com", subject="Re", body="Hi"
                 )
             )
+        edited = Product(sku="1335884", name="Edited", uom="Case", shipper_size=1, list_price=Decimal("1"))
+        session.add(edited)
+        session.flush()
+        session.add_all(
+            [
+                ProductDiscountSlab(product_id=edited.id, min_quantity=1, discount_pct=99),
+                ProductUnitConversion(product_id=edited.id, alternate_unit="Custom", unit_key="custom", factor=99),
+            ]
+        )
 
-    service.reset("all")
+    for _ in range(2):
+        service.reset("all")
+        with factory() as session:
+            for model in (PoLineCheck, PoLineResolution, OutboundEmail, PORequest, Customer, CustomerAddress):
+                assert session.scalar(select(func.count()).select_from(model)) == 0
+            products = {product.sku: product for product in session.scalars(select(Product))}
+            assert set(products) == {
+                "1335884",
+                "1367281",
+                "1511183",
+                "848742",
+                "1669715",
+                "271857",
+                "135462",
+                "2789092",
+                "2969712",
+                "446180",
+            }
+            restored = products["1335884"]
+            assert restored.name == "LOCTITE 243 medium-strength threadlocker, 50 mL"
+            assert (restored.uom, restored.shipper_size, restored.list_price) == ("Bottle", 10, 700)
+            assert [(slab.min_quantity, slab.max_quantity, slab.discount_pct) for slab in restored.discount_slabs] == [
+                (100, Decimal("499.999"), 2),
+                (500, None, 4),
+            ]
+            conversions = session.execute(
+                select(ProductUnitConversion.unit_key, ProductUnitConversion.factor).where(
+                    ProductUnitConversion.product_id == restored.id
+                )
+            ).all()
+            assert {unit: factor for unit, factor in conversions} == {"ea": 1, "cs": 10, "carton": 10, "pcs": 1}
+            assert session.scalar(select(func.count()).select_from(ProductDiscountSlab)) == 20
+            assert session.scalar(select(func.count()).select_from(ProductUnitConversion)) == 30
 
-    with factory() as session:
-        for model in (PoLineCheck, PoLineResolution, OutboundEmail, PORequest):
-            assert session.scalar(select(func.count()).select_from(model)) == 0
-        # Products and customers are master data, not demo activity.
-        for model in (Product, Customer, CustomerAddress):
-            assert session.scalar(select(func.count()).select_from(model)) == 1
+
+def test_standalone_sql_matches_demo_catalog():
+    seed = Path(__file__).resolve().parents[1] / "seeds" / "products.sql"
+    assert seed.read_text(encoding="utf-8") == render_mysql_seed()
 
 
 def test_full_reset_clears_business_data_and_orphan_files_but_not_credentials(demo):
@@ -270,23 +314,58 @@ def test_full_reset_clears_business_data_and_orphan_files_but_not_credentials(de
     assert service.reset("all").files_deleted == 0
 
 
+@pytest.mark.parametrize("scope", ["gmail", "all"])
+def test_reset_removes_delivery_plans_and_allocations_only_for_selected_orders(demo, scope):
+    _, factory, storage, service = demo
+    seed_data(factory, storage)
+    with factory.begin() as session:
+        manual_order_id = session.scalar(select(PurchaseOrder.id).where(PurchaseOrder.po_number == "PO-2"))
+        for line in session.scalars(select(PurchaseOrderItem)):
+            plan = DeliveryPlan(purchase_order_id=line.purchase_order_id, status="DRAFT", revision=1)
+            session.add(plan)
+            session.flush()
+            delivery = PlannedDelivery(plan_id=plan.id, purchase_order_id=line.purchase_order_id, sequence_no=1)
+            session.add(delivery)
+            session.flush()
+            session.add(
+                PlannedDeliveryItem(
+                    planned_delivery_id=delivery.id,
+                    purchase_order_id=line.purchase_order_id,
+                    purchase_order_item_id=line.id,
+                    quantity=line.quantity,
+                )
+            )
+
+    result = service.reset(scope)
+    assert result.deleted.purchase_orders == (1 if scope == "gmail" else 2)
+
+    with factory() as session:
+        remaining = [manual_order_id] if scope == "gmail" else []
+        for model in (DeliveryPlan, PlannedDelivery, PlannedDeliveryItem):
+            assert session.scalars(select(model.purchase_order_id)).all() == remaining
+
+
 def test_rollback_preserves_rows_and_files_on_database_failure(demo):
     engine, factory, storage, service = demo
     gmail_key, manual_key = seed_data(factory, storage)
     before = row_counts(factory)
 
-    def fail_gmail_delete(_conn, _cursor, statement, _parameters, _context, _executemany):
-        if statement.strip().lower().startswith("delete from gmail_messages"):
+    def fail_catalog_insert(_conn, _cursor, statement, _parameters, _context, _executemany):
+        if statement.strip().lower().startswith("insert into product_unit_conversions"):
             raise RuntimeError("Injected database failure")
 
-    event.listen(engine, "before_cursor_execute", fail_gmail_delete)
+    event.listen(engine, "before_cursor_execute", fail_catalog_insert)
     try:
         with pytest.raises(RuntimeError, match="Injected database failure"):
             service.reset("all")
     finally:
-        event.remove(engine, "before_cursor_execute", fail_gmail_delete)
+        event.remove(engine, "before_cursor_execute", fail_catalog_insert)
 
     assert row_counts(factory) == before
+    with factory() as session:
+        assert session.scalars(select(Product.sku)).all() == ["HC-1N"]
+        assert session.scalars(select(Customer.name)).all() == ["Velvet Roots"]
+        assert session.scalars(select(CustomerAddress.address)).all() == ["Peenya"]
     assert storage.path_for(gmail_key).is_file()
     assert storage.path_for(manual_key).is_file()
     assert service.reset("all").deleted.po_requests == 2
@@ -498,6 +577,7 @@ def test_full_http_manual_po_lifecycle_through_demo_reset(tmp_path: Path, monkey
             ai_api_key=SecretStr("fake-secret"),
             ai_model="fake-model",
             document_storage_dir=tmp_path / "storage",
+            product_image_dir=tmp_path / "product-images",
             processing_enabled=False,
         )
     )
@@ -520,5 +600,7 @@ def test_full_http_manual_po_lifecycle_through_demo_reset(tmp_path: Path, monkey
         assert reset.json()["deleted"]["purchaseOrders"] == 1
         assert client.get("/api/v1/requests").json()["total"] == 0
         assert client.get("/api/v1/purchase-orders").json()["total"] == 0
+        assert client.get("/api/v1/customer-master").json()["total"] == 0
+        assert client.get("/api/v1/products").json()["total"] == 10
         assert client.get(f"/api/v1/purchase-orders/{order_id}").status_code == 404
     assert row_counts(factory)["source_documents"] == 0

@@ -38,3 +38,23 @@ export function updateProduct(productId: number, product: ProductInput) {
 export async function deleteProduct(productId: number): Promise<void> {
     await requestPOApi({ method: 'DELETE', url: `/products/${productId}` }, z.unknown());
 }
+
+export function saveProductWithImage(
+    id: number | null,
+    product: ProductInput,
+    image: File | null,
+    removeImage: boolean,
+) {
+    const data = new FormData();
+    data.append('body', JSON.stringify(productInputSchema.parse(product)));
+    if (image) data.append('image', image);
+    data.append('remove_image', String(removeImage));
+    return requestPOApi(
+        {
+            method: id === null ? 'POST' : 'PUT',
+            url: id === null ? '/products/with-image' : `/products/${id}/with-image`,
+            data,
+        },
+        productDetailsSchema,
+    );
+}

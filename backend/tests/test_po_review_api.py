@@ -49,6 +49,7 @@ def application(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             ai_api_key=SecretStr("secret"),
             ai_model="fake-model",
             document_storage_dir=tmp_path / "documents",
+            product_image_dir=tmp_path / "product-images",
         )
     )
     with TestClient(app) as client:
@@ -484,12 +485,18 @@ def test_accept_creates_immutable_full_snapshot_and_items(application) -> None:
                     "productCode": "HC-1N",
                     "description": "Corrected hair color",
                     "quantity": "12.500",
+                    "uom": "pieces",
                     "unitPrice": "245.0000",
                 }
             ],
         },
     )
     assert corrected.status_code == 200
+    kept = client.post(
+        f"/api/v1/requests/{request_id}/lines/1/resolutions",
+        json={"issue": "NOT_FULL_SHIPPERS", "action": "KEEP_AS_ORDERED"},
+    )
+    assert kept.status_code == 200, kept.text
     accepted = client.post(f"/api/v1/requests/{request_id}/accept")
     assert accepted.status_code == 200, accepted.text
     assert accepted.json()["status"] == "ACCEPTED"
@@ -571,6 +578,7 @@ def test_missing_business_fields_block_accept_until_corrected(application) -> No
                     "productCode": "HC-1N",
                     "description": "Product",
                     "quantity": "5.000",
+                    "uom": "pieces",
                     "unitPrice": "245",
                 }
             ],

@@ -6,7 +6,7 @@ from typing import Literal, Self
 from pydantic import Field, field_validator, model_validator
 
 from ...api.schema import ApiSchema
-from ..line_checks.contracts import Issue
+from ..line_checks.contracts import Issue, UnitConversion
 
 Action = Literal[
     "USE_OUR_PRICE",
@@ -16,6 +16,7 @@ Action = Literal[
     "APPLY_ROUNDED_QTY",
     "ROUND_UP_TO_ONE_SHIPPER",
     "KEEP_AS_ORDERED",
+    "CONFIRM_CONVERSION",
 ]
 CustomerIssue = Literal["NEW_CUSTOMER", "NEW_ADDRESS"]
 CustomerAction = Literal["LINK_CUSTOMER", "CREATE_CUSTOMER", "LINK_ADDRESS", "ADD_ADDRESS"]
@@ -32,7 +33,7 @@ ALLOWED_ACTIONS: dict[str, frozenset[str]] = {
     "MISSING_CODE": frozenset({"MAP_PRODUCT", "REMOVE_LINE"}),
     "NOT_FULL_SHIPPERS": frozenset({"APPLY_ROUNDED_QTY", "KEEP_AS_ORDERED"}),
     "BELOW_ONE_SHIPPER": frozenset({"ROUND_UP_TO_ONE_SHIPPER", "KEEP_AS_ORDERED", "REMOVE_LINE"}),
-    "UNIT_MISMATCH": frozenset({"KEEP_AS_ORDERED", "REMOVE_LINE"}),
+    "UNIT_MISMATCH": frozenset({"CONFIRM_CONVERSION", "REMOVE_LINE"}),
 }
 
 
@@ -43,6 +44,8 @@ class ResolutionBody(ApiSchema):
     action: Action
     note: str | None = Field(default=None, max_length=2000)
     product_id: int | None = Field(default=None, ge=1)
+    conversion: UnitConversion | None = None
+    price_basis_confirmed: Literal[True] | None = None
 
     @field_validator("note")
     @classmethod
@@ -55,6 +58,10 @@ class ResolutionBody(ApiSchema):
             raise ValueError("This action does not resolve the selected issue.")
         if (self.action == "MAP_PRODUCT") != (self.product_id is not None):
             raise ValueError("A product is required to map a product, and only then.")
+        if (self.action == "CONFIRM_CONVERSION") != (self.conversion is not None):
+            raise ValueError("Confirm conversion requires the unit conversion shown in review.")
+        if self.price_basis_confirmed is not None and self.action != "CONFIRM_CONVERSION":
+            raise ValueError("Confirm the price basis only with a unit conversion.")
         return self
 
 
@@ -95,3 +102,4 @@ class LineResolution(ApiSchema):
     new_value: str | None
     note: str | None
     created_at: datetime
+    unit_conversion: UnitConversion | None = Field(default=None, exclude_if=lambda value: value is None)

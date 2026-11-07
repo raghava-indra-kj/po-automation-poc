@@ -1,6 +1,6 @@
 """Append-only log of the actions a reviewer took on flagged PO requests, per line or for the whole request."""
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..base import ID_TYPE, UNSIGNED_INT, Base, CreatedAtMixin, IdentifierMixin
@@ -24,6 +24,7 @@ ACTIONS = (
     "APPLY_ROUNDED_QTY",
     "ROUND_UP_TO_ONE_SHIPPER",
     "KEEP_AS_ORDERED",
+    "CONFIRM_CONVERSION",
     "LINK_CUSTOMER",
     "CREATE_CUSTOMER",
     "LINK_ADDRESS",
@@ -57,3 +58,4 @@ class PoLineResolution(IdentifierMixin, CreatedAtMixin, Base):
     old_value: Mapped[str | None] = mapped_column(String(255))
     new_value: Mapped[str | None] = mapped_column(String(255))
     note: Mapped[str | None] = mapped_column(Text)
+    unit_conversion: Mapped[dict[str, object] | None] = mapped_column(JSON(none_as_null=True))

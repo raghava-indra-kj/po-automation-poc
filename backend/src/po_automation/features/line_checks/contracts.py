@@ -15,6 +15,23 @@ Issue = Literal[
     "BELOW_ONE_SHIPPER",
     "UNIT_MISMATCH",
 ]
+UnitConversionProblem = Literal[
+    "MISSING_UNIT", "MISSING_RULE", "MISSING_QUANTITY", "PRICE_BASIS_UNCLEAR", "UNSUPPORTED_PRECISION"
+]
+
+
+class UnitConversion(ApiSchema):
+    """The exact source values and their proposed standard-unit equivalents."""
+
+    product_id: int
+    alternate_unit: str
+    standard_unit: str
+    factor: Decimal
+    source_quantity: Decimal
+    source_unit_price: Decimal | None
+    quantity: Decimal
+    unit_price: Decimal | None
+    requires_price_basis_confirmation: bool
 
 
 class LineCheck(ApiSchema):
@@ -34,6 +51,8 @@ class LineCheck(ApiSchema):
     # The product's unit, read live like its name; the line's own unit is on the line.
     product_uom: str | None
     unit_status: Literal["MATCH", "MISMATCH", "NOT_CHECKED"]
+    unit_conversion: UnitConversion | None = None
+    unit_conversion_problem: UnitConversionProblem | None = None
     issues: list[Issue]
     # Issues the reviewer chose to keep as sent, valid only while the kept value is still on the line.
     kept_issues: list[Issue]

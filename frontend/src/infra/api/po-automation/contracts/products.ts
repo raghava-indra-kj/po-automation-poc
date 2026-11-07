@@ -4,6 +4,7 @@ import { decimalSchema, pageParamsSchema, timestampSchema } from './common';
 /** MySQL INT UNSIGNED, matching the backend contract. */
 export const MAX_SHIPPER_SIZE = 4_294_967_295;
 export const MAX_DISCOUNT_SLABS = 50;
+export const MAX_UNIT_CONVERSIONS = 50;
 
 export const productsQuerySchema = pageParamsSchema.extend({ search: z.string().max(200).optional() });
 
@@ -14,7 +15,14 @@ export const discountSlabSchema = z.strictObject({
     discountPct: decimalSchema,
 });
 
+const unitConversionSchema = z.strictObject({ alternateUnit: z.string().trim().min(1).max(40), factor: decimalSchema });
+
 export const productSummarySchema = z.strictObject({
+    imageUrl: z
+        .string()
+        .regex(/^\/api\/v1\/products\/\d+\/image\?v=[0-9a-f]{32}\.png$/)
+        .nullable()
+        .optional(),
     id: z.number().int(),
     sku: z.string(),
     name: z.string(),
@@ -34,10 +42,11 @@ export const productListSchema = z.strictObject({
 
 export const productDetailsSchema = productSummarySchema.extend({
     discountSlabs: z.array(discountSlabSchema),
+    unitConversions: z.array(unitConversionSchema).default([]),
     createdAt: timestampSchema,
 });
 
-/** A full product with its complete slab list; saving replaces all existing slabs. */
+/** Saving replaces the slab list and any supplied conversion list. */
 export const productInputSchema = z.strictObject({
     sku: z.string().trim().min(1).max(100),
     name: z.string().trim().min(1).max(255),
@@ -53,6 +62,7 @@ export const productInputSchema = z.strictObject({
             }),
         )
         .max(MAX_DISCOUNT_SLABS),
+    unitConversions: z.array(unitConversionSchema).max(MAX_UNIT_CONVERSIONS).optional(),
 });
 
 export type ProductsQuery = z.infer<typeof productsQuerySchema>;

@@ -1,4 +1,4 @@
-"""A PO line in a different unit than the product is flagged as a warning; nothing is ever converted."""
+"""Flag order units that differ from the product unit and require a review decision."""
 
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -8,12 +8,19 @@ from test_accept_rechecks import EXACT_DEVELOPER, EXACT_HAIR_COLOR
 from test_line_checks_api import application as application
 from test_line_checks_api import base_application as base_application
 from test_line_checks_api import checks_by_line, create_product, request_details
-from test_po_review_api import create_request
+from test_po_ai_pipeline import sample_po
+from test_po_review_api import assert_problem, create_request
 from test_resolutions_api import resolved
 
 from po_automation.features.emails.templates import discrepancy
 from po_automation.features.line_checks.contracts import LineCheck
-from po_automation.features.line_checks.rules import ProductTerms, check_line, line_issues, unit_status_for
+from po_automation.features.line_checks.rules import (
+    ProductTerms,
+    check_line,
+    line_issues,
+    preview_unit_conversion,
+    unit_status_for,
+)
 from po_automation.infra.database.models.orders import PORequest, PORequestItem
 
 PIECES = ProductTerms(1, Decimal("245"), 1, (), "pieces")
@@ -25,9 +32,9 @@ PIECES = ProductTerms(1, Decimal("245"), 1, (), "pieces")
         ("pieces", "MATCH"),
         ("  Pieces ", "MATCH"),
         ("CS", "MISMATCH"),
-        ("Pcs", "MISMATCH"),  # No synonym list: the reviewer keeps it.
-        (None, "NOT_CHECKED"),
-        ("   ", "NOT_CHECKED"),
+        ("Pcs", "MISMATCH"),
+        (None, "MISMATCH"),
+        ("   ", "MISMATCH"),
     ],
 )
 def test_unit_is_compared_ignoring_case_and_spaces(order_unit, expected) -> None:
@@ -35,7 +42,7 @@ def test_unit_is_compared_ignoring_case_and_spaces(order_unit, expected) -> None
     assert check_line("HC-1N", Decimal("2"), Decimal("245"), PIECES, order_unit).unit_status == expected
 
 
-def test_unit_is_not_checked_without_a_matched_product_and_only_warns() -> None:
+def test_unit_is_checked_when_the_product_matches() -> None:
     assert check_line("UNKNOWN", Decimal("2"), Decimal("245"), None, "CS").unit_status == "NOT_CHECKED"
     assert check_line("HC-1N", None, None, PIECES, "CS").unit_status == "MISMATCH"
     assert line_issues("MATCHED", "MATCH", "FULL_SHIPPERS", "MISMATCH") == ["UNIT_MISMATCH"]
@@ -49,45 +56,145 @@ def flag_line_one_in_cases(client, request_id: int) -> dict:
     return saved.json()
 
 
-def test_a_different_unit_is_flagged_and_does_not_block_accept(application) -> None:
+def test_conversion_standardizes_price_and_quantity_before_acceptance(application) -> None:
     client, _factory, _app, _ai = application
-    create_product(client, EXACT_HAIR_COLOR)
+    create_product(
+        client, {**EXACT_HAIR_COLOR, "shipperSize": 20, "unitConversions": [{"alternateUnit": "CS", "factor": "20"}]}
+    )
     create_product(client, EXACT_DEVELOPER)
-    request_id, _ = create_request(application)
-    checks = checks_by_line(request_details(client, request_id))
-    assert (checks[1]["unitStatus"], checks[2]["unitStatus"]) == ("MATCH", "NOT_CHECKED")  # Line 2 has no unit.
-
-    check = checks_by_line(flag_line_one_in_cases(client, request_id))[1]
+    po = sample_po()
+    po["items"][0] |= {"uom": "cs", "quantity": "2", "unitPrice": "4900", "lineAmount": "9800"}
+    request_id, _ = create_request(application, data=po)
+    check = checks_by_line(request_details(client, request_id))[1]
     assert (check["unitStatus"], check["productUom"], check["issues"]) == ("MISMATCH", "pieces", ["UNIT_MISMATCH"])
+    assert (check["priceStatus"], check["quantityStatus"]) == ("NOT_CHECKED", "NOT_CHECKED")
+    preview = check["unitConversion"]
+    assert (preview["alternateUnit"], preview["standardUnit"]) == ("cs", "pieces")
+    assert preview["productId"] == check["productId"]
+    assert not preview["requiresPriceBasisConfirmation"]
+    assert [
+        Decimal(preview[key]) for key in ("factor", "sourceQuantity", "sourceUnitPrice", "quantity", "unitPrice")
+    ] == [Decimal(20), Decimal(2), Decimal(4900), Decimal(40), Decimal(245)]
 
+    blocked = client.post(f"/api/v1/requests/{request_id}/accept")
+    assert_problem(blocked, "requests.unresolved_issues", 422)
+    converted = resolved(client, request_id, 1, issue="UNIT_MISMATCH", action="CONFIRM_CONVERSION", conversion=preview)
+    check = checks_by_line(converted)[1]
+    assert (check["unitStatus"], check["priceStatus"], check["quantityStatus"], check["issues"]) == (
+        "MATCH",
+        "MATCH",
+        "FULL_SHIPPERS",
+        [],
+    )
     accepted = client.post(f"/api/v1/requests/{request_id}/accept")
     assert accepted.status_code == 200, accepted.text
     order = client.get(f"/api/v1/purchase-orders/{accepted.json()['purchaseOrderId']}").json()
-    kept = order["resolutions"][0]
-    assert (kept["lineNumber"], kept["issue"], kept["action"], kept["field"]) == (
+    item = order["po"]["items"][0]
+    assert item["uom"] == "pieces"
+    assert [Decimal(item[key]) for key in ("quantity", "unitPrice", "lineAmount")] == [
+        Decimal(40),
+        Decimal(245),
+        Decimal(9800),
+    ]
+    history = order["resolutions"][0]
+    assert (history["lineNumber"], history["issue"], history["action"], history["unitConversion"]) == (
         1,
         "UNIT_MISMATCH",
-        "KEEP_AS_ORDERED",
-        "quantity",
+        "CONFIRM_CONVERSION",
+        preview,
     )
 
 
-def test_keep_as_ordered_resolves_the_unit_until_the_quantity_changes(application) -> None:
+def test_rule_and_source_changes_make_a_conversion_preview_stale(application) -> None:
     client, _factory, _app, _ai = application
+    product = {**EXACT_HAIR_COLOR, "unitConversions": [{"alternateUnit": "CS", "factor": "1"}]}
+    product_id = create_product(client, product)
+    create_product(client, EXACT_DEVELOPER)
+    request_id, _ = create_request(application)
+    details = flag_line_one_in_cases(client, request_id)
+    preview = checks_by_line(details)[1]["unitConversion"]
+    assert preview and Decimal(preview["factor"]) == 1
+    url = f"/api/v1/requests/{request_id}/lines/1/resolutions"
+    command = {"issue": "UNIT_MISMATCH", "action": "CONFIRM_CONVERSION", "conversion": preview}
+    updated = client.put(
+        f"/api/v1/products/{product_id}", json={**product, "unitConversions": [{"alternateUnit": "CS", "factor": "5"}]}
+    )
+    assert updated.status_code == 200, updated.text
+    assert_problem(client.post(url, json=command), "requests.conversion_changed", 409)
+    new_preview = checks_by_line(request_details(client, request_id))[1]["unitConversion"]
+    assert Decimal(new_preview["factor"]) == 5
+
+    items = details["po"]["items"]
+    items[0] |= {"quantity": "24", "lineAmount": "5880"}
+    saved = client.patch(f"/api/v1/requests/{request_id}", json={"items": items})
+    assert saved.status_code == 200, saved.text
+    assert_problem(client.post(url, json={**command, "conversion": new_preview}), "requests.conversion_changed", 409)
+    assert saved.json()["resolutions"] == details["resolutions"]
+
+    refreshed_preview = checks_by_line(saved.json())[1]["unitConversion"]
+    other_product_id = create_product(
+        client, {**product, "sku": "HC-2N", "unitConversions": [{"alternateUnit": "CS", "factor": "5"}]}
+    )
+    items[0]["productCode"] = "HC-2N"
+    saved = client.patch(f"/api/v1/requests/{request_id}", json={"items": items})
+    assert saved.status_code == 200, saved.text
+    assert checks_by_line(saved.json())[1]["unitConversion"] == {**refreshed_preview, "productId": other_product_id}
+    assert_problem(
+        client.post(url, json={**command, "conversion": refreshed_preview}), "requests.conversion_changed", 409
+    )
+
+
+@pytest.mark.parametrize(("uom", "problem"), [(None, "MISSING_UNIT"), ("Box", "MISSING_RULE")])
+def test_blank_and_unmapped_units_block_acceptance(application, uom, problem) -> None:
+    client, *_ = application
     create_product(client, EXACT_HAIR_COLOR)
     create_product(client, EXACT_DEVELOPER)
     request_id, _ = create_request(application)
-    flag_line_one_in_cases(client, request_id)
-
-    details = resolved(client, request_id, 1, issue="UNIT_MISMATCH", action="KEEP_AS_ORDERED", note="Sold per piece")
-    assert checks_by_line(details)[1]["keptIssues"] == ["UNIT_MISMATCH"]
-
-    # A line flagged only for its unit stays editable; a new quantity asks for the decision again.
-    items = details["po"]["items"]
-    items[0] = {**items[0], "quantity": "24"}
+    items = request_details(client, request_id)["po"]["items"]
+    items[0]["uom"] = uom
     saved = client.patch(f"/api/v1/requests/{request_id}", json={"items": items})
     assert saved.status_code == 200, saved.text
-    assert checks_by_line(saved.json())[1]["keptIssues"] == []
+    check = checks_by_line(saved.json())[1]
+    assert check["unitConversionProblem"] == problem and check["unitConversion"] is None
+    assert_problem(client.post(f"/api/v1/requests/{request_id}/accept"), "requests.unresolved_issues", 422)
+
+
+def test_conversion_without_a_source_amount_requires_explicit_price_basis_confirmation(application) -> None:
+    client, *_ = application
+    create_product(client, {**EXACT_HAIR_COLOR, "unitConversions": [{"alternateUnit": "CS", "factor": "20"}]})
+    create_product(client, EXACT_DEVELOPER)
+    po = sample_po()
+    po["items"][0] |= {"uom": "CS", "quantity": "2", "unitPrice": "4900", "lineAmount": None}
+    request_id, _ = create_request(application, data=po)
+    preview = checks_by_line(request_details(client, request_id))[1]["unitConversion"]
+    assert preview["requiresPriceBasisConfirmation"]
+    body = {"issue": "UNIT_MISMATCH", "action": "CONFIRM_CONVERSION", "conversion": preview}
+    url = f"/api/v1/requests/{request_id}/lines/1/resolutions"
+    assert_problem(client.post(url, json=body), "requests.price_basis_unconfirmed", 422)
+    converted = client.post(url, json={**body, "priceBasisConfirmed": True})
+    assert converted.status_code == 200, converted.text
+    assert converted.json()["resolutions"][0]["unitConversion"] == preview
+
+
+@pytest.mark.parametrize(
+    ("factor", "quantity", "price", "line_amount", "problem"),
+    [
+        ("20", "2", "420", "16800", "PRICE_BASIS_UNCLEAR"),
+        ("20", "0", "420", None, "MISSING_QUANTITY"),
+        ("0.0001", "1", "420", None, "UNSUPPORTED_PRECISION"),
+        ("3", "100", "100", None, "UNSUPPORTED_PRECISION"),
+    ],
+)
+def test_unsafe_conversion_is_explained(factor, quantity, price, line_amount, problem) -> None:
+    assert preview_unit_conversion(
+        "Case",
+        "Tube",
+        Decimal(factor),
+        Decimal(quantity),
+        Decimal(price),
+        Decimal(line_amount) if line_amount else None,
+        product_id=1,
+    ) == (None, problem)
 
 
 def test_correcting_the_unit_clears_the_flag(application) -> None:

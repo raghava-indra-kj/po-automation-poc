@@ -3,6 +3,7 @@ import { Avatar, Tooltip } from '@heroui/react';
 import { DatabaseBackup, Download, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
+import { poApiUrl } from '@/infra/api/po-automation/client';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { DemoResetDialog } from '@/ui/features/demo/demo-reset-dialog';
 
@@ -31,8 +32,8 @@ export function AppHeaderActions() {
                     <Tooltip.Trigger<'a'>
                         render={(props) => <a {...props} />}
                         className="po-header-icon-button"
-                        href={`${import.meta.env.BASE_URL}demo/henkel-demo-purchase-orders.zip`}
-                        download="henkel-demo-purchase-orders.zip"
+                        href={poApiUrl('/demo/purchase-orders.zip')}
+                        download="purchase-orders.zip"
                         aria-label={t('demo.download')}
                     >
                         <Download size={17} strokeWidth={1.8} aria-hidden="true" />

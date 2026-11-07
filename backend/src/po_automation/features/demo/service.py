@@ -12,6 +12,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.sql.elements import ColumnElement
 
 from ...infra.database.base import Base
+from ...infra.database.models.contact import ContactSubmissionLimit
+from ...infra.database.models.customers import Customer
+from ...infra.database.models.delivery_plans import DeliveryPlan, PlannedDelivery, PlannedDeliveryItem
 from ...infra.database.models.documents import SourceDocument
 from ...infra.database.models.gmail import GmailConnection, GmailMessage, GmailSyncRun
 from ...infra.database.models.orders import PORequest, PurchaseOrder
@@ -20,6 +23,8 @@ from ..documents.service import DocumentIngestionService
 from ..documents.storage import LocalDocumentStorage
 from ..gmail.sync import GmailSyncService
 from ..processing.worker import ProcessingWorker
+from ..products.service import ProductService
+from .catalog import restore_demo_catalog
 
 logger = logging.getLogger("po_automation.demo.reset")
 type ResetScope = Literal["gmail", "all"]
@@ -65,7 +70,9 @@ class DemoResetService:
         worker: ProcessingWorker | None = None,
         ingestion: DocumentIngestionService | None = None,
         gmail_sync: GmailSyncService | None = None,
+        products: ProductService | None = None,
     ) -> None:
+        self.products = products
         self.factory = factory
         self.storage = storage
         self.worker = worker
@@ -83,7 +90,9 @@ class DemoResetService:
             return SourceDocument.source == "GMAIL"
         return None
 
-    def _delete_records(self, scope: ResetScope) -> tuple[DeletedRecords, set[str]]:
+    def _delete_records(
+        self, scope: ResetScope, images: dict[str, str | None] | None = None
+    ) -> tuple[DeletedRecords, set[str]]:
         with self.factory.begin() as session:
             source_filter = self._scope_condition(scope)
             document_ids = select(SourceDocument.id)
@@ -91,6 +100,9 @@ class DemoResetService:
                 document_ids = document_ids.where(source_filter)
 
             request_ids = select(PORequest.id).where(PORequest.source_document_id.in_(document_ids))
+            order_ids = select(PurchaseOrder.id).where(PurchaseOrder.source_request_id.in_(request_ids))
+            # Serialize with plan writers before removing any dependent rows.
+            session.scalars(order_ids.order_by(PurchaseOrder.id).with_for_update()).all()
             job_ids = select(ProcessingJob.id)
             if scope == "gmail":
                 job_ids = job_ids.where(
@@ -122,6 +134,8 @@ class DemoResetService:
                 else self._count(session, ProcessingAttempt),
             )
 
+            for model in (PlannedDeliveryItem, PlannedDelivery, DeliveryPlan):
+                session.execute(delete(model).where(model.purchase_order_id.in_(order_ids)))
             # RESTRICT: purchase_orders -> po_requests -> source_documents.
             session.execute(delete(PurchaseOrder).where(PurchaseOrder.source_request_id.in_(request_ids)))
             # Avoid MySQL's target-table-in-subquery restriction when deleting Requests.
@@ -133,6 +147,12 @@ class DemoResetService:
             # Gmail messages reference their first sync run with ON DELETE RESTRICT.
             session.execute(delete(GmailSyncRun))
             session.execute(update(GmailConnection).values(last_synced_at=None))
+
+            if scope == "all":
+                # Orders and requests reference the customer, address, and product masters.
+                session.execute(delete(Customer))
+                session.execute(delete(ContactSubmissionLimit))
+                restore_demo_catalog(session, images)
 
             return deleted, keys
 
@@ -177,8 +197,16 @@ class DemoResetService:
                 if self.ingestion is not None and not stack.enter_context(self.ingestion.idle_guard()):
                     raise ResetBusy("A document upload is active. Try again after it completes.")
 
-                deleted, keys = self._delete_records(scope)
+                images = None
+                if scope == "all" and self.products is not None:
+                    stack.enter_context(self.products.images.lock)
+                    images = self.products.images.prepare_presets()
+                deleted, keys = self._delete_records(scope, images)
                 files_deleted, cleanup_failures = self._cleanup_files(keys, sweep_orphans=scope == "all")
+                if scope == "all" and self.products is not None:
+                    removed, failures = self.products.cleanup_images()
+                    files_deleted += removed
+                    cleanup_failures += failures
             return DemoResetResult(scope, deleted, files_deleted, cleanup_failures)
         finally:
             self._reset_lock.release()

@@ -90,6 +90,7 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
         resolutions: [],
         customer: null,
         shipToAddress: null,
+        deliveryPlan: null,
         ...changes,
     };
 }
@@ -112,6 +113,7 @@ function order(id: number, changes: Partial<Order> = {}): Order {
         requestedDeliveryDate: '2026-10-15',
         paymentTerms: 'Net 30 days',
         shipToName: 'Warehouse Two',
+        deliveryPlan: null,
         ...changes,
     };
 }
@@ -275,6 +277,7 @@ describe('Purchase Orders page backed by the accepted-orders API', () => {
             'Line Items',
             'Amount',
             'Delivery Date',
+            'Delivery plan',
             'Created Date',
             'Action',
         ]);

@@ -26,7 +26,7 @@ def item(details: dict, line_number: int) -> dict:
     return next(entry for entry in details["po"]["items"] if entry["lineNumber"] == line_number)
 
 
-def test_acceptance_waits_for_blocking_issues_and_records_untouched_warnings(application) -> None:
+def test_acceptance_waits_for_product_and_packing_resolutions(application) -> None:
     client, _factory, _app, _ai = application
     create_product(client, HAIR_COLOR)
     developer_id = create_product(
@@ -36,7 +36,7 @@ def test_acceptance_waits_for_blocking_issues_and_records_untouched_warnings(app
 
     blocked = client.post(f"/api/v1/requests/{request_id}/accept")
     assert_problem(blocked, "requests.unresolved_issues", 422)
-    assert blocked.json()["data"] == {"blockingIssues": 1}
+    assert blocked.json()["data"] == {"blockingIssues": 2}
 
     details = resolved(
         client,
@@ -63,14 +63,17 @@ def test_acceptance_waits_for_blocking_issues_and_records_untouched_warnings(app
         "createdAt": None,
     }
 
-    # Only the shipper warning on line 1 remains; it does not block acceptance.
+    blocked = client.post(f"/api/v1/requests/{request_id}/accept")
+    assert_problem(blocked, "requests.unresolved_issues", 422)
+    assert blocked.json()["data"] == {"blockingIssues": 1}
+    resolved(client, request_id, 1, issue="NOT_FULL_SHIPPERS", action="KEEP_AS_ORDERED", note="Break carton")
     accepted = client.post(f"/api/v1/requests/{request_id}/accept")
     assert accepted.status_code == 200, accepted.text
     order = client.get(f"/api/v1/purchase-orders/{accepted.json()['purchaseOrderId']}").json()
     assert [entry["productCode"] for entry in order["po"]["items"]] == ["HC-1N", "DEV-20L"]
     assert [(entry["lineNumber"], entry["action"], entry["note"]) for entry in order["resolutions"]] == [
         (2, "MAP_PRODUCT", "Customer still uses the old code"),
-        (1, "KEEP_AS_ORDERED", None),
+        (1, "KEEP_AS_ORDERED", "Break carton"),
     ]
     kept = order["resolutions"][1]
     assert (kept["issue"], kept["field"], kept["oldValue"], kept["newValue"]) == (
@@ -113,6 +116,7 @@ def test_keep_and_remove_actions_let_the_po_be_accepted_as_sent(application) -> 
     removal = details["resolutions"][-1]
     assert (removal["action"], removal["field"], removal["oldValue"]) == ("REMOVE_LINE", None, "Developer")
 
+    resolved(client, request_id, 1, issue="NOT_FULL_SHIPPERS", action="KEEP_AS_ORDERED")
     accepted = client.post(f"/api/v1/requests/{request_id}/accept")
     assert accepted.status_code == 200, accepted.text
     order = client.get(f"/api/v1/purchase-orders/{accepted.json()['purchaseOrderId']}").json()
@@ -129,7 +133,9 @@ def test_quantity_actions_round_to_shippers_and_recheck_the_discount(application
     client, _factory, _app, _ai = application
     create_product(client, HAIR_COLOR)
     data = sample_po()
-    data["items"][1].update(productCode="HC-1N", quantity="10", unitPrice="250.0000", lineAmount="2500.00")
+    data["items"][1].update(
+        productCode="HC-1N", quantity="10", uom="pieces", unitPrice="250.0000", lineAmount="2500.00"
+    )
     request_id, _ = create_request(application, data=data)
     checks = checks_by_line(request_details(client, request_id))
     assert checks[1]["quantityStatus"] == "NOT_FULL_SHIPPERS"

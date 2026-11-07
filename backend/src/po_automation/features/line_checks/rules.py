@@ -1,9 +1,14 @@
 """Pure line check rules; no database access, so every outcome is easy to test and explain."""
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, localcontext
+
+from ..products.contracts import normalize_unit
+from .contracts import UnitConversion, UnitConversionProblem
 
 CENT = Decimal("0.01")
+QUANTITY_PRECISION = Decimal("0.001")
+UNIT_PRICE_PRECISION = Decimal("0.0001")
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,13 +41,10 @@ class LineCheckResult:
     unit_status: str = "NOT_CHECKED"
 
 
-BLOCKING_ISSUES = frozenset({"PRICE_MISMATCH", "MISSING_PO_PRICE", "NOT_SUPPLIED", "MISSING_CODE"})
-
-
 def line_issues(
     product_match_status: str, price_status: str, quantity_status: str, unit_status: str = "NOT_CHECKED"
 ) -> list[str]:
-    """Problems a reviewer must resolve; product and price problems block acceptance, shipper and unit ones warn."""
+    """List the line discrepancies a reviewer must resolve before acceptance."""
     issues = []
     if product_match_status in ("NOT_SUPPLIED", "MISSING_CODE"):
         issues.append(product_match_status)
@@ -58,12 +60,62 @@ def line_issues(
 
 
 def unit_status_for(order_unit: str | None, product_unit: str) -> str:
-    """Units compare ignoring case and spacing; there is no conversion, so a different unit is only flagged."""
-    ordered = " ".join((order_unit or "").split()).lower()
-    ours = " ".join(product_unit.split()).lower()
-    if not ordered or not ours:
+    """A matched product needs its standard unit before the other line checks can run."""
+    ours = normalize_unit(product_unit)
+    if not ours:
         return "NOT_CHECKED"
-    return "MATCH" if ordered == ours else "MISMATCH"
+    return "MATCH" if normalize_unit(order_unit or "") == ours else "MISMATCH"
+
+
+def preview_unit_conversion(
+    alternate_unit: str | None,
+    standard_unit: str,
+    factor: Decimal | None,
+    quantity: Decimal | None,
+    unit_price: Decimal | None,
+    line_amount: Decimal | None,
+    *,
+    product_id: int,
+) -> tuple[UnitConversion | None, UnitConversionProblem | None]:
+    """Preview a verified rule only when the stored values preserve the quoted line amount."""
+    if not alternate_unit or not normalize_unit(alternate_unit):
+        return None, "MISSING_UNIT"
+    if factor is None:
+        return None, "MISSING_RULE"
+    if quantity is None or quantity <= 0:
+        return None, "MISSING_QUANTITY"
+
+    # Multiplying two stored decimals can need 36 significant digits before quantization.
+    with localcontext(prec=50):
+        standard_quantity = quantity * factor
+        if standard_quantity >= 10**15 or standard_quantity.quantize(QUANTITY_PRECISION) != standard_quantity:
+            return None, "UNSUPPORTED_PRECISION"
+        standard_price = None
+        if unit_price is not None:
+            source_amount = (quantity * unit_price).quantize(CENT, rounding=ROUND_HALF_UP)
+            if line_amount is not None and source_amount != line_amount:
+                return None, "PRICE_BASIS_UNCLEAR"
+            standard_price = (unit_price / factor).quantize(UNIT_PRICE_PRECISION, rounding=ROUND_HALF_UP)
+            if (
+                abs(standard_price) >= 10**14
+                or (standard_quantity * standard_price).quantize(CENT, rounding=ROUND_HALF_UP) != source_amount
+            ):
+                return None, "UNSUPPORTED_PRECISION"
+
+    return UnitConversion.model_validate(
+        {
+            "product_id": product_id,
+            "alternate_unit": alternate_unit,
+            "standard_unit": standard_unit,
+            "factor": factor,
+            "source_quantity": quantity,
+            "source_unit_price": unit_price,
+            "quantity": standard_quantity.quantize(QUANTITY_PRECISION),
+            "unit_price": standard_price,
+            "requires_price_basis_confirmation": factor != 1 and unit_price is not None and line_amount is None,
+        },
+        by_name=True,
+    ), None
 
 
 def discount_for(quantity: Decimal, slabs: tuple[DiscountSlabTerms, ...]) -> Decimal:
@@ -91,8 +143,8 @@ def check_line(
         return LineCheckResult(None, status, None, None, None, "NOT_CHECKED", None, None, "NOT_CHECKED")
 
     unit_status = unit_status_for(uom, product.uom)
-    if quantity is None or quantity <= 0:
-        # The discount slab, and so the expected price, depends on the quantity.
+    if quantity is None or quantity <= 0 or unit_status == "MISMATCH":
+        # Discounts and packing need a quantity expressed in the product's standard unit.
         return LineCheckResult(
             product.id,
             "MATCHED",

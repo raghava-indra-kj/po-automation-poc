@@ -18,6 +18,7 @@ import {
     getProduct,
     listProducts,
     updateProduct,
+    saveProductWithImage,
 } from '@/infra/api/po-automation/products';
 import translations from '../../../../public/locales/en/common.json';
 import ProductsPage from './pages/products-page';
@@ -28,6 +29,7 @@ vi.mock('@/infra/api/po-automation/products', () => ({
     createProduct: vi.fn(),
     updateProduct: vi.fn(),
     deleteProduct: vi.fn(),
+    saveProductWithImage: vi.fn(),
 }));
 
 const testI18n = i18next.createInstance();
@@ -57,6 +59,7 @@ function product(id: number, overrides: Partial<ProductDetails> = {}): ProductDe
         updatedAt: stamp,
         createdAt: stamp,
         discountSlabs: [],
+        unitConversions: [],
         ...overrides,
     };
 }
@@ -65,6 +68,7 @@ function saved(id: number, input: ProductInput): ProductDetails {
     return product(id, {
         ...input,
         discountSlabs: input.discountSlabs.map((slab, index) => ({ id: index + 1, ...slab })),
+        unitConversions: input.unitConversions ?? [],
     });
 }
 
@@ -78,7 +82,7 @@ function listPage(query: ProductsQuery = {}): ProductList {
     return {
         items: matching
             .slice((page - 1) * pageSize, page * pageSize)
-            .map(({ discountSlabs: _slabs, createdAt: _created, ...summary }) => summary),
+            .map(({ discountSlabs: _slabs, unitConversions: _rules, createdAt: _created, ...summary }) => summary),
         page,
         pageSize,
         total: matching.length,
@@ -151,6 +155,41 @@ beforeEach(() => {
 });
 
 describe('ProductsPage', () => {
+    it('previews an upload, retains it after a failed save, and replaces it on save', async () => {
+        const user = userEvent.setup();
+        const createUrl = vi.fn(() => 'blob:product-preview');
+        const revokeUrl = vi.fn();
+        vi.stubGlobal(
+            'URL',
+            class extends URL {
+                static createObjectURL = createUrl;
+                static revokeObjectURL = revokeUrl;
+            },
+        );
+        vi.mocked(saveProductWithImage)
+            .mockRejectedValueOnce(new Error('Upload failed'))
+            .mockResolvedValueOnce({
+                ...products[0],
+                imageUrl: '/api/v1/products/1/image?v=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png',
+            });
+        renderPage();
+        await user.click(await screen.findByRole('button', { name: 'Edit DEMO-L243-050' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Edit Product' });
+        const file = new File(['image bytes'], 'product.png', { type: 'image/png' });
+        await user.upload(within(dialog).getByLabelText('Upload image'), file);
+        expect(await within(dialog).findByRole('button', { name: 'Replace image' })).toBeVisible();
+        expect(createUrl).toHaveBeenCalledWith(file);
+        await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+        expect(await within(dialog).findByText('The product could not be saved. Try again.')).toBeVisible();
+        await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+        await waitFor(() => expect(saveProductWithImage).toHaveBeenCalledTimes(2));
+        expect(vi.mocked(saveProductWithImage).mock.calls[1][2]).toBe(file);
+        expect(updateProduct).not.toHaveBeenCalled();
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(revokeUrl).toHaveBeenCalledWith('blob:product-preview');
+        vi.unstubAllGlobals();
+    });
+
     it('lists products with their unit, shipper size and list price', async () => {
         renderPage();
         const row = (await screen.findByText('DEMO-L243-050')).closest('tr')!;
@@ -189,7 +228,7 @@ describe('ProductsPage', () => {
         await fill(user, dialog, 'Product name', 'LOCTITE 518 gasket sealant');
         await fill(user, dialog, 'Unit of measure', 'Pack');
         await fill(user, dialog, 'Units per shipper', '24');
-        await fill(user, dialog, 'List price (₹ per unit)', '1100');
+        await fill(user, dialog, 'Unit Price', '1100');
 
         // Slab ordering and "and above" slabs are covered by the product-form validation tests.
         await user.click(within(dialog).getByRole('button', { name: 'Add Slab' }));
@@ -210,7 +249,8 @@ describe('ProductsPage', () => {
             uom: 'Pack',
             shipperSize: 24,
             listPrice: '1100',
-            discountSlabs: [{ minQuantity: '48', maxQuantity: '95', discountPct: '5' }],
+            discountSlabs: [{ minQuantity: '48', maxQuantity: '94.999', discountPct: '5' }],
+            unitConversions: [],
         });
         await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Product' })).not.toBeInTheDocument());
         expect(await screen.findByText('DEMO-L518-050')).toBeInTheDocument();
@@ -233,7 +273,7 @@ describe('ProductsPage', () => {
         expect(within(dialog).getAllByText('This field is required.')).toHaveLength(3);
         expect(within(dialog).getByText('Enter a whole number of 1 or more.')).toBeInTheDocument();
         expect(within(dialog).getByText('Enter a price of 0 or more with up to 4 decimal places.')).toBeInTheDocument();
-        expect(within(dialog).getByText('Must not be less than the from quantity.')).toBeInTheDocument();
+        expect(within(dialog).getByText('Must be greater than the from quantity.')).toBeInTheDocument();
         expect(
             within(dialog).getByText('Enter a percentage from 0 to 100 with up to 2 decimal places.'),
         ).toBeInTheDocument();
@@ -268,7 +308,7 @@ describe('ProductsPage', () => {
         await fill(user, dialog, 'Product name', 'Copy');
         await fill(user, dialog, 'Unit of measure', 'Bottle');
         await fill(user, dialog, 'Units per shipper', '24');
-        await fill(user, dialog, 'List price (₹ per unit)', '850');
+        await fill(user, dialog, 'Unit Price', '850');
         await user.click(within(dialog).getByRole('button', { name: 'Create Product' }));
 
         expect(await within(dialog).findByText('A product with this SKU already exists.')).toBeInTheDocument();
@@ -286,7 +326,7 @@ describe('ProductsPage', () => {
 
         await user.click(screen.getByRole('button', { name: 'Edit DEMO-L243-050' }));
         const dialog = await screen.findByRole('dialog', { name: 'Edit Product' });
-        const price = await within(dialog).findByRole('textbox', { name: 'List price (₹ per unit)' });
+        const price = await within(dialog).findByRole('textbox', { name: 'Unit Price' });
         expect(price).toHaveValue('850');
         expect(within(dialog).getByRole('textbox', { name: 'Slab 1 from quantity' })).toHaveValue('96');
         expect(within(dialog).getByRole('textbox', { name: 'Slab 1 to quantity' })).toHaveValue('');
@@ -304,7 +344,32 @@ describe('ProductsPage', () => {
             shipperSize: 24,
             listPrice: '900.5',
             discountSlabs: [],
+            unitConversions: [],
         });
+    });
+
+    it('opens product conversions from a review link and saves the edited rules', async () => {
+        const user = userEvent.setup();
+        products[0] = { ...products[0], uom: 'Tube', unitConversions: [{ alternateUnit: 'Nos', factor: '1.000000' }] };
+        renderPage('/products?search=l638&edit=1');
+        const dialog = await screen.findByRole('dialog', { name: 'Edit Product' });
+        const conversions = await within(dialog).findByRole('region', { name: 'Unit conversions' });
+        expect(within(conversions).getByRole('textbox', { name: 'Alternate unit' })).toHaveValue('Nos');
+        expect(within(conversions).getByRole('textbox', { name: 'Tubes per alternate unit' })).toHaveValue('1');
+
+        await user.click(within(conversions).getByRole('button', { name: 'Remove conversion 1' }));
+        await user.click(within(conversions).getByRole('button', { name: 'Add conversion' }));
+        await fill(user, conversions, 'Alternate unit', 'Carton');
+        await fill(user, conversions, 'Tubes per alternate unit', '20');
+        await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+        expect(await screen.findByText('Product DEMO-L243-050 saved.')).toBeInTheDocument();
+        expect(updateProduct).toHaveBeenCalledWith(
+            1,
+            expect.objectContaining({ unitConversions: [{ alternateUnit: 'Carton', factor: '20' }] }),
+        );
+        await waitFor(() => expect(screen.getByTestId('products-location')).toHaveTextContent(/^\?search=l638$/));
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit Product' })).not.toBeInTheDocument());
     });
 
     it('deletes a product after confirmation', async () => {

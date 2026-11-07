@@ -142,9 +142,17 @@ class PurchaseOrderItem(IdentifierMixin, POItemMixin, Base):
     __tablename__ = "purchase_order_items"
     __table_args__ = (
         UniqueConstraint("purchase_order_id", "line_number", name="uq_poi_line"),
+        UniqueConstraint("id", "purchase_order_id", name="uq_poi_id_order"),
         Index("idx_poi_product", "product_id"),
         CheckConstraint("line_number > 0", name="poi_line"),
         CheckConstraint("quantity > 0", name="poi_quantity"),
+        CheckConstraint(
+            "(planning_uom IS NULL AND shipper_size_snapshot IS NULL AND packing_policy IS NULL) OR "
+            "(planning_uom IS NOT NULL AND TRIM(planning_uom) <> '' AND "
+            "shipper_size_snapshot IS NOT NULL AND shipper_size_snapshot >= 1 AND "
+            "packing_policy IS NOT NULL AND packing_policy IN ('FULL_SHIPPERS', 'PARTIAL_ALLOWED'))",
+            name="poi_packing_basis",
+        ),
         {"mysql_engine": "InnoDB"},
     )
 
@@ -154,4 +162,10 @@ class PurchaseOrderItem(IdentifierMixin, POItemMixin, Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     quantity: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 3), nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 4), nullable=False)
+    # Older orders can lack a verified packing basis. Preserve it once established.
+    planning_uom: Mapped[str | None] = mapped_column(String(40))
+    shipper_size_snapshot: Mapped[int | None] = mapped_column(UNSIGNED_INT)
+    packing_policy: Mapped[str | None] = mapped_column(
+        String(24).with_variant(mysql.VARCHAR(24, charset="ascii", collation="ascii_bin"), "mysql")
+    )
     purchase_order: Mapped[PurchaseOrder] = relationship(back_populates="items")

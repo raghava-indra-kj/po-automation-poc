@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { timestampSchema } from './common';
+import { decimalSchema, timestampSchema } from './common';
 
 export const lineIssueSchema = z.enum([
     'PRICE_MISMATCH',
@@ -18,7 +18,22 @@ export const resolutionActionSchema = z.enum([
     'APPLY_ROUNDED_QTY',
     'ROUND_UP_TO_ONE_SHIPPER',
     'KEEP_AS_ORDERED',
+    'CONFIRM_CONVERSION',
 ]);
+
+export const unitConversionSchema = z.strictObject({
+    productId: z.number().int().positive(),
+    alternateUnit: z.string(),
+    standardUnit: z.string(),
+    factor: decimalSchema,
+    sourceQuantity: decimalSchema,
+    sourceUnitPrice: decimalSchema.nullable(),
+    quantity: decimalSchema,
+    unitPrice: decimalSchema.nullable(),
+    requiresPriceBasisConfirmation: z.boolean(),
+});
+
+export type UnitConversion = z.infer<typeof unitConversionSchema>;
 
 export const customerIssueSchema = z.enum(['NEW_CUSTOMER', 'NEW_ADDRESS']);
 export const customerActionSchema = z.enum(['LINK_CUSTOMER', 'CREATE_CUSTOMER', 'LINK_ADDRESS', 'ADD_ADDRESS']);
@@ -41,7 +56,7 @@ export const allowedActions: Record<LineIssue, ResolutionAction[]> = {
     MISSING_CODE: ['MAP_PRODUCT', 'REMOVE_LINE'],
     NOT_FULL_SHIPPERS: ['APPLY_ROUNDED_QTY', 'KEEP_AS_ORDERED'],
     BELOW_ONE_SHIPPER: ['ROUND_UP_TO_ONE_SHIPPER', 'KEEP_AS_ORDERED', 'REMOVE_LINE'],
-    UNIT_MISMATCH: ['KEEP_AS_ORDERED', 'REMOVE_LINE'],
+    UNIT_MISMATCH: ['CONFIRM_CONVERSION', 'REMOVE_LINE'],
 };
 
 /** One recorded reviewer action; `lineNumber` is null for request-level issues such as a new customer. */
@@ -54,6 +69,7 @@ export const lineResolutionSchema = z.strictObject({
     oldValue: z.string().nullable(),
     newValue: z.string().nullable(),
     note: z.string().nullable(),
+    unitConversion: unitConversionSchema.nullable().optional(),
     createdAt: timestampSchema,
 });
 
@@ -62,6 +78,8 @@ export const resolutionBodySchema = z.strictObject({
     action: resolutionActionSchema,
     note: z.string().max(2000).nullable().optional(),
     productId: z.number().int().min(1).optional(),
+    conversion: unitConversionSchema.optional(),
+    priceBasisConfirmed: z.literal(true).optional(),
 });
 
 export const customerResolutionBodySchema = z.strictObject({

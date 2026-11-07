@@ -1,4 +1,4 @@
-"""Product master data: list price, shipper size and quantity-based discount slabs."""
+"""Product master data, quantity-based discounts and alternate-unit conversions."""
 
 from decimal import Decimal
 
@@ -23,6 +23,7 @@ class Product(IdentifierMixin, TimestampsMixin, Base):
     uom: Mapped[str] = mapped_column(String(40), nullable=False)
     shipper_size: Mapped[int] = mapped_column(UNSIGNED_INT, nullable=False)
     list_price: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 4), nullable=False)
+    image_file: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
     discount_slabs: Mapped[list[ProductDiscountSlab]] = relationship(
         back_populates="product", passive_deletes=True, order_by="ProductDiscountSlab.min_quantity"
@@ -45,3 +46,21 @@ class ProductDiscountSlab(IdentifierMixin, TimestampsMixin, Base):
     discount_pct: Mapped[Decimal] = mapped_column(mysql.DECIMAL(5, 2), nullable=False)
 
     product: Mapped[Product] = relationship(back_populates="discount_slabs")
+
+
+class ProductUnitConversion(IdentifierMixin, TimestampsMixin, Base):
+    __tablename__ = "product_unit_conversions"
+    __table_args__ = (
+        UniqueConstraint("product_id", "unit_key", name="uq_puc_product_unit"),
+        CheckConstraint("TRIM(alternate_unit) <> ''", name="puc_alternate_unit"),
+        CheckConstraint("TRIM(unit_key) <> ''", name="puc_unit_key"),
+        CheckConstraint("factor > 0", name="puc_factor"),
+        {"mysql_engine": "InnoDB"},
+    )
+
+    product_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    alternate_unit: Mapped[str] = mapped_column(String(40), nullable=False)
+    unit_key: Mapped[str] = mapped_column(
+        String(80).with_variant(mysql.VARCHAR(80, charset="utf8mb4", collation="utf8mb4_bin"), "mysql"), nullable=False
+    )
+    factor: Mapped[Decimal] = mapped_column(mysql.DECIMAL(18, 6), nullable=False)

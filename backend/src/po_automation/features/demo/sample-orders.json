@@ -1,0 +1,544 @@
+{
+  "poDate": "2026-11-09",
+  "currency": "INR",
+  "taxRate": 18,
+  "paymentTerms": "Net 30 days from invoice date.",
+  "notes": "Quote the PO reference on the delivery challan and invoice.",
+  "supplier": {
+    "name": "Henkel Adhesives Technologies India Private Limited",
+    "address": "401, B Wing, 4th Floor, Tower 1\nL&T Seawoods Grand Central, Seawoods\nNavi Mumbai, Maharashtra 400706",
+    "gstin": "27ABCDE6789L1ZT"
+  },
+  "buyers": {
+    "deccan": {
+      "id": "C10001",
+      "name": "Deccan Fastening Solutions Pvt Ltd",
+      "shipTo": "Deccan Fastening - Peenya Warehouse",
+      "address": "No. 14, 3rd Phase, Peenya Industrial Area\nBengaluru, Karnataka 560058",
+      "gstin": "29ABCDE1234F1ZW"
+    },
+    "konkan": {
+      "id": "C10002",
+      "name": "Konkan Auto Components Ltd",
+      "shipTo": "Konkan Auto Components - Chakan Plant",
+      "address": "Plot B-9, Chakan MIDC Phase I\nPune district, Maharashtra 410501",
+      "gstin": "27ABCDE2345G1ZS"
+    },
+    "sahyadri": {
+      "id": "C10003",
+      "name": "Sahyadri Flexible Packaging Pvt Ltd",
+      "shipTo": "Sahyadri Flexible Packaging - Ambad Unit",
+      "address": "F-17, MIDC Ambad\nNashik, Maharashtra 422010",
+      "gstin": "27ABCDE3456H1ZK"
+    },
+    "coromandel": {
+      "id": "C10005",
+      "name": "Coromandel Modern Trade LLP",
+      "shipTo": "Coromandel Modern Trade - Sriperumbudur DC",
+      "address": "Plot 88, SIPCOT Industrial Park\nSriperumbudur, Kancheepuram district, Tamil Nadu 602105",
+      "gstin": "33ABCDE4567J1ZG"
+    },
+    "thar": {
+      "id": "C10008",
+      "name": "Thar Steel Fabricators Pvt Ltd",
+      "shipTo": "Thar Steel Fabricators - VKI Works",
+      "address": "Road No. 9, Vishwakarma Industrial Area\nJaipur, Rajasthan 302013",
+      "gstin": "08ABCDE5678K1Z1"
+    }
+  },
+  "products": {
+    "1335884": {
+      "name": "LOCTITE 243 medium-strength threadlocker",
+      "size": "50 mL",
+      "unit": "Bottle",
+      "perShipper": 10
+    },
+    "848742": {
+      "name": "LOCTITE 577 pipe thread sealant",
+      "size": "50 mL",
+      "unit": "Bottle",
+      "perShipper": 10
+    },
+    "135462": {
+      "name": "LOCTITE 454 instant adhesive gel",
+      "size": "20 g",
+      "unit": "Tube",
+      "perShipper": 20
+    },
+    "1669715": {
+      "name": "LOCTITE 401 general-purpose instant adhesive",
+      "size": "20 g",
+      "unit": "Bottle",
+      "perShipper": 20
+    },
+    "1367281": {
+      "name": "LOCTITE 263 red high-strength threadlocker",
+      "size": "50 mL",
+      "unit": "Bottle",
+      "perShipper": 10
+    },
+    "271857": {
+      "name": "LOCTITE 460 low-odour instant adhesive",
+      "size": "20 g",
+      "unit": "Bottle",
+      "perShipper": 20
+    },
+    "2789092": {
+      "name": "TEROSON BOND 180 TRUE PRIMERLESS windscreen adhesive",
+      "size": "310 mL",
+      "unit": "Cartridge",
+      "perShipper": 12
+    },
+    "2969712": {
+      "name": "TEROSON MS 934 clear polymer sealant",
+      "size": "310 mL",
+      "unit": "Cartridge",
+      "perShipper": 12
+    },
+    "1511183": {
+      "name": "LOCTITE 263 red high-strength threadlocker",
+      "size": "250 mL",
+      "unit": "Bottle",
+      "perShipper": 10
+    },
+    "446180": {
+      "name": "TECHNOMELT SUPRA 100 hot-melt adhesive",
+      "size": "25 kg bag-in-box",
+      "unit": "KG",
+      "perShipper": 25
+    }
+  },
+  "orders": [
+    {
+      "id": "01",
+      "buyer": "deccan",
+      "scenario": "Single delivery required",
+      "deliveryDate": "2026-11-16",
+      "lines": [
+        {
+          "sku": "1335884",
+          "qty": 20,
+          "pricePaise": 70000
+        },
+        {
+          "sku": "848742",
+          "qty": 20,
+          "pricePaise": 71000
+        }
+      ],
+      "instructions": "Deliver the complete order to the Peenya warehouse on 16 Nov 2026 between 09:00 and 12:00. Both lines must arrive together. Partial deliveries are not accepted.",
+      "plan": {
+        "label": "Single shipment",
+        "reason": "The customer requires both lines in the same delivery.",
+        "deliveries": [
+          {
+            "date": "2026-11-16",
+            "window": "09:00–12:00",
+            "quantities": [
+              20,
+              20
+            ]
+          }
+        ]
+      },
+      "omit": []
+    },
+    {
+      "id": "02",
+      "buyer": "konkan",
+      "scenario": "Two deliveries with exact quantities",
+      "deliveryDate": "2026-11-20",
+      "lines": [
+        {
+          "sku": "135462",
+          "qty": 100,
+          "pricePaise": 117600,
+          "discountPct": 2
+        },
+        {
+          "sku": "1669715",
+          "qty": 40,
+          "pricePaise": 42000
+        }
+      ],
+      "instructions": "Two receiving slots are booked at the Chakan plant. Deliver 40 tubes of line 1 and 20 bottles of line 2 on 16 Nov 2026. Deliver the remaining 60 tubes and 20 bottles on 20 Nov 2026.",
+      "plan": {
+        "label": "Two shipments",
+        "reason": "The customer booked two receiving slots and supplied both allocations.",
+        "deliveries": [
+          {
+            "date": "2026-11-16",
+            "quantities": [
+              40,
+              20
+            ]
+          },
+          {
+            "date": "2026-11-20",
+            "quantities": [
+              60,
+              20
+            ]
+          }
+        ]
+      },
+      "omit": []
+    },
+    {
+      "id": "03",
+      "buyer": "coromandel",
+      "scenario": "Partial deliveries allowed",
+      "deliveryDate": "2026-11-20",
+      "lines": [
+        {
+          "sku": "1367281",
+          "qty": 500,
+          "pricePaise": 81600,
+          "discountPct": 4
+        },
+        {
+          "sku": "271857",
+          "qty": 20,
+          "pricePaise": 220000
+        }
+      ],
+      "instructions": "Complete delivery by 20 Nov 2026. The distribution centre receives goods on weekdays between 08:00 and 16:00. Partial deliveries are acceptable if needed.",
+      "plan": {
+        "label": "One suggested shipment",
+        "reason": "Partial delivery is optional. Use the requested deadline as the draft date and verify availability before confirming.",
+        "deliveries": [
+          {
+            "date": "2026-11-20",
+            "window": "08:00–16:00",
+            "quantities": [
+              500,
+              20
+            ]
+          }
+        ]
+      },
+      "omit": []
+    },
+    {
+      "id": "04",
+      "buyer": "sahyadri",
+      "scenario": "Receiving limit determines split",
+      "deliveryDate": "2026-11-20",
+      "lines": [
+        {
+          "sku": "2789092",
+          "qty": 24,
+          "pricePaise": 40000
+        },
+        {
+          "sku": "2969712",
+          "qty": 36,
+          "pricePaise": 125000
+        }
+      ],
+      "instructions": "The Ambad unit can receive at most 36 cartridges per delivery across both lines. Deliver as much as possible in full cartons on 16 Nov 2026, prioritising line 1. Deliver the balance on 20 Nov 2026.",
+      "plan": {
+        "label": "Two shipments",
+        "reason": "The receiving limit is 36 cartridges per delivery. Each carton contains 12 cartridges.",
+        "deliveries": [
+          {
+            "date": "2026-11-16",
+            "quantities": [
+              24,
+              12
+            ]
+          },
+          {
+            "date": "2026-11-20",
+            "quantities": [
+              0,
+              24
+            ]
+          }
+        ]
+      },
+      "omit": []
+    },
+    {
+      "id": "05",
+      "buyer": "thar",
+      "scenario": "Bulk adhesive delivered in three batches",
+      "deliveryDate": "2026-11-20",
+      "lines": [
+        {
+          "sku": "1511183",
+          "qty": 10,
+          "pricePaise": 255000
+        },
+        {
+          "sku": "446180",
+          "qty": 500,
+          "pricePaise": 49000,
+          "discountPct": 2
+        }
+      ],
+      "instructions": "On 16 Nov 2026 deliver all 10 bottles of line 1 for maintenance and 200 kg of line 2. Deliver a further 150 kg of line 2 on 18 Nov 2026 and the final 150 kg on 20 Nov 2026. The bulk materials bay receives adhesive in batches.",
+      "plan": {
+        "label": "Three shipments",
+        "reason": "The buyer specified three receiving dates for the bulk adhesive. Each allocation is a multiple of 25 kg.",
+        "deliveries": [
+          {
+            "date": "2026-11-16",
+            "quantities": [
+              10,
+              200
+            ]
+          },
+          {
+            "date": "2026-11-18",
+            "quantities": [
+              0,
+              150
+            ]
+          },
+          {
+            "date": "2026-11-20",
+            "quantities": [
+              0,
+              150
+            ]
+          }
+        ]
+      },
+      "omit": []
+    },
+    {
+      "id": "06",
+      "base": "01",
+      "scenario": "1 missing field · product code",
+      "omit": [
+        "lines.0.productCode"
+      ],
+      "review": "Map line 1 to LOCTITE 243 (1335884). Then plan one delivery for both lines."
+    },
+    {
+      "id": "07",
+      "base": "02",
+      "scenario": "Delivery schedule needs clarification",
+      "omit": [],
+      "review": "Clarify the quantities and second delivery date with the buyer.",
+      "instructions": "Please arrange two deliveries to the Chakan plant. The first delivery is needed on 16 Nov 2026. Complete delivery by 20 Nov 2026. Confirm the quantities for each delivery and the date of the second delivery with our stores team.",
+      "plan": {
+        "label": "Ask for clarification",
+        "reason": "The first date and final deadline are available. The quantities for each delivery and the second delivery date still need confirmation."
+      }
+    },
+    {
+      "id": "08",
+      "base": "03",
+      "scenario": "3 missing fields · header and unit",
+      "omit": [
+        "poNumber",
+        "supplierName",
+        "lines.0.unit"
+      ],
+      "review": "Enter PO-008, restore the supplier name shown on the clean POs, and set line 1 to Bottle."
+    },
+    {
+      "id": "09",
+      "base": "04",
+      "scenario": "3 missing fields - header and product code",
+      "omit": [
+        "poNumber",
+        "supplierName",
+        "lines.0.productCode"
+      ],
+      "review": "Restore the PO number and supplier name, and map line 1 to TEROSON BOND 180 (2789092)."
+    },
+    {
+      "id": "10",
+      "base": "05",
+      "scenario": "2 missing fields · price and unit",
+      "omit": [
+        "lines.0.pricePaise",
+        "lines.1.unit"
+      ],
+      "review": "Apply the catalog price of ₹2,550 per bottle on line 1 and set line 2 to KG. Affected totals are blank until the price is supplied.",
+      "instructions": "Deliver line 1 in full on 16 Nov 2026 for maintenance. Deliver line 2 in full on 20 Nov 2026 when the bulk materials bay is available.",
+      "plan": {
+        "label": "Two shipments after PO review",
+        "reason": "The customer requested each line in full on a separate date.",
+        "deliveries": [
+          {
+            "date": "2026-11-16",
+            "quantities": [
+              10,
+              0
+            ]
+          },
+          {
+            "date": "2026-11-20",
+            "quantities": [
+              0,
+              500
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "11",
+      "buyer": "konkan",
+      "scenario": "Price mismatch and conflicting split",
+      "deliveryDate": "2026-11-20",
+      "lines": [
+        {
+          "sku": "1669715",
+          "qty": 40,
+          "pricePaise": 44000
+        }
+      ],
+      "instructions": "Deliver 15 bottles on 16 Nov 2026 and 25 bottles on 20 Nov 2026. All deliveries must be in unopened full cartons.",
+      "review": "Apply the catalog price of ₹420 per bottle. The order quantity remains 40 bottles.",
+      "plan": {
+        "label": "Ask for clarification",
+        "reason": "Cartons contain 20 bottles. Ask whether 20 + 20 is acceptable before applying a plan. The requested 15 + 25 conflicts with the full-carton rule."
+      },
+      "omit": []
+    },
+    {
+      "id": "12",
+      "buyer": "deccan",
+      "scenario": "Ordered quantity exceeds full packs",
+      "deliveryDate": "2026-11-20",
+      "lines": [
+        {
+          "sku": "1335884",
+          "qty": 56,
+          "pricePaise": 70000
+        }
+      ],
+      "instructions": "Deliver 30 bottles on 16 Nov 2026 and the balance on 20 Nov 2026. Our warehouse accepts unopened full cartons only.",
+      "review": "Review 56 bottles against cartons of 10. For this demo, assume the buyer agrees to round down to 50 before accepting the PO.",
+      "plan": {
+        "label": "Two shipments after quantity resolution",
+        "reason": "Plan against the accepted quantity of 50. Allocate the requested first drop of 30 and the remaining 20.",
+        "deliveries": [
+          {
+            "date": "2026-11-16",
+            "quantities": [
+              30
+            ]
+          },
+          {
+            "date": "2026-11-20",
+            "quantities": [
+              20
+            ]
+          }
+        ]
+      },
+      "omit": []
+    },
+    {
+      "id": "13",
+      "buyer": "konkan",
+      "scenario": "CS and EA conversion before split",
+      "deliveryDate": "2026-11-20",
+      "lines": [
+        {
+          "sku": "1335884",
+          "qty": 2,
+          "unit": "CS",
+          "pricePaise": 700000
+        },
+        {
+          "sku": "135462",
+          "qty": 20,
+          "unit": "EA",
+          "pricePaise": 120000
+        }
+      ],
+      "instructions": "On 16 Nov 2026 deliver one case of line 1 and all 20 EA of line 2. On 20 Nov 2026 deliver the second case of line 1.",
+      "review": "Confirm 2 CS = 20 bottles at ₹700 each and 20 EA = 20 tubes at ₹1,200 each. Keep the PO line amounts.",
+      "plan": {
+        "label": "Two shipments after conversion",
+        "reason": "Allocate in the accepted standard units. One case of line 1 contains 10 bottles.",
+        "deliveries": [
+          {
+            "date": "2026-11-16",
+            "quantities": [
+              10,
+              20
+            ]
+          },
+          {
+            "date": "2026-11-20",
+            "quantities": [
+              10,
+              0
+            ]
+          }
+        ]
+      },
+      "omit": []
+    },
+    {
+      "id": "14",
+      "buyer": "sahyadri",
+      "scenario": "BAG conversion before split",
+      "deliveryDate": "2026-11-20",
+      "lines": [
+        {
+          "sku": "446180",
+          "qty": 2,
+          "unit": "BAG",
+          "pricePaise": 1250000
+        }
+      ],
+      "instructions": "Deliver one unopened bag of line 1 on 16 Nov 2026 and the second unopened bag on 20 Nov 2026.",
+      "review": "Confirm 2 BAG = 50 kg at ₹500 per kg. The line amount remains ₹25,000.",
+      "plan": {
+        "label": "Two shipments after conversion",
+        "reason": "One bag contains 25 kg. Allocate 25 kg per delivery.",
+        "deliveries": [
+          {
+            "date": "2026-11-16",
+            "quantities": [
+              25
+            ]
+          },
+          {
+            "date": "2026-11-20",
+            "quantities": [
+              25
+            ]
+          }
+        ]
+      },
+      "omit": []
+    },
+    {
+      "id": "15",
+      "base": "02",
+      "scenario": "New ship-to address",
+      "shipTo": {
+        "name": "Konkan Auto Components - Ranjangaon Plant",
+        "address": "Plot D-31, Ranjangaon MIDC\nPune district, Maharashtra 412220"
+      },
+      "deliveryDate": "2026-11-18",
+      "instructions": "Deliver both lines together to the Ranjangaon plant shown in Ship To on 18 Nov 2026. Receiving hours are 10:00 to 14:00.",
+      "review": "Match Konkan and add the Ranjangaon ship-to address. The starting customer fixture includes only the Chakan address.",
+      "plan": {
+        "label": "Single shipment after address resolution",
+        "reason": "The buyer requires one delivery to the Ranjangaon plant.",
+        "deliveries": [
+          {
+            "date": "2026-11-18",
+            "window": "10:00–14:00",
+            "quantities": [
+              100,
+              40
+            ]
+          }
+        ]
+      },
+      "omit": []
+    }
+  ]
+}

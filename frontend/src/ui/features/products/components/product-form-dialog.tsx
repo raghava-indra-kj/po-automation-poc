@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/infra/api/api-error';
 import {
     MAX_DISCOUNT_SLABS,
+    MAX_UNIT_CONVERSIONS,
     type ProductDetails,
     type ProductInput,
 } from '@/infra/api/po-automation/contracts/products';
@@ -14,12 +15,15 @@ import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
 import {
     emptyProductDraft,
     newSlabDraft,
+    newUnitConversionDraft,
     productDraftFromDetails,
     validateProductDraft,
     type ProductDraft,
     type ProductFormErrors,
     type SlabDraft,
+    type UnitConversionDraft,
 } from '../product-form';
+import { ProductImageEditor } from './product-image';
 import { useProduct, useSaveProduct } from '../products-queries';
 
 /** `{ id: null }` creates a product; a numeric id edits that product. */
@@ -67,12 +71,15 @@ export function ProductFormDialog({
                 // Remount per product so the draft always starts from the loaded record.
                 key={editingId ?? 'new'}
                 productId={editingId}
+                imageUrl={details.data?.imageUrl}
                 initial={
                     details.data && editingId !== null ? productDraftFromDetails(details.data) : emptyProductDraft()
                 }
                 isPending={save.isPending}
                 onCancel={close}
-                onSubmit={(product) => save.mutateAsync({ id: editingId, product })}
+                onSubmit={(product, image, removeImage) =>
+                    save.mutateAsync({ id: editingId, product, image, removeImage })
+                }
                 onSaved={onSaved}
             />
         );
@@ -104,6 +111,7 @@ export function ProductFormDialog({
 
 function ProductForm({
     productId,
+    imageUrl,
     initial,
     isPending,
     onCancel,
@@ -111,14 +119,17 @@ function ProductForm({
     onSaved,
 }: {
     productId: number | null;
+    imageUrl?: string | null;
     initial: ProductDraft;
     isPending: boolean;
     onCancel: () => void;
-    onSubmit: (product: ProductInput) => Promise<ProductDetails>;
+    onSubmit: (product: ProductInput, image?: File | null, removeImage?: boolean) => Promise<ProductDetails>;
     onSaved: (product: ProductDetails) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     const [draft, setDraft] = useState(initial);
+    const [image, setImage] = useState<File | null>(null);
+    const [removeImage, setRemoveImage] = useState(false);
     const [errors, setErrors] = useState<ProductFormErrors>({});
     const [attempted, setAttempted] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
@@ -146,7 +157,7 @@ function ProductForm({
         setErrors(result.errors);
         if (!result.input) return;
         try {
-            onSaved(await onSubmit(result.input));
+            onSaved(await onSubmit(result.input, image, removeImage));
         } catch (error) {
             if (error instanceof ApiError && error.code === 'products.duplicate_sku') {
                 setErrors((current) => ({ ...current, sku: 'products.form.errors.duplicateSku' }));
@@ -166,6 +177,16 @@ function ProductForm({
             }}
         >
             <Modal.Body className="po-products-dialog-body">
+                <ProductImageEditor
+                    url={imageUrl}
+                    file={image}
+                    removed={removeImage}
+                    disabled={isPending}
+                    onChange={(file, removed) => {
+                        setImage(file);
+                        setRemoveImage(removed);
+                    }}
+                />
                 <div className="po-products-form-grid po-product-fields">
                     <ProductField
                         label={t('products.form.sku')}
@@ -222,6 +243,14 @@ function ProductForm({
                         onChange={(listPrice) => change({ ...draft, listPrice })}
                     />
                 </div>
+
+                <UnitConversionsFields
+                    standardUnit={draft.uom.trim()}
+                    conversions={draft.unitConversions}
+                    errors={errors}
+                    isPending={isPending}
+                    onChange={(unitConversions) => change({ ...draft, unitConversions })}
+                />
 
                 <section className="po-products-slabs" aria-label={t('products.form.slabs.title')}>
                     <header className="po-products-slabs-header">
@@ -352,6 +381,94 @@ function ProductForm({
                 </Button>
             </Modal.Footer>
         </form>
+    );
+}
+
+const localizedUnits = ['bottle', 'can', 'cartridge', 'tube', 'piece', 'pack', 'case', 'carton'] as const;
+
+function UnitConversionsFields({
+    standardUnit,
+    conversions,
+    errors,
+    isPending,
+    onChange,
+}: {
+    standardUnit: string;
+    conversions: UnitConversionDraft[];
+    errors: ProductFormErrors;
+    isPending: boolean;
+    onChange: (rules: UnitConversionDraft[]) => void;
+}) {
+    const { t } = useTranslation(commonNamespace);
+    const unitKey = localizedUnits.find((unit) => unit === standardUnit.toLowerCase());
+    const unitName = unitKey ? t(`products.form.conversions.unitNames.${unitKey}`) : standardUnit;
+    const factorLabel = unitName
+        ? t('products.form.conversions.factor', { unit: unitName })
+        : t('products.form.conversions.standardFactor');
+
+    function changeRule(index: number, change: Partial<UnitConversionDraft>) {
+        onChange(conversions.map((rule, ruleIndex) => (ruleIndex === index ? { ...rule, ...change } : rule)));
+    }
+
+    return (
+        <section className="po-products-slabs" aria-label={t('products.form.conversions.title')}>
+            <header className="po-products-slabs-header">
+                <h3>{t('products.form.conversions.title')}</h3>
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    isDisabled={isPending || conversions.length >= MAX_UNIT_CONVERSIONS}
+                    onPress={() => onChange([...conversions, newUnitConversionDraft()])}
+                >
+                    <Plus size={14} aria-hidden="true" />
+                    {t('products.form.conversions.add')}
+                </Button>
+            </header>
+            {conversions.length > 0 && (
+                <ol className="po-products-slab-list">
+                    {conversions.map((rule, index) => {
+                        const unitError = errors[`unitConversions.${index}.alternateUnit`];
+                        const factorError = errors[`unitConversions.${index}.factor`];
+                        return (
+                            <li key={rule.key} className="po-product-conversion-fields">
+                                <ProductField
+                                    label={t('products.form.conversions.alternateUnit')}
+                                    isRequired
+                                    value={rule.alternateUnit}
+                                    maxLength={40}
+                                    placeholder={t('products.form.conversions.unitPlaceholder')}
+                                    error={unitError && t(unitError)}
+                                    isReadOnly={isPending}
+                                    onChange={(alternateUnit) => changeRule(index, { alternateUnit })}
+                                />
+                                <ProductField
+                                    label={factorLabel}
+                                    isRequired
+                                    value={rule.factor}
+                                    maxLength={19}
+                                    inputMode="decimal"
+                                    placeholder={t('products.form.conversions.factorPlaceholder')}
+                                    error={factorError && t(factorError)}
+                                    isReadOnly={isPending}
+                                    onChange={(factor) => changeRule(index, { factor })}
+                                />
+                                <Button
+                                    isIconOnly
+                                    size="sm"
+                                    variant="ghost"
+                                    className="po-products-delete"
+                                    aria-label={t('products.form.conversions.remove', { number: index + 1 })}
+                                    isDisabled={isPending}
+                                    onPress={() => onChange(conversions.filter((_, ruleIndex) => ruleIndex !== index))}
+                                >
+                                    <Trash2 size={16} aria-hidden="true" />
+                                </Button>
+                            </li>
+                        );
+                    })}
+                </ol>
+            )}
+        </section>
     );
 }
 

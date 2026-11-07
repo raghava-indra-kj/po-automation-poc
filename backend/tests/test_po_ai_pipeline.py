@@ -95,7 +95,7 @@ def sample_po() -> dict[str, Any]:
             "description": "Developer",
             "hsnCode": None,
             "quantity": 5,
-            "uom": None,
+            "uom": "L",
             "packSize": "1 L",
             "unitPrice": "300.0000",
             "taxRate": None,

@@ -25,7 +25,10 @@ export default function ProductsPage() {
     const [searchInput, setSearchInput] = useState(filters.search);
     const products = useProductsList(filters);
     const remove = useDeleteProduct();
-    const [formTarget, setFormTarget] = useState<ProductFormTarget | null>(null);
+    const [localFormTarget, setLocalFormTarget] = useState<ProductFormTarget | null>(null);
+    const editParam = searchParams.get('edit');
+    const editId = editParam && /^[1-9]\d*$/.test(editParam) ? Number(editParam) : null;
+    const formTarget = localFormTarget ?? (editId !== null && Number.isSafeInteger(editId) ? { id: editId } : null);
     const [deleting, setDeleting] = useState<ProductSummary | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -56,6 +59,20 @@ export default function ProductsPage() {
         setNotice(null);
         setDeleteError(null);
         setDeleting(products.data?.items.find((product) => product.id === id) ?? null);
+    }
+
+    function closeForm() {
+        setLocalFormTarget(null);
+        if (searchParams.has('edit')) {
+            setSearchParams(
+                (params) => {
+                    const next = new URLSearchParams(params);
+                    next.delete('edit');
+                    return next;
+                },
+                { replace: true },
+            );
+        }
     }
 
     async function confirmDelete() {
@@ -94,7 +111,7 @@ export default function ProductsPage() {
                                 className="po-list-new-order"
                                 onPress={() => {
                                     setNotice(null);
-                                    setFormTarget({ id: null });
+                                    setLocalFormTarget({ id: null });
                                 }}
                             >
                                 <Plus size={16} aria-hidden="true" /> {t('products.actions.new')}
@@ -111,7 +128,7 @@ export default function ProductsPage() {
                     filtered={Boolean(filters.search)}
                     onEdit={(id) => {
                         setNotice(null);
-                        setFormTarget({ id });
+                        setLocalFormTarget({ id });
                     }}
                     onDelete={openDelete}
                     onPage={(page) => setSearchParams((params) => withProductFilters(params, { page }))}
@@ -119,14 +136,14 @@ export default function ProductsPage() {
             </section>
             <ProductFormDialog
                 target={formTarget}
-                onClose={() => setFormTarget(null)}
+                onClose={closeForm}
                 onSaved={(product) => {
                     setNotice(
                         t(formTarget?.id === null ? 'products.form.created' : 'products.form.saved', {
                             sku: product.sku,
                         }),
                     );
-                    setFormTarget(null);
+                    closeForm();
                 }}
             />
             <ProductDeleteDialog

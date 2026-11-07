@@ -1,4 +1,4 @@
-import { Navigate, useRoutes, type RouteObject } from 'react-router';
+import { Navigate, useLocation, useParams, useRoutes, type RouteObject } from 'react-router';
 import NotFoundPage from './features/errors/pages/not-found-page';
 import ProcessingIssuesPage from './features/processing/pages/processing-issues-page';
 import ProductsPage from './features/products/pages/products-page';
@@ -10,6 +10,23 @@ import RequestsPage from './features/requests/pages/requests-page';
 import { AppShell } from './layout/app-shell';
 import { ReviewShell } from './layout/review-shell';
 import OrderRequestPage from './features/contact/order-request-page';
+
+function LegacyDeliveryPlanRedirect() {
+    const { orderId } = useParams();
+    const location = useLocation();
+    const search = new URLSearchParams(location.search);
+    search.set('panel', 'delivery-plan');
+    return (
+        <Navigate
+            replace
+            to={{
+                pathname: `/purchase-orders/${encodeURIComponent(orderId ?? '')}`,
+                search: search.toString(),
+                hash: location.hash,
+            }}
+        />
+    );
+}
 
 /** Same routes and layouts as Step 4. Data-router registration enables reliable unsaved-edit blocking. */
 export const appRouteObjects: RouteObject[] = [
@@ -31,6 +48,7 @@ export const appRouteObjects: RouteObject[] = [
         children: [
             { path: '/requests/:requestId', element: <RequestReviewPage /> },
             { path: '/purchase-orders/:orderId', element: <PurchaseOrderDetailPage /> },
+            { path: '/purchase-orders/:orderId/delivery-plan', element: <LegacyDeliveryPlanRedirect /> },
         ],
     },
 ];

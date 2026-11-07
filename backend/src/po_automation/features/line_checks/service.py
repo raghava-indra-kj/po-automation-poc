@@ -10,17 +10,18 @@ from sqlalchemy.orm import Session
 
 from ...infra.database.models.line_checks import PoLineCheck
 from ...infra.database.models.orders import PORequest, PORequestItem
-from ...infra.database.models.products import Product, ProductDiscountSlab
+from ...infra.database.models.products import Product, ProductDiscountSlab, ProductUnitConversion
 from ...infra.database.models.resolutions import PoLineResolution
+from ..products.contracts import normalize_unit
 from .contracts import LineCheck
-from .rules import DiscountSlabTerms, ProductTerms, check_line, line_issues
+from .rules import DiscountSlabTerms, ProductTerms, check_line, line_issues, preview_unit_conversion, unit_status_for
 
 # A "keep" decision applies to one value: changing the kept field makes the issue open again.
 KEEP_ACTIONS = {
     "PRICE_MISMATCH": ("KEEP_CUSTOMER_PRICE", "unit_price"),
     "NOT_FULL_SHIPPERS": ("KEEP_AS_ORDERED", "quantity"),
     "BELOW_ONE_SHIPPER": ("KEEP_AS_ORDERED", "quantity"),
-    # Keeping a different unit confirms the quantity is already in our unit, so a new quantity asks again.
+    # Preserve old decisions when reading decided requests. Pending requests require conversion.
     "UNIT_MISMATCH": ("KEEP_AS_ORDERED", "quantity"),
 }
 
@@ -140,8 +141,9 @@ def refresh_pending_line_checks(session: Session, skus: Iterable[str], *, now: d
 def load_line_checks(session: Session, request_id: int) -> list[LineCheck]:
     """Saved results in line order; product name and unit are read live and are null once the product is deleted."""
     rows = session.execute(
-        select(PoLineCheck, PORequestItem, Product.name, Product.uom)
+        select(PoLineCheck, PORequestItem, Product.name, Product.uom, PORequest.status)
         .join(PORequestItem, PORequestItem.id == PoLineCheck.request_item_id)
+        .join(PORequest, PORequest.id == PORequestItem.request_id)
         .outerjoin(Product, Product.id == PoLineCheck.product_id)
         .where(PORequestItem.request_id == request_id)
         .order_by(PORequestItem.line_number)
@@ -150,13 +152,27 @@ def load_line_checks(session: Session, request_id: int) -> list[LineCheck]:
     for resolution in session.scalars(
         select(PoLineResolution).where(PoLineResolution.request_id == request_id).order_by(PoLineResolution.id)
     ):
-        latest[(resolution.line_number, resolution.issue)] = resolution
-    results = []
-    for check, item, product_name, product_uom in rows:
-        issues = line_issues(check.product_match_status, check.price_status, check.quantity_status, check.unit_status)
-        kept = _kept_issues(issues, item, latest)
-        results.append(_line_check(check, item, product_name, product_uom, issues, kept))
-    return results
+        if resolution.line_number is not None:
+            latest[(resolution.line_number, resolution.issue)] = resolution
+    product_ids = {
+        check.product_id
+        for check, _, _, _, status in rows
+        if status == "PENDING_REVIEW" and check.product_id is not None
+    }
+    factors = (
+        {
+            (rule.product_id, rule.unit_key): rule.factor
+            for rule in session.scalars(
+                select(ProductUnitConversion).where(ProductUnitConversion.product_id.in_(product_ids))
+            )
+        }
+        if product_ids
+        else {}
+    )
+    return [
+        _line_check(check, item, product_name, product_uom, status == "PENDING_REVIEW", latest, factors)
+        for check, item, product_name, product_uom, status in rows
+    ]
 
 
 def _line_check(
@@ -164,9 +180,36 @@ def _line_check(
     item: PORequestItem,
     product_name: str | None,
     product_uom: str | None,
-    issues: list[str],
-    kept: list[str],
+    pending: bool,
+    latest: dict[tuple[int, str], PoLineResolution],
+    factors: dict[tuple[int, str], Decimal],
 ) -> LineCheck:
+    unit_status = check.unit_status
+    price_status = check.price_status
+    quantity_status = check.quantity_status
+    conversion = problem = None
+    needs_conversion = False
+    if (
+        pending
+        and product_uom
+        and check.product_id is not None
+        and unit_status_for(item.uom, product_uom) == "MISMATCH"
+    ):
+        needs_conversion = True
+        # Also apply this rule to pending checks saved before unit conversion was introduced.
+        unit_status = "MISMATCH"
+        price_status = quantity_status = "NOT_CHECKED"
+        conversion, problem = preview_unit_conversion(
+            item.uom,
+            product_uom,
+            factors.get((check.product_id, normalize_unit(item.uom or ""))),
+            item.quantity,
+            item.unit_price,
+            item.line_amount,
+            product_id=check.product_id,
+        )
+    issues = line_issues(check.product_match_status, price_status, quantity_status, unit_status)
+    kept = _kept_issues([issue for issue in issues if not pending or issue != "UNIT_MISMATCH"], item, latest)
     return LineCheck.model_validate(
         {
             "line_number": item.line_number,
@@ -174,14 +217,16 @@ def _line_check(
             "product_name": product_name,
             "product_match_status": check.product_match_status,
             "list_price": check.list_price,
-            "discount_pct": check.discount_pct,
-            "expected_unit_price": check.expected_unit_price,
-            "price_status": check.price_status,
+            "discount_pct": None if needs_conversion else check.discount_pct,
+            "expected_unit_price": None if needs_conversion else check.expected_unit_price,
+            "price_status": price_status,
             "shipper_size": check.shipper_size,
-            "suggested_quantity": check.suggested_quantity,
-            "quantity_status": check.quantity_status,
+            "suggested_quantity": None if needs_conversion else check.suggested_quantity,
+            "quantity_status": quantity_status,
             "product_uom": product_uom,
-            "unit_status": check.unit_status,
+            "unit_status": unit_status,
+            "unit_conversion": conversion,
+            "unit_conversion_problem": problem,
             "issues": issues,
             "kept_issues": kept,
             "checked_at": check.checked_at.replace(tzinfo=UTC),

@@ -1,6 +1,8 @@
 """Product master maintenance in short database transactions."""
 
+import logging
 from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -9,17 +11,30 @@ from sqlalchemy.orm import Session, sessionmaker
 from ...api.errors import ApiException
 from ...api.schema import ApiSchema
 from ...infra.database.models.orders import PurchaseOrderItem
-from ...infra.database.models.products import Product, ProductDiscountSlab
+from ...infra.database.models.products import Product, ProductDiscountSlab, ProductUnitConversion
 from ..line_checks.service import refresh_pending_line_checks
 from ..processing.service import utc_database_now
-from .contracts import DiscountSlab, ProductDetails, ProductInput, ProductList, ProductSummary
+from .contracts import (
+    DiscountSlab,
+    ProductDetails,
+    ProductInput,
+    ProductList,
+    ProductSummary,
+    UnitConversion,
+    normalize_unit,
+)
+from .images import ProductImageStorage
 
 
 class ProductService:
     """SKUs are unique ignoring case and surrounding spaces; slabs are always saved as a complete set."""
 
-    def __init__(self, factory: sessionmaker[Session]) -> None:
+    def __init__(self, factory: sessionmaker[Session], images: ProductImageStorage | None = None) -> None:
         self.factory = factory
+        self.images = images or ProductImageStorage(
+            Path(__file__).resolve().parents[4] / "data/product-images",
+            Path(__file__).resolve().parents[5] / "assets/products",
+        )
 
     @staticmethod
     def _dto[T: ApiSchema](schema: type[T], **data: object) -> T:
@@ -65,9 +80,24 @@ class ProductService:
             for slab in sorted(body.discount_slabs, key=lambda slab: slab.min_quantity)
         )
 
+    @staticmethod
+    def _replace_conversions(session: Session, product_id: int, conversions: list[UnitConversion]) -> None:
+        session.execute(delete(ProductUnitConversion).where(ProductUnitConversion.product_id == product_id))
+        session.add_all(
+            ProductUnitConversion(
+                product_id=product_id,
+                alternate_unit=rule.alternate_unit,
+                unit_key=normalize_unit(rule.alternate_unit),
+                factor=rule.factor,
+            )
+            for rule in conversions
+        )
+        session.flush()
+
     def _summary_data(self, product: Product) -> dict[str, object]:
         return {
             "id": product.id,
+            "image_url": f"/api/v1/products/{product.id}/image?v={product.image_file}" if product.image_file else None,
             "sku": product.sku,
             "name": product.name,
             "uom": product.uom,
@@ -82,6 +112,11 @@ class ProductService:
             .where(ProductDiscountSlab.product_id == product.id)
             .order_by(ProductDiscountSlab.min_quantity)
         ).all()
+        conversions = session.scalars(
+            select(ProductUnitConversion)
+            .where(ProductUnitConversion.product_id == product.id)
+            .order_by(ProductUnitConversion.id)
+        )
         return self._dto(
             ProductDetails,
             **self._summary_data(product),
@@ -95,6 +130,10 @@ class ProductService:
                     discount_pct=slab.discount_pct,
                 )
                 for slab in slabs
+            ],
+            unit_conversions=[
+                self._dto(UnitConversion, alternate_unit=rule.alternate_unit, factor=rule.factor)
+                for rule in conversions
             ],
         )
 
@@ -126,11 +165,12 @@ class ProductService:
         with self.factory() as session:
             return self._details(session, self._product(session, product_id))
 
-    def create_product(self, body: ProductInput) -> ProductDetails:
+    def create_product(self, body: ProductInput, *, image_file: str | None = None) -> ProductDetails:
         try:
             with self.factory.begin() as session:
                 self._ensure_unique_sku(session, body.sku)
                 product = Product(
+                    image_file=image_file,
                     sku=body.sku,
                     name=body.name,
                     uom=body.uom,
@@ -140,6 +180,7 @@ class ProductService:
                 session.add(product)
                 session.flush()
                 self._replace_slabs(session, product.id, body)
+                self._replace_conversions(session, product.id, body.unit_conversions)
                 # Requests waiting for review may now match this product.
                 refresh_pending_line_checks(session, [product.sku], now=utc_database_now())
                 product_id = product.id
@@ -148,20 +189,39 @@ class ProductService:
             raise self._duplicate_sku() from exc
         return self.get_product(product_id)
 
-    def update_product(self, product_id: int, body: ProductInput) -> ProductDetails:
+    def update_product(
+        self, product_id: int, body: ProductInput, *, image_file: str | None = None, change_image: bool = False
+    ) -> ProductDetails:
         try:
             with self.factory.begin() as session:
                 product = self._product(session, product_id, lock=True)
                 self._ensure_unique_sku(session, body.sku, exclude_id=product.id)
                 old_sku = product.sku
+                if change_image:
+                    product.image_file = image_file
+                    product.updated_at = utc_database_now()
+                has_conversion_update = "unit_conversions" in body.model_fields_set
+                if not has_conversion_update and normalize_unit(body.uom) != normalize_unit(product.uom):
+                    conversion = select(ProductUnitConversion.id).where(ProductUnitConversion.product_id == product.id)
+                    if session.scalar(conversion.limit(1)) is not None:
+                        raise ApiException(
+                            422,
+                            "Review unit conversions",
+                            "Supply updated conversion rules when changing the product's standard unit.",
+                            "products.conversions_required",
+                        )
                 product.sku = body.sku
                 product.name = body.name
                 product.uom = body.uom
                 product.shipper_size = body.shipper_size
                 product.list_price = body.list_price
                 self._replace_slabs(session, product.id, body)
+                now = utc_database_now()
+                if has_conversion_update:
+                    self._replace_conversions(session, product.id, body.unit_conversions)
+                    product.updated_at = now
                 # Lines with the old SKU lose the product when it is renamed; lines with the new one gain it.
-                refresh_pending_line_checks(session, [old_sku, product.sku], now=utc_database_now())
+                refresh_pending_line_checks(session, [old_sku, product.sku], now=now)
         except IntegrityError as exc:
             raise self._duplicate_sku() from exc
         return self.get_product(product_id)
@@ -178,7 +238,58 @@ class ProductService:
                     "products.in_use",
                 )
             sku = product.sku
-            # Slabs are removed by the ON DELETE CASCADE foreign key.
+            # Slabs and conversion rules are removed by their foreign keys.
             session.execute(delete(Product).where(Product.id == product_id))
             # Lines of requests waiting for review that used it become not supplied.
             refresh_pending_line_checks(session, [sku], now=utc_database_now())
+
+    def image_path(self, product_id: int) -> Path:
+        with self.factory() as session:
+            product = self._product(session, product_id)
+            if not product.image_file:
+                raise self._not_found()
+            path = self.images.path(product.image_file)
+            if not path.is_file():
+                raise self._not_found()
+            return path
+
+    def cleanup_images(self) -> tuple[int, int]:
+        with self.factory() as session:
+            referenced = set(session.scalars(select(Product.image_file).where(Product.image_file.is_not(None))))
+        return self.images.cleanup({name for name in referenced if name is not None})
+
+    def save_with_image(
+        self, body: ProductInput, product_id: int | None, content: bytes | None, remove: bool
+    ) -> ProductDetails:
+        with self.images.lock:
+            name = self.images.stage(content) if content is not None else None
+            try:
+                if product_id is None:
+                    result = self.create_product(body, image_file=name)
+                else:
+                    result = self.update_product(
+                        product_id, body, image_file=name, change_image=content is not None or remove
+                    )
+            except Exception:
+                # A failure while reading the saved response may occur after commit.
+                # Delete files only after checking the actual database references.
+                try:
+                    self.cleanup_images()
+                except Exception:
+                    logging.getLogger(__name__).warning("Staged product image cleanup deferred.")
+                raise
+            _, failures = self.cleanup_images()
+            if failures:
+                logging.getLogger(__name__).warning(
+                    "Product saved with incomplete image cleanup; demo reset can retry cleanup."
+                )
+            return result
+
+    def seed_images(self) -> None:
+        with self.images.lock:
+            presets = self.images.prepare_presets()
+            with self.factory.begin() as session:
+                for product in session.scalars(select(Product).with_for_update()):
+                    if product.sku in presets:
+                        product.image_file = presets[product.sku]
+            self.cleanup_images()

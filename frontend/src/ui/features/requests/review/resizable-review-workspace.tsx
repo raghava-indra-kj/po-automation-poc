@@ -12,13 +12,13 @@ import {
     reviewSplit,
 } from './review-split';
 
-function savedRatio(storageKey: string): number {
+function savedRatio(storageKey: string, defaultRatio: number): number {
     try {
         const stored = localStorage.getItem(storageKey);
-        const ratio = stored === null ? DEFAULT_RATIO : Number(stored);
-        return Number.isFinite(ratio) && ratio > 0 && ratio < 1 ? ratio : DEFAULT_RATIO;
+        const ratio = stored === null ? defaultRatio : Number(stored);
+        return Number.isFinite(ratio) && ratio > 0 && ratio < 1 ? ratio : defaultRatio;
     } catch {
-        return DEFAULT_RATIO;
+        return defaultRatio;
     }
 }
 
@@ -29,6 +29,9 @@ export function ResizableReviewWorkspace({
     storageKey = STORAGE_KEY,
     className = '',
     maximizeDocumentOnOpen = false,
+    defaultRatio = DEFAULT_RATIO,
+    toolbar,
+    secondaryPanelLabel,
 }: {
     document: ReactNode;
     children: ReactNode;
@@ -36,23 +39,34 @@ export function ResizableReviewWorkspace({
     storageKey?: string;
     className?: string;
     maximizeDocumentOnOpen?: boolean;
+    defaultRatio?: number;
+    toolbar?: ReactNode;
+    secondaryPanelLabel?: string;
 }) {
     const { t } = useTranslation(commonNamespace);
     const cardRef = useRef<HTMLDivElement>(null);
-    const [ratio, setRatio] = useState(() => savedRatio(storageKey));
+    const [ratio, setRatio] = useState(() => savedRatio(storageKey, defaultRatio));
     const preference = useRef(ratio);
+    const previousStorageKey = useRef(storageKey);
     const [width, setWidth] = useState(0);
     const [resizing, setResizing] = useState(false);
     const split = reviewSplit(width, ratio);
     const documentVisible = Boolean(document);
-    const resetRatio = maximizeDocumentOnOpen ? 1 : DEFAULT_RATIO;
+    const resetRatio = maximizeDocumentOnOpen ? 1 : defaultRatio;
 
     useLayoutEffect(() => {
-        if (!documentVisible || !maximizeDocumentOnOpen) return;
-        // The split clamps this to the data pane's minimum width as the workspace changes size.
-        preference.current = 1;
-        setRatio(1);
-    }, [documentVisible, maximizeDocumentOnOpen]);
+        const keyChanged = previousStorageKey.current !== storageKey;
+        previousStorageKey.current = storageKey;
+        if (documentVisible && maximizeDocumentOnOpen) {
+            // The split clamps this to the data pane's minimum width as the workspace changes size.
+            preference.current = 1;
+            setRatio(1);
+        } else if (keyChanged) {
+            const next = savedRatio(storageKey, defaultRatio);
+            preference.current = next;
+            setRatio(next);
+        }
+    }, [documentVisible, maximizeDocumentOnOpen, storageKey, defaultRatio]);
 
     useEffect(() => {
         const card = cardRef.current;
@@ -83,9 +97,11 @@ export function ResizableReviewWorkspace({
         updateRatio(bounded / split.available, persist);
     }
 
-    const style = { '--review-pdf-width': width ? `${split.pdfWidth}px` : '40%' } as CSSProperties;
+    const percentage = Math.round((width ? split.pdfWidth / (split.available || 1) : ratio) * 100);
+    const style = { '--review-pdf-width': width ? `${split.pdfWidth}px` : `${defaultRatio * 100}%` } as CSSProperties;
     return (
         <div className={`po-review-workspace ${className}`}>
+            {toolbar}
             <div
                 ref={cardRef}
                 className="po-review-workspace-card"
@@ -105,10 +121,12 @@ export function ResizableReviewWorkspace({
                     aria-valuemax={
                         split.canResize ? Math.round(((split.available - FORM_MIN_WIDTH) / split.available) * 100) : 100
                     }
-                    aria-valuenow={Math.round((split.pdfWidth / (split.available || 1)) * 100)}
-                    aria-valuetext={t('review.layout.ratio', {
-                        pdf: Math.round((split.pdfWidth / (split.available || 1)) * 100),
-                    })}
+                    aria-valuenow={percentage}
+                    aria-valuetext={
+                        secondaryPanelLabel
+                            ? t('review.layout.panelRatio', { panel: secondaryPanelLabel, percent: percentage })
+                            : t('review.layout.ratio', { pdf: percentage })
+                    }
                     tabIndex={0}
                     title={t('review.layout.resizeHint')}
                     onPointerDown={(event) => {

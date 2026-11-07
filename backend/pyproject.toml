@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Backend application: po-automation"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "pillow>=12,<13",
+    "filelock>=3.20,<4",
     "alembic>=1.17.0,<2",
     "sqlalchemy>=2.0.43,<2.1",
     "pymysql>=1.1.1,<2",
@@ -17,10 +19,12 @@ dependencies = [
     "pydantic>=2.14.0,<3",
     "pydantic-settings>=2.15.0,<3",
     "uvicorn[standard]>=0.54.0,<1",
+    "reportlab>=4.4,<5",
 ]
 
 [project.scripts]
 backend-dev = "po_automation.cli:main"
+seed-product-images = "po_automation.features.products.seed_images:main"
 
 [dependency-groups]
 dev = [

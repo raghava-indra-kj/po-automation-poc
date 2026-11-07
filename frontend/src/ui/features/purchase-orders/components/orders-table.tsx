@@ -7,6 +7,7 @@ import { ExpandableListTable, type ListTableToolbar, type ListSort } from '@/ui/
 import { BuyerIdentity } from '@/ui/components/list/buyer-identity';
 import { ListRowAction } from '@/ui/components/list/list-row-action';
 import { formatOrderAmount, formatOrderDate, formatAcceptedAt } from '../orders-format';
+import { DeliveryPlanStatusChip } from './delivery-plan-status-chip';
 
 export function OrdersTable({
     data,
@@ -74,6 +75,11 @@ export function OrdersTable({
                     sortKey: 'requestedDeliveryDate',
                 },
                 {
+                    id: 'delivery-plan',
+                    label: t('deliveryPlanning.summary.title'),
+                    className: 'po-list-delivery-plan-column',
+                },
+                {
                     id: 'date',
                     label: t('orders.table.createdDate'),
                     className: 'po-list-date-column',
@@ -101,6 +107,7 @@ export function OrdersTable({
                         <div key="delivery" className="po-list-date">
                             {order.requestedDeliveryDate ? formatOrderDate(order.requestedDeliveryDate) : '—'}
                         </div>,
+                        <DeliveryPlanStatusChip key="delivery-plan" plan={order.deliveryPlan} />,
                         <div key="date" className="po-list-date">
                             <span>{order.createdAt ? formatAcceptedAt(order.createdAt).date : '—'}</span>
                         </div>,

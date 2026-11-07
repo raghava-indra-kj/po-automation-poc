@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { decimalSchema, timestampSchema } from './common';
-import { lineIssueSchema } from './resolutions';
+import { lineIssueSchema, unitConversionSchema } from './resolutions';
 
 export const productMatchStatusSchema = z.enum(['MATCHED', 'NOT_SUPPLIED', 'MISSING_CODE']);
 export const priceStatusSchema = z.enum(['MATCH', 'MISMATCH', 'MISSING_PO_PRICE', 'NOT_CHECKED']);
@@ -23,6 +23,11 @@ export const lineCheckSchema = z.strictObject({
     /** The product's unit, read live; the line's own unit is on the line. */
     productUom: z.string().nullable(),
     unitStatus: unitStatusSchema,
+    unitConversion: unitConversionSchema.nullable().optional(),
+    unitConversionProblem: z
+        .enum(['MISSING_UNIT', 'MISSING_RULE', 'MISSING_QUANTITY', 'PRICE_BASIS_UNCLEAR', 'UNSUPPORTED_PRECISION'])
+        .nullable()
+        .optional(),
     issues: z.array(lineIssueSchema),
     /** Issues the reviewer kept as sent; valid while the kept value is still on the line. */
     keptIssues: z.array(lineIssueSchema),

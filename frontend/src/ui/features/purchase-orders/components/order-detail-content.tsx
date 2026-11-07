@@ -20,6 +20,7 @@ import { RequestItemsEditor } from '../../requests/review/request-items-editor';
 import { ResolutionHistory } from '../../requests/review/resolution-history';
 import { formatAcceptedAt } from '../orders-format';
 import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
+import { OrderDeliveryPlan } from './order-delivery-plan';
 
 type Field = {
     path: string;
@@ -32,7 +33,7 @@ type Field = {
     wide?: boolean;
 };
 const ignoreChange = () => undefined;
-const sectionIds = ['info', 'parties', 'addresses', 'items', 'terms'] as const;
+const sectionIds = ['info', 'parties', 'addresses', 'items', 'deliveryPlan', 'terms'] as const;
 type SectionId = (typeof sectionIds)[number] | 'contact' | 'resolutions' | 'customer';
 
 function Fields({ fields, title, totals }: { fields: Field[]; title?: string; totals?: boolean }) {
@@ -67,10 +68,46 @@ function Fields({ fields, title, totals }: { fields: Field[]; title?: string; to
 }
 
 /** Read-only confirmed fields, using the same flat disclosures and field layout as Request review. */
-export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fileRow: ReactNode }) {
+export function OrderDetailContent({
+    order,
+    fileRow,
+    itemsOnly = false,
+    id,
+}: {
+    order: OrderDetails;
+    fileRow: ReactNode;
+    itemsOnly?: boolean;
+    id?: string;
+}) {
     const { t } = useTranslation(commonNamespace);
     const [collapsed, setCollapsed] = useState<Set<SectionId>>(() => new Set());
     const { po } = order;
+    const lineItems = (
+        <RequestItemsEditor items={po.items} isReadOnly displayValue responsiveTiles={itemsOnly} onChange={ignoreChange} errors={{}} />
+    );
+
+    if (itemsOnly) {
+        const title = t('deliveryPlanning.panel.items');
+        return (
+            <section className="po-review-editor-panel po-order-planning-items" id={id} aria-label={title}>
+                <div className="po-review-pane-heading">
+                    <div className="po-review-pane-heading-info">
+                        <span className="po-review-pane-symbol">
+                            <ReceiptText size={17} aria-hidden="true" />
+                        </span>
+                        <div className="po-review-pane-heading-copy">
+                            <h2>{title}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div key="items" className="po-review-editor-scroll">
+                    {fileRow}
+                    <div className="po-review-section-body">{lineItems}</div>
+                </div>
+            </section>
+        );
+    }
+
     const created = formatAcceptedAt(order.createdAt);
     const activeSectionIds: SectionId[] = [
         ...(order.contactSubmission ? (['contact'] as const) : []),
@@ -217,7 +254,7 @@ export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fi
                     collapsed={collapsed.has('items')}
                     onToggle={() => toggle('items')}
                 >
-                    <RequestItemsEditor items={po.items} isReadOnly displayValue onChange={ignoreChange} errors={{}} />
+                    {lineItems}
                     <div className="po-review-totals">
                         <Fields
                             totals
@@ -250,6 +287,14 @@ export function OrderDetailContent({ order, fileRow }: { order: OrderDetails; fi
                             ]}
                         />
                     </div>
+                </ReviewSection>
+                <ReviewSection
+                    title={t('deliveryPlanning.summary.title')}
+                    icon={CalendarClock}
+                    collapsed={collapsed.has('deliveryPlan')}
+                    onToggle={() => toggle('deliveryPlan')}
+                >
+                    <OrderDeliveryPlan orderId={order.id} summary={order.deliveryPlan} />
                 </ReviewSection>
                 {order.customer && (
                     <ReviewSection

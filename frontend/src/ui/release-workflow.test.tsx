@@ -163,6 +163,7 @@ beforeEach(() => {
         resolutions: [],
         customer: null,
         shipToAddress: null,
+        deliveryPlan: null,
     };
     vi.mocked(getOrder).mockResolvedValue(confirmed);
 });

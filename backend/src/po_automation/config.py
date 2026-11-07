@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     processing_lease_seconds: int = Field(default=300, ge=15, le=3600)
     processing_max_attempts: int = Field(default=3, ge=1, le=100)
     document_storage_dir: Path = Path("storage/documents")
+    product_image_dir: Path = Path(__file__).resolve().parents[2] / "data/product-images"
+    product_image_presets_dir: Path = Path(__file__).resolve().parents[3] / "assets/products"
     document_max_upload_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=100 * 1024 * 1024)
     contact_enabled: bool = True
     contact_gateway_protected: bool = False

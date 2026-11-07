@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Button, Chip, Modal, Spinner, Toast } from '@heroui/react';
+import { Button, Chip, Spinner, Toast } from '@heroui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     ArrowLeft,
@@ -25,6 +25,7 @@ import type { ExtractedPO } from '@/infra/api/po-automation/contracts/common';
 import { requestReferenceSchema } from '@/infra/api/po-automation/contracts/common';
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import type { DuplicateOrder, RequestDetails, ReviewPatch } from '@/infra/api/po-automation/contracts/requests';
+import type { UnitConversion } from '@/infra/api/po-automation/contracts/resolutions';
 import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
 import {
     acceptRequest,
@@ -36,6 +37,7 @@ import {
 } from '@/infra/api/po-automation/requests';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { CustomerAvatar } from '@/ui/components/customer-avatar';
+import { DiscardChangesDialog } from '@/ui/components/discard-changes-dialog';
 import { ErrorState } from '@/ui/components/error-state';
 import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
 import { ReviewSection } from '../review/review-section';
@@ -190,52 +192,6 @@ function ReviewFields({
     );
 }
 
-function DiscardChangesDialog({ blocker, isSaving }: { blocker: ReturnType<typeof useBlocker>; isSaving: boolean }) {
-    const { t } = useTranslation(commonNamespace);
-    return (
-        <Modal>
-            <Modal.Backdrop
-                isOpen={blocker.state === 'blocked'}
-                onOpenChange={(open) => {
-                    if (!open && blocker.state === 'blocked' && !isSaving) blocker.reset();
-                }}
-                isDismissable={!isSaving}
-            >
-                <Modal.Container size="sm" placement="center">
-                    <Modal.Dialog aria-label={t('review.navigation.title')}>
-                        <Modal.Header>
-                            <Modal.Heading>{t('review.navigation.title')}</Modal.Heading>
-                        </Modal.Header>
-                        <Modal.Body>
-                            <p className="po-review-navigation-description">{t('review.navigation.description')}</p>
-                        </Modal.Body>
-                        <Modal.Footer>
-                            <Button
-                                variant="secondary"
-                                onPress={() => {
-                                    if (blocker.state === 'blocked') blocker.reset();
-                                }}
-                                isDisabled={isSaving}
-                            >
-                                {t('review.navigation.stay')}
-                            </Button>
-                            <Button
-                                variant="danger"
-                                onPress={() => {
-                                    if (blocker.state === 'blocked') blocker.proceed();
-                                }}
-                                isDisabled={isSaving}
-                            >
-                                {t('review.navigation.leave')}
-                            </Button>
-                        </Modal.Footer>
-                    </Modal.Dialog>
-                </Modal.Container>
-            </Modal.Backdrop>
-        </Modal>
-    );
-}
-
 /** The review page compares, edits and decides on real Requests, using the backend for final validation. */
 export default function RequestReviewPage() {
     const { t } = useTranslation(commonNamespace);
@@ -252,7 +208,10 @@ export default function RequestReviewPage() {
         enabled: validId,
         refetchInterval: (query) => (query.state.data?.status === 'PROCESSING' ? 5_000 : false),
         refetchIntervalInBackground: false,
-        refetchOnWindowFocus: (query) => query.state.data?.status === 'PROCESSING',
+        refetchOnWindowFocus: (query) =>
+            query.state.data?.status === 'PROCESSING' ||
+            (query.state.data?.status === 'PENDING_REVIEW' &&
+                query.state.data.lineChecks.some((check) => check.issues.includes('UNIT_MISMATCH'))),
     });
     const [savedPO, setSavedPO] = useState<ExtractedPO | null>(null);
     const [draft, setDraft] = useState<ExtractedPO | null>(null);
@@ -284,7 +243,7 @@ export default function RequestReviewPage() {
     const [rejectionReason, setRejectionReason] = useState('');
     const [rejectionValidation, setRejectionValidation] = useState<string | null>(null);
     const [acceptPhase, setAcceptPhase] = useState<'saving' | 'accepting' | null>(null);
-    const loadedRequest = useRef<{ id: number; reviewLoaded: boolean } | null>(null);
+    const loadedRequest = useRef<{ data: RequestDetails; reviewLoaded: boolean } | null>(null);
     const decisionInFlightRef = useRef(false);
     const allowDecisionNavigationRef = useRef(false);
     const editorScrollRef = useRef<HTMLDivElement>(null);
@@ -307,9 +266,16 @@ export default function RequestReviewPage() {
         const data = requestQuery.data;
         if (!data) return;
         const previous = loadedRequest.current;
-        // Extraction may populate the same request. Once review begins, preserve the local draft.
-        if (previous?.id === data.id && previous.reviewLoaded) return;
-        loadedRequest.current = { id: data.id, reviewLoaded: data.status !== 'PROCESSING' && data.status !== 'FAILED' };
+        if (previous?.data === data) return;
+        loadedRequest.current = { data, reviewLoaded: data.status !== 'PROCESSING' && data.status !== 'FAILED' };
+        // A refreshed conversion can carry newer saved values. Adopt them only while the editor is pristine.
+        if (previous?.data.id === data.id && previous.reviewLoaded) {
+            if (savedPO && draft && !isReviewDirty(savedPO, draft) && isReviewDirty(savedPO, data.po)) {
+                setSavedPO(clonePO(data.po));
+                setDraft(clonePO(data.po));
+            }
+            return;
+        }
         setSavedPO(clonePO(data.po));
         setDraft(clonePO(data.po));
         setDraftRequestId(data.id);
@@ -317,7 +283,7 @@ export default function RequestReviewPage() {
         setWarningsExpanded(false);
         setWarningTarget(null);
         setDuplicateOrder(null);
-    }, [requestQuery.data]);
+    }, [requestQuery.data, savedPO, draft]);
 
     useEffect(() => {
         const data = requestQuery.data;
@@ -346,18 +312,27 @@ export default function RequestReviewPage() {
             target,
             note,
             productId,
+            conversion,
+            priceBasisConfirmed,
         }: {
             target: ResolveTarget;
             note: string | null;
             productId: number | null;
+            conversion?: UnitConversion;
+            priceBasisConfirmed?: true;
         }) =>
             resolveLine(requestId, target.lineNumber, {
                 issue: target.issue,
                 action: target.action,
                 note,
                 ...(productId !== null ? { productId } : {}),
+                ...(conversion ? { conversion } : {}),
+                ...(priceBasisConfirmed ? { priceBasisConfirmed } : {}),
             }),
         onSuccess: (updated: RequestDetails) => applyResolution(updated),
+        onError: (_error, { target }) => {
+            if (target.action === 'CONFIRM_CONVERSION') void requestQuery.refetch();
+        },
     });
 
     const resolvingCustomer = useMutation({
@@ -471,9 +446,16 @@ export default function RequestReviewPage() {
         (requestQuery.data?.customerIssues.length ?? 0);
     const resolveDisabledReason = isDirty
         ? t('review.resolutions.saveFirst')
-        : saving.isPending || deciding
+        : saving.isPending || deciding || resolving.isPending || resolvingCustomer.isPending
           ? t('review.resolutions.busy')
           : null;
+    const failedTarget = resolving.isError ? resolving.variables?.target : undefined;
+    const conversionError = failedTarget?.action === 'CONFIRM_CONVERSION'
+        ? {
+              lineNumber: failedTarget.lineNumber,
+              message: getSafeErrorMessage(resolving.error) || t('review.resolutions.failed'),
+          }
+        : undefined;
     const blocker = useBlocker(
         ({ currentLocation, nextLocation }) =>
             !allowDecisionNavigationRef.current && isDirty && currentLocation.pathname !== nextLocation.pathname,
@@ -1089,13 +1071,19 @@ export default function RequestReviewPage() {
                                                 resolutions={request.resolutions}
                                                 onResolve={
                                                     editable
-                                                        ? (lineNumber, issue, action) => {
+                                                        ? (lineNumber, issue, action, confirmation) => {
                                                               resolving.reset();
-                                                              setResolveTarget({ lineNumber, issue, action });
+                                                              const target = { lineNumber, issue, action };
+                                                              if (confirmation) {
+                                                                  resolving.mutate({ target, note: null, productId: null, ...confirmation });
+                                                              } else {
+                                                                  setResolveTarget(target);
+                                                              }
                                                           }
                                                         : undefined
                                                 }
                                                 resolveDisabledReason={resolveDisabledReason}
+                                                conversionError={conversionError}
                                             />
                                             <div className="po-review-totals" data-review-path="totals" tabIndex={-1}>
                                                 <ReviewFields

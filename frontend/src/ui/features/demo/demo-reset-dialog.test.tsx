@@ -66,7 +66,7 @@ describe('demo reset dialog', () => {
         expect(screen.getByText('Are you sure you want to reset demo data?')).toBeInTheDocument();
         expect(
             screen.getByText(
-                'Deletes all requests, purchase orders, documents, customer emails and Gmail sync history. Products, customers and the Gmail connection are kept.',
+                'This will delete all customers and delivery addresses, requests, purchase orders, delivery plans, uploaded documents, and imported Gmail history. Products and their images will be restored to the original Henkel catalog. Your Gmail account will stay connected.',
             ),
         ).toBeInTheDocument();
         expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
@@ -99,7 +99,16 @@ describe('demo reset dialog', () => {
         expect(resultPanel).not.toHaveTextContent(/Gmail/i);
         expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
         await waitFor(() => expect(onCompleted).toHaveBeenCalledOnce());
-        for (const key of [['requests'], ['purchase-orders'], ['processing'], ['documents'], ['gmail', 'status']]) {
+        for (const key of [
+            ['requests'],
+            ['purchase-orders'],
+            ['processing'],
+            ['documents'],
+            ['customer-master'],
+            ['customers'],
+            ['products'],
+            ['gmail', 'status'],
+        ]) {
             expect(invalidation).toHaveBeenCalledWith({ queryKey: key });
         }
         expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument();

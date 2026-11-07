@@ -4,10 +4,11 @@ from dataclasses import asdict
 from ipaddress import ip_address
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 
 from ...api.errors import ApiException
 from ...api.schema import ApiSchema
+from .sample_pdfs import business_today, generate_archive
 from .service import DemoResetService, ResetBusy
 
 router = APIRouter(prefix="/demo", tags=["demo"])
@@ -61,3 +62,16 @@ def reset_demo_data(
     except ResetBusy as exc:
         raise ApiException(409, "Reset is busy", str(exc), "demo.busy") from exc
     return DemoResetResponse.model_validate(asdict(result), by_name=True)
+
+
+@router.get("/purchase-orders.zip")
+def download_sample_purchase_orders() -> Response:
+    reference = business_today()
+    return Response(
+        generate_archive(reference),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="purchase-orders-{reference.isoformat()}.zip"',
+            "Cache-Control": "no-store",
+        },
+    )

@@ -13,8 +13,7 @@ from ...infra.database.models.orders import PORequest, PORequestItem
 from ...infra.database.models.products import Product
 from ...infra.database.models.resolutions import PoLineResolution
 from ..customers.matching import customer_issues, find_address
-from ..line_checks.contracts import LineCheck
-from ..line_checks.rules import BLOCKING_ISSUES
+from ..line_checks.contracts import UnitConversion
 from ..line_checks.service import decimal_text, load_line_checks, normalize_code, refresh_line_checks
 from .contracts import CustomerResolutionBody, LineResolution, ResolutionBody
 
@@ -33,6 +32,7 @@ def _record(
     old_value: str | None = None,
     new_value: str | None = None,
     note: str | None = None,
+    unit_conversion: UnitConversion | None = None,
 ) -> None:
     session.add(
         PoLineResolution(
@@ -44,6 +44,7 @@ def _record(
             old_value=old_value,
             new_value=new_value,
             note=note,
+            unit_conversion=unit_conversion.model_dump(mode="json", by_alias=True) if unit_conversion else None,
             created_at=now,
         )
     )
@@ -75,7 +76,7 @@ def apply_resolution(
             "requests.issue_not_present",
         )
 
-    record = {"now": now, "note": body.note}
+    record: dict[str, Any] = {}
     match body.action:
         case "USE_OUR_PRICE":
             old = decimal_text(item.unit_price)
@@ -102,44 +103,36 @@ def apply_resolution(
         case "KEEP_AS_ORDERED":
             kept = decimal_text(item.quantity)
             record |= {"field": "quantity", "old_value": kept, "new_value": kept}
+        case "CONFIRM_CONVERSION":
+            conversion = check.unit_conversion
+            if conversion is None or body.conversion != conversion:
+                raise ApiException(
+                    409,
+                    "Conversion changed",
+                    "Refresh the request and review the current unit conversion before confirming.",
+                    "requests.conversion_changed",
+                )
+            if conversion.requires_price_basis_confirmation and body.price_basis_confirmed is not True:
+                raise ApiException(
+                    422,
+                    "Price basis unconfirmed",
+                    "Verify which unit the quoted price applies to before confirming.",
+                    "requests.price_basis_unconfirmed",
+                )
+            item.uom = conversion.standard_unit
+            item.quantity = conversion.quantity
+            item.unit_price = conversion.unit_price
+            record["unit_conversion"] = conversion
         case "REMOVE_LINE":
             # Keep a readable trace of what was removed; the line itself is deleted.
             removed = item.description or item.product_code
             record |= {"old_value": removed[:255] if removed else None}
 
-    _record(session, request_id, line_number, body.issue, body.action, **record)
+    _record(session, request_id, line_number, body.issue, body.action, now=now, note=body.note, **record)
     if body.action == "REMOVE_LINE":
         session.execute(delete(PORequestItem).where(PORequestItem.id == item.id))
     session.flush()
     refresh_line_checks(session, request_id, now=now)
-
-
-def open_blocking_issues(checks: list[LineCheck]) -> int:
-    return sum(1 for check in checks for issue in check.open_issues if issue in BLOCKING_ISSUES)
-
-
-def log_untouched_warnings(session: Session, request_id: int, checks: list[LineCheck], *, now: datetime) -> None:
-    """On acceptance, shipper and unit warnings nobody acted on are recorded as kept as ordered."""
-    quantities = {
-        item.line_number: decimal_text(item.quantity)
-        for item in session.scalars(select(PORequestItem).where(PORequestItem.request_id == request_id))
-    }
-    for check in checks:
-        for issue in check.open_issues:
-            if issue in BLOCKING_ISSUES:
-                continue
-            quantity = quantities.get(check.line_number)
-            _record(
-                session,
-                request_id,
-                check.line_number,
-                issue,
-                "KEEP_AS_ORDERED",
-                now=now,
-                field="quantity",
-                old_value=quantity,
-                new_value=quantity,
-            )
 
 
 def guard_flagged_edits(session: Session, request_id: int, items: list[dict[str, Any]]) -> None:
@@ -184,6 +177,7 @@ def load_resolutions(session: Session, request_id: int) -> list[LineResolution]:
                 "old_value": resolution.old_value,
                 "new_value": resolution.new_value,
                 "note": resolution.note,
+                "unit_conversion": resolution.unit_conversion,
                 "created_at": resolution.created_at.replace(tzinfo=UTC),
             },
             by_name=True,
@@ -211,7 +205,7 @@ def apply_customer_resolution(
             "This request no longer has that issue. Refresh the request and try again.",
             "requests.issue_not_present",
         )
-    record = {"now": now, "note": body.note}
+    record: dict[str, Any] = {}
     match body.action:
         case "LINK_CUSTOMER":
             customer = session.get(Customer, body.customer_id)
@@ -290,5 +284,5 @@ def apply_customer_resolution(
         address = find_address(session, request.customer_id, request.ship_to_address)
         if address is not None:
             request.ship_to_address_id = address.id
-    _record(session, request.id, None, body.issue, body.action, **record)
+    _record(session, request.id, None, body.issue, body.action, now=now, note=body.note, **record)
     session.flush()

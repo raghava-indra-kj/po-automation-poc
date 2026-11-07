@@ -21,8 +21,12 @@ EXPECTED_TABLES = {
     "po_request_items",
     "purchase_orders",
     "purchase_order_items",
+    "delivery_plans",
+    "planned_deliveries",
+    "planned_delivery_items",
     "products",
     "product_discount_slabs",
+    "product_unit_conversions",
     "po_line_checks",
     "po_line_resolutions",
     "outbound_emails",
@@ -69,7 +73,7 @@ ITEM_FIELDS = {
 }
 
 
-def test_ten_tables_registered_and_mapper_relationships_resolve() -> None:
+def test_tables_registered_and_mapper_relationships_resolve() -> None:
     assert set(Base.metadata.tables) == EXPECTED_TABLES
     configure_mappers()
 
@@ -87,7 +91,11 @@ def test_fixed_header_and_item_shapes_agree_between_draft_and_confirmed() -> Non
     assert ITEM_FIELDS.issubset(draft_items)
     assert ITEM_FIELDS.issubset(confirmed_items)
     assert draft_items - {"id", "request_id"} == ITEM_FIELDS
-    assert confirmed_items - {"id", "purchase_order_id", "product_id"} == ITEM_FIELDS
+    assert confirmed_items - {"id", "purchase_order_id", "product_id"} == ITEM_FIELDS | {
+        "planning_uom",
+        "shipper_size_snapshot",
+        "packing_policy",
+    }
 
 
 def test_accepted_required_fields_enforced_by_database() -> None:
@@ -182,7 +190,15 @@ def test_relationship_delete_policies() -> None:
         ("purchase_orders", "source_request_id", "po_requests"): "RESTRICT",
         ("purchase_order_items", "purchase_order_id", "purchase_orders"): "CASCADE",
         ("purchase_order_items", "product_id", "products"): "RESTRICT",
+        ("delivery_plans", "purchase_order_id", "purchase_orders"): "RESTRICT",
+        ("planned_deliveries", "plan_id", "delivery_plans"): "RESTRICT",
+        ("planned_deliveries", "purchase_order_id", "delivery_plans"): "RESTRICT",
+        ("planned_delivery_items", "planned_delivery_id", "planned_deliveries"): "RESTRICT",
+        ("planned_delivery_items", "purchase_order_id", "planned_deliveries"): "RESTRICT",
+        ("planned_delivery_items", "purchase_order_item_id", "purchase_order_items"): "RESTRICT",
+        ("planned_delivery_items", "purchase_order_id", "purchase_order_items"): "RESTRICT",
         ("product_discount_slabs", "product_id", "products"): "CASCADE",
+        ("product_unit_conversions", "product_id", "products"): "CASCADE",
         ("po_line_checks", "request_item_id", "po_request_items"): "CASCADE",
         ("po_line_checks", "product_id", "products"): "SET NULL",
         ("po_line_resolutions", "request_id", "po_requests"): "CASCADE",

@@ -20,6 +20,7 @@ type RequestItemsEditorProps = {
     displayValue: boolean;
     onChange: (items: POItem[]) => void;
     errors: Record<string, string>;
+    responsiveTiles?: boolean;
     warningTarget?: WarningTarget | null;
     /** Results for the saved lines, matched to draft lines by line number. */
     lineChecks?: LineCheck[];
@@ -27,6 +28,7 @@ type RequestItemsEditorProps = {
     /** Omitted when lines can no longer be resolved, e.g. after a decision. */
     onResolve?: LineResolveHandler;
     resolveDisabledReason?: string | null;
+    conversionError?: { lineNumber: number; message: string };
 };
 
 /** On flagged lines these change only through resolution actions, so every change is recorded. */
@@ -41,8 +43,8 @@ export const itemFieldConfig: {
     maxLength?: number;
     required?: boolean;
 }[] = [
-    { key: 'productCode', titleKey: 'review.items.productCode', maxLength: 100 },
     { key: 'description', titleKey: 'review.items.description', kind: 'multiline', maxLength: 10000, required: true },
+    { key: 'productCode', titleKey: 'review.items.productCode', maxLength: 100 },
     { key: 'hsnCode', titleKey: 'review.items.hsnCode', maxLength: 20 },
     { key: 'quantity', titleKey: 'review.items.quantity', kind: 'decimal', required: true },
     { key: 'uom', titleKey: 'review.items.uom', maxLength: 40 },
@@ -59,11 +61,13 @@ export function RequestItemsEditor({
     displayValue,
     onChange,
     errors,
+    responsiveTiles = false,
     warningTarget,
     lineChecks = [],
     resolutions = [],
     onResolve,
     resolveDisabledReason,
+    conversionError,
 }: RequestItemsEditorProps) {
     const { t } = useTranslation(commonNamespace);
     const detailsId = useId();
@@ -94,6 +98,9 @@ export function RequestItemsEditor({
         onChange([...items, newReviewItem(items)]);
         setSelectedIndex(items.length);
     }
+    function toggleDetails(index: number) {
+        setSelectedIndex((current) => (current === index ? null : index));
+    }
     function removeItem(index: number) {
         if (isReadOnly) return;
         // The backend identifies draft rows by lineNumber; preserve remaining numbers rather than changing identities.
@@ -103,8 +110,63 @@ export function RequestItemsEditor({
         );
     }
 
+    function renderDetails(id: string) {
+        if (!selected || currentIndex === null) return null;
+        return (
+            <div
+                id={id}
+                className="po-review-item-details"
+                role="region"
+                aria-label={t('review.items.editLine', {
+                    number: selected.lineNumber,
+                })}
+            >
+                {checksByLine.has(selected.lineNumber) && (
+                    <LineCheckDetails
+                        check={checksByLine.get(selected.lineNumber)!}
+                        item={selected}
+                        resolutions={resolutions.filter(
+                            (resolution) =>
+                                resolution.lineNumber === selected.lineNumber,
+                        )}
+                        onResolve={onResolve}
+                        resolveDisabledReason={resolveDisabledReason}
+                        conversionError={conversionError?.lineNumber === selected.lineNumber ? conversionError.message : undefined}
+                    />
+                )}
+                <div className="po-review-item-field-grid">
+                    {itemFieldConfig.map((config) => {
+                        const { key } = config;
+                        if (displayValue && key === 'uom') return null;
+                        const path = 'items[' + currentIndex + '].' + key;
+                        const value = displayValue && key === 'quantity' && (selected.quantity !== null || selected.uom?.trim())
+                            ? formatRequestQuantity(selected.quantity, selected.uom)
+                            : selected[key];
+                        return (
+                            <ReviewField
+                                key={path}
+                                label={t(config.titleKey)}
+                                path={path}
+                                value={value}
+                                kind={config.kind}
+                                maximumFractionDigits={key === 'unitPrice' ? 4 : undefined}
+                                maxLength={config.maxLength}
+                                required={config.required}
+                                isReadOnly={isReadOnly || (LOCKED_WHEN_FLAGGED.has(key) && isFlagged(selected.lineNumber))}
+                                displayValue={displayValue}
+                                className={key === 'description' ? 'po-review-field-wide' : undefined}
+                                onChange={(next) => updateField(key, next)}
+                                error={errors[path]}
+                            />
+                        );
+                    })}
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <div className="po-review-items-wrapper" data-review-path="items" tabIndex={-1}>
+        <div className="po-review-items-wrapper" data-responsive-tiles={responsiveTiles || undefined} data-review-path="items" tabIndex={-1}>
             {!isReadOnly && (
                 <div className="po-review-items-toolbar">
                     <Button size="sm" variant="secondary" onPress={addItem} isDisabled={items.length >= 500}>
@@ -138,105 +200,14 @@ export function RequestItemsEditor({
                                         className="po-review-item-detail-row"
                                     >
                                         <Table.Cell colSpan={4}>
-                                            {selected && currentIndex !== null && (
-                                                <div
-                                                    id={detailsId}
-                                                    className="po-review-item-details"
-                                                    role="region"
-                                                    aria-label={t('review.items.editLine', {
-                                                        number: selected.lineNumber,
-                                                    })}
-                                                >
-                                                    {checksByLine.has(selected.lineNumber) && (
-                                                        <LineCheckDetails
-                                                            check={checksByLine.get(selected.lineNumber)!}
-                                                            item={selected}
-                                                            resolutions={resolutions.filter(
-                                                                (resolution) =>
-                                                                    resolution.lineNumber === selected.lineNumber,
-                                                            )}
-                                                            onResolve={onResolve}
-                                                            resolveDisabledReason={resolveDisabledReason}
-                                                        />
-                                                    )}
-                                                    {(
-                                                        [
-                                                            {
-                                                                title: 'review.items.productGroup',
-                                                                keys: ['description', 'productCode', 'hsnCode'],
-                                                            },
-                                                            {
-                                                                title: 'review.items.quantityGroup',
-                                                                keys: ['quantity', 'uom', 'packSize'],
-                                                            },
-                                                            {
-                                                                title: 'review.items.pricingGroup',
-                                                                keys: ['unitPrice', 'taxRate', 'lineAmount'],
-                                                            },
-                                                        ] as const
-                                                    ).map((group) => (
-                                                        <div
-                                                            className="po-review-item-group po-review-fields-container"
-                                                            key={group.title}
-                                                        >
-                                                            <div className="po-review-field-grid po-review-item-field-grid">
-                                                                {group.keys.map((key) => {
-                                                                    if (displayValue && key === 'uom') return null;
-                                                                    const config = itemFieldConfig.find(
-                                                                        (field) => field.key === key,
-                                                                    )!;
-                                                                    const path = `items[${currentIndex}].${key}`;
-                                                                    return (
-                                                                        <ReviewField
-                                                                            key={path}
-                                                                            label={t(config.titleKey)}
-                                                                            path={path}
-                                                                            value={
-                                                                                displayValue && key === 'quantity'
-                                                                                    ? selected.quantity === null &&
-                                                                                      !selected.uom?.trim()
-                                                                                        ? null
-                                                                                        : formatRequestQuantity(
-                                                                                              selected.quantity,
-                                                                                              selected.uom,
-                                                                                          )
-                                                                                    : selected[key]
-                                                                            }
-                                                                            kind={config.kind}
-                                                                            maximumFractionDigits={
-                                                                                key === 'unitPrice' ? 4 : undefined
-                                                                            }
-                                                                            maxLength={config.maxLength}
-                                                                            required={config.required}
-                                                                            isReadOnly={
-                                                                                isReadOnly ||
-                                                                                (LOCKED_WHEN_FLAGGED.has(key) &&
-                                                                                    isFlagged(selected.lineNumber))
-                                                                            }
-                                                                            displayValue={displayValue}
-                                                                            className={
-                                                                                key === 'description'
-                                                                                    ? 'po-review-field-wide'
-                                                                                    : undefined
-                                                                            }
-                                                                            onChange={(value) =>
-                                                                                updateField(key, value)
-                                                                            }
-                                                                            error={errors[path]}
-                                                                        />
-                                                                    );
-                                                                })}
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
+                                            {renderDetails(detailsId)}
                                         </Table.Cell>
                                     </Table.Row>
                                 ) : (
                                     <Table.Row
                                         id={id}
                                         textValue={item.description || t('review.items.unnamed')}
+                                        onAction={responsiveTiles ? () => toggleDetails(index) : undefined}
                                         className={index === currentIndex ? 'po-review-item-selected' : undefined}
                                     >
                                         <Table.Cell>
@@ -249,7 +220,7 @@ export function RequestItemsEditor({
                                             </div>
                                             <LineCheckFlags check={checksByLine.get(item.lineNumber)} />
                                         </Table.Cell>
-                                        <Table.Cell>
+                                        <Table.Cell className="po-review-item-quantity">
                                             {displayValue
                                                 ? formatRequestQuantity(item.quantity, item.uom)
                                                 : (item.quantity ?? '—')}
@@ -269,11 +240,7 @@ export function RequestItemsEditor({
                                                     )}
                                                     aria-expanded={index === currentIndex}
                                                     aria-controls={index === currentIndex ? detailsId : undefined}
-                                                    onPress={() =>
-                                                        setSelectedIndex((current) =>
-                                                            current === index ? null : index,
-                                                        )
-                                                    }
+                                                    onPress={() => toggleDetails(index)}
                                                 >
                                                     {index === currentIndex ? (
                                                         <ChevronDown size={15} aria-hidden="true" />
@@ -303,6 +270,51 @@ export function RequestItemsEditor({
                     </Table.Content>
                 </Table.ScrollContainer>
             </Table>
+            {responsiveTiles && (
+                <div className="po-review-item-tiles">
+                    {items.length ? (
+                        <ul aria-label={t('review.items.tableLabel')}>
+                            {items.map((item, index) => {
+                                const expanded = currentIndex === index;
+                                const tileDetailsId = detailsId + '-tile';
+                                const summaryId = detailsId + '-tile-summary-' + item.lineNumber;
+                                return (
+                                    <li key={item.lineNumber}>
+                                        <button
+                                            type="button"
+                                            className="po-review-item-tile"
+                                            aria-label={t(expanded ? 'review.items.hideLine' : 'review.items.expandLine', {
+                                                number: item.lineNumber,
+                                            })}
+                                            aria-describedby={summaryId}
+                                            aria-expanded={expanded}
+                                            aria-controls={expanded ? tileDetailsId : undefined}
+                                            onClick={() => toggleDetails(index)}
+                                        >
+                                            <span id={summaryId} className="po-review-item-tile-copy">
+                                                <strong>{item.description || t('review.items.unnamed')}</strong>
+                                                <span className="po-review-item-tile-meta">
+                                                    <span>{item.productCode || t('review.items.line', { number: item.lineNumber })}</span>
+                                                    <span>
+                                                        <span aria-hidden="true">· </span>
+                                                        {formatRequestQuantity(item.quantity, item.uom)}
+                                                    </span>
+                                                </span>
+                                            </span>
+                                            <span className="po-review-item-tile-chevron" aria-hidden="true">
+                                                {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                                            </span>
+                                        </button>
+                                        {expanded && renderDetails(tileDetailsId)}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    ) : (
+                        <div className="po-review-items-empty">{t('review.items.noItems')}</div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

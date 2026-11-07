@@ -13,7 +13,7 @@ from test_po_review_api import assert_problem
 
 import po_automation.app as app_module
 from po_automation.config import Settings
-from po_automation.infra.database.models.products import Product, ProductDiscountSlab
+from po_automation.infra.database.models.products import Product, ProductDiscountSlab, ProductUnitConversion
 
 PRODUCTS = "/api/v1/products"
 
@@ -36,6 +36,7 @@ def application(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             processing_enabled=False,
             ai_enabled=False,
             document_storage_dir=tmp_path / "documents",
+            product_image_dir=tmp_path / "product-images",
         )
     )
     with TestClient(app) as client:
@@ -100,6 +101,33 @@ def test_product_without_slabs_is_allowed(application) -> None:
     client, _factory = application
     created = create_product(client, discountSlabs=[])
     assert created["discountSlabs"] == []
+    assert created["unitConversions"] == []
+
+
+def test_unit_conversions_are_product_specific_and_survive_omitted_updates(application) -> None:
+    client, factory = application
+    created = create_product(
+        client,
+        unitConversions=[{"alternateUnit": "  Full  carton ", "factor": "24.5"}],
+    )
+    assert created["unitConversions"] == [{"alternateUnit": "Full  carton", "factor": "24.500000"}]
+    other = create_product(client, sku="OTHER", unitConversions=[{"alternateUnit": "full carton", "factor": "6"}])
+    assert other["unitConversions"] == [{"alternateUnit": "full carton", "factor": "6.000000"}]
+
+    url = f"{PRODUCTS}/{created['id']}"
+    updated = client.put(url, json=product_body(name="Updated"))
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["unitConversions"] == created["unitConversions"]
+    assert_problem(client.put(url, json=product_body(uom="Carton")), "products.conversions_required", 422)
+    assert client.get(url).json()["uom"] == "Bottle"
+
+    cleared = client.put(url, json=product_body(uom="Carton", unitConversions=[]))
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["uom"] == "Carton"
+    assert cleared.json()["unitConversions"] == []
+    assert client.delete(f"{PRODUCTS}/{other['id']}").status_code == 204
+    with factory() as session:
+        assert session.scalar(select(func.count()).select_from(ProductUnitConversion)) == 0
 
 
 def test_list_products_searches_sku_and_name_with_paging(application) -> None:
@@ -112,6 +140,7 @@ def test_list_products_searches_sku_and_name_with_paging(application) -> None:
     assert everything["total"] == 3
     assert [item["sku"] for item in everything["items"]] == ["DEMO-BC750-20KG", "DEMO-L243-050", "DEMO-L638-050"]
     assert "discountSlabs" not in everything["items"][0]
+    assert "unitConversions" not in everything["items"][0]
 
     by_sku = client.get(PRODUCTS, params={"search": "l638"}).json()
     assert [item["sku"] for item in by_sku["items"]] == ["DEMO-L638-050"]
@@ -203,6 +232,16 @@ def test_unknown_product_returns_not_found(application) -> None:
         {"shipperSize": 0},
         {"listPrice": "-1"},
         {"listPrice": "1.12345"},
+        {"unitConversions": [{"alternateUnit": " ", "factor": "1"}]},
+        {"unitConversions": [{"alternateUnit": " bottle ", "factor": "1"}]},
+        {"unitConversions": [{"alternateUnit": "Case", "factor": "0"}]},
+        {"unitConversions": [{"alternateUnit": "Case", "factor": "0.1234567"}]},
+        {
+            "unitConversions": [
+                {"alternateUnit": " Full Carton ", "factor": "24"},
+                {"alternateUnit": "full   carton", "factor": "30"},
+            ]
+        },
         {"discountSlabs": [{"minQuantity": "0", "maxQuantity": None, "discountPct": "5"}]},
         {"discountSlabs": [{"minQuantity": "10", "maxQuantity": "5", "discountPct": "5"}]},
         {"discountSlabs": [{"minQuantity": "1", "maxQuantity": None, "discountPct": "100.01"}]},

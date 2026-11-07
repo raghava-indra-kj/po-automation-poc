@@ -70,9 +70,6 @@
             .parties .name {
                 font-weight: 600;
             }
-            .parties .gstin {
-                margin-top: 3pt;
-            }
             .address {
                 white-space: pre-line;
             }
@@ -167,7 +164,10 @@
     </head>
     <body>
         <header>
-            <h1>Purchase Order</h1>
+            <div>
+                <h1>Purchase Order</h1>
+
+            </div>
             <div class="po-number">
                 <span class="label">PO Number</span>
                 <strong>$po_number</strong>
@@ -185,13 +185,11 @@
                 <h2>Customer</h2>
                 <div class="name">$buyer_name</div>
                 <div class="address">$buyer_address</div>
-                <div class="gstin"><span class="label">GSTIN</span> $buyer_gstin</div>
             </div>
             <div>
                 <h2>Supplier</h2>
                 <div class="name">$supplier_name</div>
                 <div class="address">$supplier_address</div>
-                <div class="gstin"><span class="label">GSTIN</span> $supplier_gstin</div>
             </div>
         </section>
 
@@ -235,7 +233,7 @@ $item_rows
                 <tr><td>Discount Amount</td><td>$discount_amount</td></tr>
                 <tr><td>Tax Rate</td><td>$tax_rate</td></tr>
                 <tr><td>Tax Amount</td><td>$tax_amount</td></tr>
-                <tr class="grand"><td>Grand Total</td><td>₹$grand_total</td></tr>
+                <tr class="grand"><td>Grand Total</td><td>$grand_total</td></tr>
             </table>
         </section>
 

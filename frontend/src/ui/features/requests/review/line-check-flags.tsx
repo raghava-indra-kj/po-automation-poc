@@ -1,15 +1,8 @@
 import { Button, Chip } from '@heroui/react';
-import {
-    AlertTriangle,
-    CheckCircle2,
-    CircleAlert,
-    CircleCheck,
-    CircleDashed,
-    CircleX,
-    ShieldCheck,
-} from 'lucide-react';
-import { useId } from 'react';
+import { CheckCircle2, CircleAlert, CircleCheck, CircleDashed, CircleX, ShieldCheck } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
 import type { LineCheck } from '@/infra/api/po-automation/contracts/line-checks';
 import {
@@ -17,12 +10,14 @@ import {
     type LineIssue,
     type LineResolution,
     type ResolutionAction,
+    type UnitConversion,
 } from '@/infra/api/po-automation/contracts/resolutions';
 import { formatINRAmount } from '@/core/formatting/currency';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestQuantity } from '../requests-format';
-import { isLineLocked, lineIssueKey, lineIssueSeverity, openIssues, summarizeLineChecks } from './line-check-issues';
+import { isLineLocked, lineIssueKey, openIssues, summarizeLineChecks } from './line-check-issues';
 import { ResolutionHistory, resolutionActionKey } from './resolution-history';
+import { conversionUnitLabel, formatConversionValues } from './unit-conversion-format';
 import './line-checks.css';
 
 /** Flags for an item row: only problems are shown, so a line without flags passed its checks. */
@@ -44,12 +39,7 @@ export function LineCheckFlags({ check }: { check: LineCheck | undefined }) {
     return (
         <div className="po-line-check-flags">
             {openIssues(check).map((issue) => (
-                <Chip
-                    key={issue}
-                    size="sm"
-                    variant="soft"
-                    color={lineIssueSeverity[issue] === 'blocking' ? 'danger' : 'warning'}
-                >
+                <Chip key={issue} size="sm" variant="soft" color="danger">
                     {t(`review.checks.flags.${lineIssueKey[issue]}`)}
                 </Chip>
             ))}
@@ -64,7 +54,112 @@ export function LineCheckFlags({ check }: { check: LineCheck | undefined }) {
 
 type CheckState = 'pass' | 'fail' | 'skip';
 
-export type LineResolveHandler = (lineNumber: number, issue: LineIssue, action: ResolutionAction) => void;
+export type LineResolveHandler = (
+    lineNumber: number,
+    issue: LineIssue,
+    action: ResolutionAction,
+    confirmation?: { conversion: UnitConversion; priceBasisConfirmed?: true },
+) => void;
+
+function UnitConversionDetails({
+    check,
+    item,
+    isDisabled,
+    error,
+    onResolve,
+}: {
+    check: LineCheck;
+    item: POItem;
+    isDisabled: boolean;
+    error?: string;
+    onResolve: LineResolveHandler;
+}) {
+    const { t } = useTranslation(commonNamespace);
+    const [priceBasisConfirmed, setPriceBasisConfirmed] = useState(false);
+    const conversion = check.unitConversion;
+    const problem = check.unitConversionProblem ?? (item.uom?.trim() ? 'MISSING_RULE' : 'MISSING_UNIT');
+    return (
+        <div className="po-line-conversion" role="group" aria-label={t('review.conversion.title')}>
+            {conversion ? (
+                <dl className="po-line-conversion-values">
+                    <div>
+                        <dt>{t('review.conversion.asReceived')}</dt>
+                        <dd>
+                            {formatConversionValues(
+                                t,
+                                conversion.sourceQuantity,
+                                conversion.alternateUnit,
+                                conversion.sourceUnitPrice,
+                                !conversion.requiresPriceBasisConfirmation || priceBasisConfirmed,
+                            )}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{t('review.conversion.afterConversion')}</dt>
+                        <dd>
+                            {formatConversionValues(
+                                t,
+                                conversion.quantity,
+                                conversion.standardUnit,
+                                conversion.unitPrice,
+                            )}
+                        </dd>
+                    </div>
+                </dl>
+            ) : (
+                <p>{t(`review.conversion.problems.${problem}`, { from: item.uom, to: check.productUom })}</p>
+            )}
+            {conversion?.requiresPriceBasisConfirmation && (
+                <label className="po-line-conversion-basis">
+                    <input
+                        type="checkbox"
+                        checked={priceBasisConfirmed}
+                        disabled={isDisabled}
+                        onChange={(event) => setPriceBasisConfirmed(event.target.checked)}
+                    />
+                    {t('review.conversion.confirmPriceBasis', {
+                        unit: conversionUnitLabel(t, conversion.alternateUnit),
+                    })}
+                </label>
+            )}
+            <div className="po-line-check-action-buttons po-line-conversion-actions">
+                {conversion && (
+                    <Button
+                        size="sm"
+                        variant="primary"
+                        isDisabled={isDisabled || (conversion.requiresPriceBasisConfirmation && !priceBasisConfirmed)}
+                        onPress={() =>
+                            onResolve(check.lineNumber, 'UNIT_MISMATCH', 'CONFIRM_CONVERSION', {
+                                conversion,
+                                ...(priceBasisConfirmed ? { priceBasisConfirmed: true } : {}),
+                            })
+                        }
+                    >
+                        {t('review.resolutions.actions.confirmConversion')}
+                    </Button>
+                )}
+                {check.productId !== null && (
+                    <Link to={`/products?edit=${check.productId}`} target="_blank" rel="noopener noreferrer">
+                        {t('review.conversion.viewProduct')}
+                    </Link>
+                )}
+                <Button
+                    size="sm"
+                    variant="danger-soft"
+                    isDisabled={isDisabled}
+                    onPress={() => onResolve(check.lineNumber, 'UNIT_MISMATCH', 'REMOVE_LINE')}
+                >
+                    {t('review.resolutions.actions.removeLine')}
+                </Button>
+            </div>
+            {error && (
+                <p role="alert" className="po-line-conversion-error">
+                    {error}
+                </p>
+            )}
+        </div>
+    );
+}
 
 /** What the line was compared with, the actions that resolve its open issues, and what was already done. */
 export function LineCheckDetails({
@@ -73,6 +168,7 @@ export function LineCheckDetails({
     resolutions,
     onResolve,
     resolveDisabledReason,
+    conversionError,
 }: {
     check: LineCheck;
     item: POItem;
@@ -80,11 +176,19 @@ export function LineCheckDetails({
     /** Omitted when the request can no longer be changed. */
     onResolve?: LineResolveHandler;
     resolveDisabledReason?: string | null;
+    conversionError?: string;
 }) {
     const { t } = useTranslation(commonNamespace);
     const headingId = useId();
     const matched = check.productMatchStatus === 'MATCHED';
     const open = openIssues(check);
+    const needsConversion = open.includes('UNIT_MISMATCH');
+    const conversionConfirmed = resolutions.some(
+        ({ unitConversion }) =>
+            unitConversion?.productId === check.productId &&
+            formatRequestQuantity(unitConversion.quantity, unitConversion.standardUnit) ===
+                formatRequestQuantity(item.quantity, item.uom),
+    );
     // Every check is a point: passed, failed, or not checked (for example when the line has no quantity).
     const points: { key: string; label: string; text: string; state: CheckState }[] = [];
     const labels = {
@@ -112,7 +216,12 @@ export function LineCheckDetails({
     const slab = Number(check.discountPct ?? 0);
     const slabText = slab > 0 ? ` ${t('review.checks.price.slab', { discount: `${slab}%` })}` : '';
     if (!matched) point('price', waiting, 'skip');
-    else if (check.priceStatus === 'NOT_CHECKED') point('price', t('review.checks.price.notChecked'), 'skip');
+    else if (check.priceStatus === 'NOT_CHECKED')
+        point(
+            'price',
+            t(needsConversion ? 'review.conversion.checkAfterConversion' : 'review.checks.price.notChecked'),
+            'skip',
+        );
     else if (check.priceStatus === 'MATCH')
         point('price', t('review.checks.price.pass', { price, slab: slabText }), 'pass');
     else if (check.priceStatus === 'MISSING_PO_PRICE')
@@ -133,7 +242,12 @@ export function LineCheckDetails({
 
     const quantity = formatRequestQuantity(item.quantity, null);
     if (!matched) point('quantity', waiting, 'skip');
-    else if (check.quantityStatus === 'NOT_CHECKED') point('quantity', t('review.checks.quantity.notChecked'), 'skip');
+    else if (check.quantityStatus === 'NOT_CHECKED')
+        point(
+            'quantity',
+            t(needsConversion ? 'review.conversion.checkAfterConversion' : 'review.checks.quantity.notChecked'),
+            'skip',
+        );
     else if (check.quantityStatus === 'FULL_SHIPPERS')
         point('quantity', t('review.checks.quantity.pass', { quantity, size: check.shipperSize }), 'pass');
     else if (check.quantityStatus === 'BELOW_ONE_SHIPPER')
@@ -151,17 +265,19 @@ export function LineCheckDetails({
 
     if (!matched) point('unit', waiting, 'skip');
     else if (check.unitStatus === 'MATCH')
-        point('unit', t('review.checks.unit.pass', { unit: check.productUom }), 'pass');
+        point(
+            'unit',
+            conversionConfirmed
+                ? t('review.conversion.confirmed')
+                : t('review.checks.unit.pass', { unit: check.productUom }),
+            'pass',
+        );
+    else if (needsConversion && !item.uom?.trim()) point('unit', t('review.conversion.problems.MISSING_UNIT'), 'fail');
     else if (check.unitStatus === 'MISMATCH')
         point('unit', t('review.checks.unit.mismatch', { ordered: item.uom, unit: check.productUom }), 'fail');
     else point('unit', t('review.checks.unit.notChecked'), 'skip');
 
-    // The accent shows the most serious issue still open on the line.
-    const tone = open.some((issue) => lineIssueSeverity[issue] === 'blocking')
-        ? 'is-blocking'
-        : open.length > 0
-          ? 'is-warning'
-          : 'is-clear';
+    const tone = open.length > 0 ? 'is-blocking' : 'is-clear';
 
     return (
         <section className={`po-line-check-details ${tone}`} aria-labelledby={headingId}>
@@ -186,31 +302,43 @@ export function LineCheckDetails({
             </ul>
             {onResolve && open.length > 0 && (
                 <div className="po-line-check-actions">
-                    {open.map((issue) => (
-                        <div
-                            key={issue}
-                            className="po-line-check-action-row"
-                            role="group"
-                            aria-label={t('review.resolutions.resolveIssue', {
-                                issue: t(`review.checks.flags.${lineIssueKey[issue]}`),
-                            })}
-                        >
-                            <span>{t(`review.checks.flags.${lineIssueKey[issue]}`)}</span>
-                            <div className="po-line-check-action-buttons">
-                                {allowedActions[issue].map((action) => (
-                                    <Button
-                                        key={action}
-                                        size="sm"
-                                        variant={action === 'REMOVE_LINE' ? 'danger-soft' : 'secondary'}
-                                        isDisabled={Boolean(resolveDisabledReason)}
-                                        onPress={() => onResolve(check.lineNumber, issue, action)}
-                                    >
-                                        {t(`review.resolutions.actions.${resolutionActionKey[action]}`)}
-                                    </Button>
-                                ))}
+                    {needsConversion && (
+                        <UnitConversionDetails
+                            key={JSON.stringify(check.unitConversion)}
+                            check={check}
+                            item={item}
+                            isDisabled={Boolean(resolveDisabledReason)}
+                            error={conversionError}
+                            onResolve={onResolve}
+                        />
+                    )}
+                    {open
+                        .filter((issue) => issue !== 'UNIT_MISMATCH')
+                        .map((issue) => (
+                            <div
+                                key={issue}
+                                className="po-line-check-action-row"
+                                role="group"
+                                aria-label={t('review.resolutions.resolveIssue', {
+                                    issue: t(`review.checks.flags.${lineIssueKey[issue]}`),
+                                })}
+                            >
+                                <span>{t(`review.checks.flags.${lineIssueKey[issue]}`)}</span>
+                                <div className="po-line-check-action-buttons">
+                                    {allowedActions[issue].map((action) => (
+                                        <Button
+                                            key={action}
+                                            size="sm"
+                                            variant={action === 'REMOVE_LINE' ? 'danger-soft' : 'secondary'}
+                                            isDisabled={Boolean(resolveDisabledReason)}
+                                            onPress={() => onResolve(check.lineNumber, issue, action)}
+                                        >
+                                            {t(`review.resolutions.actions.${resolutionActionKey[action]}`)}
+                                        </Button>
+                                    ))}
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        ))}
                     {resolveDisabledReason && <p className="po-line-check-hint">{resolveDisabledReason}</p>}
                 </div>
             )}
@@ -231,12 +359,12 @@ export function LineCheckDetails({
 export function LineChecksSummary({ checks, isDirty }: { checks: LineCheck[]; isDirty: boolean }) {
     const { t } = useTranslation(commonNamespace);
     if (checks.length === 0) return null;
-    const { blocking, warnings, kept, linesWithIssues } = summarizeLineChecks(checks);
-    const clear = blocking === 0 && warnings === 0;
-    const Icon = blocking > 0 ? CircleAlert : warnings > 0 ? AlertTriangle : CheckCircle2;
+    const { blocking, kept, linesWithIssues } = summarizeLineChecks(checks);
+    const clear = blocking === 0;
+    const Icon = clear ? CheckCircle2 : CircleAlert;
     return (
         <div
-            className={`po-line-checks-summary ${blocking > 0 ? 'is-blocking' : warnings > 0 ? 'is-warning' : 'is-clear'}`}
+            className={`po-line-checks-summary ${clear ? 'is-clear' : 'is-blocking'}`}
             role="status"
             aria-label={t('review.checks.title')}
         >
@@ -253,7 +381,6 @@ export function LineChecksSummary({ checks, isDirty }: { checks: LineCheck[]; is
                     <span>
                         {[
                             blocking > 0 ? t('review.checks.summary.blocking', { count: blocking }) : null,
-                            warnings > 0 ? t('review.checks.summary.warnings', { count: warnings }) : null,
                             kept > 0 ? t('review.checks.summary.kept', { count: kept }) : null,
                         ]
                             .filter(Boolean)

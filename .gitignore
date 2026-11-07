@@ -3,6 +3,7 @@ space/
 exports/
 /output/
 /tmp/
+/backend/data/product-images/
 
 # Environment and sensitive configuration
 **/.env

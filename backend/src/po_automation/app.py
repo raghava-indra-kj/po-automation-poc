@@ -14,6 +14,7 @@ from .config import Settings, load_settings
 from .features.contact.service import ContactIntakeService
 from .features.contact.upload_boundary import ContactUploadBoundary
 from .features.customers.service import CustomerService
+from .features.delivery_plans.service import DeliveryPlanService
 from .features.demo.service import DemoResetService
 from .features.documents.service import DocumentIngestionService
 from .features.documents.storage import LocalDocumentStorage
@@ -27,8 +28,9 @@ from .features.orders.service import PurchaseOrderService
 from .features.po_processing.service import PODocumentPipeline
 from .features.processing.service import ProcessingService
 from .features.processing.worker import ProcessingWorker
+from .features.products.images import ProductImageStorage
 from .features.products.service import ProductService
-from .infra.ai.client import OpenAICompatibleJsonClient
+from .infra.ai.client import JsonAIClient, OpenAICompatibleJsonClient
 from .infra.database.session import Database
 from .infra.frontend import register_frontend
 from .infra.logging import configure_logging
@@ -77,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     po_pipeline: PODocumentPipeline | None = None
+    client: JsonAIClient | None = None
     if (
         database is not None
         and processing_service is not None
@@ -145,6 +148,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for stage, handler in EmailDelivery(database.session_factory, gmail_oauth).handlers().items():
             processing_worker.register(stage, handler)
 
+    product_service = (
+        ProductService(
+            database.session_factory,
+            ProductImageStorage(resolved.product_image_dir, resolved.product_image_presets_dir),
+        )
+        if database is not None
+        else None
+    )
+
     demo_reset_service = (
         DemoResetService(
             database.session_factory,
@@ -152,6 +164,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             worker=processing_worker,
             ingestion=document_ingestion_service,
             gmail_sync=gmail_sync_service,
+            products=product_service,
         )
         if database is not None and document_ingestion_service is not None
         else None
@@ -185,7 +198,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.processing_worker = processing_worker
     app.state.document_ingestion_service = document_ingestion_service
     app.state.order_service = order_service
-    app.state.product_service = ProductService(database.session_factory) if database is not None else None
+    app.state.delivery_plan_service = (
+        DeliveryPlanService(database.session_factory, ai_client=client) if database is not None else None
+    )
+    app.state.product_service = product_service
     app.state.customer_service = CustomerService(database.session_factory) if database is not None else None
     app.state.po_pipeline = po_pipeline
     app.state.contact_intake_service = (

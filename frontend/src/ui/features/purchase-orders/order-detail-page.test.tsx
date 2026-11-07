@@ -93,6 +93,7 @@ function fixture(changes: Partial<OrderDetails> = {}): OrderDetails {
         resolutions: [],
         customer: null,
         shipToAddress: null,
+        deliveryPlan: null,
         ...changes,
     };
 }
@@ -176,6 +177,7 @@ describe('accepted Purchase Order detail', () => {
             'Customer & Supplier',
             'Billing & Shipping',
             'Items & Totals',
+            'Delivery plan',
             'Delivery & Terms',
         ]);
         const terms = within(screen.getByRole('region', { name: 'Delivery & Terms' }));

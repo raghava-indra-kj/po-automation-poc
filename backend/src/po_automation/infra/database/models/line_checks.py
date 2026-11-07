@@ -43,6 +43,6 @@ class PoLineCheck(IdentifierMixin, Base):
     shipper_size: Mapped[int | None] = mapped_column(UNSIGNED_INT)
     suggested_quantity: Mapped[Decimal | None] = mapped_column(mysql.DECIMAL(18, 3))
     quantity_status: Mapped[str] = mapped_column(String(24), nullable=False)
-    # The PO line's unit compared with the product's unit; a different unit is a warning, never converted.
+    # The PO line's unit compared with the product's unit. The check performs no conversion.
     unit_status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="NOT_CHECKED")
     checked_at: Mapped[datetime] = mapped_column(UTC_DATETIME, nullable=False)

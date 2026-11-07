@@ -296,6 +296,9 @@
 .po-list-table--orders .po-list-delivery-column {
     width: 160px;
 }
+.po-list-table--orders .po-list-delivery-plan-column {
+    width: 180px;
+}
 .po-list-table--orders .po-list-items-column {
     width: 120px;
     text-align: center;
@@ -676,7 +679,7 @@
     max-width: 100%;
 }
 .po-list-table--orders .po-list-table-content {
-    min-width: 1180px;
+    min-width: 1360px;
 }
 .po-list-table--requests .po-list-table-content {
     min-width: 1380px;

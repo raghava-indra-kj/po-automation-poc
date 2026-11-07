@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ProductInput } from '@/infra/api/po-automation/contracts/products';
 import {
     createProduct,
+    saveProductWithImage,
     deleteProduct,
     getProduct,
     listProducts,
@@ -33,8 +34,22 @@ export function useProduct(productId: number | null) {
 export function useSaveProduct() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ id, product }: { id: number | null; product: ProductInput }) =>
-            id === null ? createProduct(product) : updateProduct(id, product),
+        mutationFn: ({
+            id,
+            product,
+            image,
+            removeImage,
+        }: {
+            id: number | null;
+            product: ProductInput;
+            image?: File | null;
+            removeImage?: boolean;
+        }) =>
+            image || removeImage
+                ? saveProductWithImage(id, product, image ?? null, Boolean(removeImage))
+                : id === null
+                  ? createProduct(product)
+                  : updateProduct(id, product),
         onSuccess: async (saved) => {
             queryClient.setQueryData(poQueryKeys.products.detail(saved.id), saved);
             await queryClient.invalidateQueries({ queryKey: poQueryKeys.products.all });

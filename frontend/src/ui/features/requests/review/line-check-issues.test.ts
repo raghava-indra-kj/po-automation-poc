@@ -32,10 +32,9 @@ describe('line check issues', () => {
         expect(isLineLocked(undefined)).toBe(false);
     });
 
-    it('counts a different unit as a warning', () => {
+    it('counts a different unit as blocking', () => {
         expect(summarizeLineChecks([check({ unitStatus: 'MISMATCH', issues: ['UNIT_MISMATCH'] })])).toMatchObject({
-            blocking: 0,
-            warnings: 1,
+            blocking: 1,
         });
     });
 
@@ -50,7 +49,7 @@ describe('line check issues', () => {
         ).toEqual(['NOT_FULL_SHIPPERS']);
     });
 
-    it('counts open product and price problems as blocking and shipper problems as warnings', () => {
+    it('counts all open issues as blocking', () => {
         expect(
             summarizeLineChecks([
                 check({ issues: ['PRICE_MISMATCH', 'NOT_FULL_SHIPPERS'] }),
@@ -59,7 +58,7 @@ describe('line check issues', () => {
                 check({ lineNumber: 4, issues: ['PRICE_MISMATCH'], keptIssues: ['PRICE_MISMATCH'] }),
                 check({ lineNumber: 5 }),
             ]),
-        ).toEqual({ blocking: 2, warnings: 2, kept: 1, linesWithIssues: 3 });
-        expect(summarizeLineChecks([])).toEqual({ blocking: 0, warnings: 0, kept: 0, linesWithIssues: 0 });
+        ).toEqual({ blocking: 4, kept: 1, linesWithIssues: 3 });
+        expect(summarizeLineChecks([])).toEqual({ blocking: 0, kept: 0, linesWithIssues: 0 });
     });
 });

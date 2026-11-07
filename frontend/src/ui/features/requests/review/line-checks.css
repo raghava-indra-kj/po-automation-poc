@@ -21,10 +21,6 @@
     background: color-mix(in oklch, var(--danger) 8%, var(--surface));
     border-color: color-mix(in oklch, var(--danger) 26%, var(--border));
 }
-.po-line-checks-summary.is-warning {
-    background: color-mix(in oklch, var(--warning) 10%, var(--surface));
-    border-color: color-mix(in oklch, var(--warning) 30%, var(--border));
-}
 .po-line-checks-summary.is-clear {
     background: color-mix(in oklch, var(--success) 10%, var(--surface));
     border-color: color-mix(in oklch, var(--success) 28%, var(--border));
@@ -57,9 +53,6 @@
 .po-line-check-details.is-blocking {
     --po-check-accent: var(--danger);
 }
-.po-line-check-details.is-warning {
-    --po-check-accent: var(--warning);
-}
 .po-line-check-details.is-clear {
     --po-check-accent: var(--success);
 }
@@ -85,6 +78,50 @@
 .po-line-check-action-buttons {
     display: flex;
     flex-wrap: wrap;
+    gap: 6px;
+}
+.po-line-conversion {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+.po-line-conversion p {
+    margin: 0;
+}
+.po-line-conversion-values {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: 8px;
+    margin: 0;
+}
+.po-line-conversion-values > div {
+    padding: 8px 10px;
+    border: 1px solid var(--separator);
+    border-radius: 8px;
+    background: var(--surface);
+}
+.po-line-conversion-values dt {
+    color: var(--muted);
+}
+.po-line-conversion-values dd {
+    margin: 2px 0 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+.po-line-conversion-actions {
+    align-items: center;
+    column-gap: 10px;
+}
+.po-line-conversion-actions a {
+    color: var(--accent);
+    text-decoration: underline;
+}
+.po-line-conversion-error {
+    color: var(--danger);
+}
+.po-line-conversion-basis {
+    display: flex;
+    align-items: center;
     gap: 6px;
 }
 .po-line-check-hint {

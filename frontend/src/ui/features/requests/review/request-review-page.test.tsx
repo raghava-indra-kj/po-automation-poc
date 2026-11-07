@@ -1221,29 +1221,169 @@ describe('line checks', () => {
         expect(screen.getByText('Resolve the 1 blocking issue(s) before accepting this PO.')).toBeInTheDocument();
     });
 
-    it('flags a different unit as a warning, explains it and offers to keep the quantity', async () => {
-        const items = fixture().po.items.map((item) => (item.lineNumber === 1 ? { ...item, uom: 'CS' } : item));
+    it.each([false, true])(
+        'confirms and records the displayed conversion (quote basis needs verification: %s)',
+        async (requiresPriceBasisConfirmation) => {
+            const conversion = {
+                productId: 1,
+                alternateUnit: 'Carton',
+                standardUnit: 'Tube',
+                factor: '20',
+                sourceQuantity: '2',
+                sourceUnitPrice: '8400',
+                quantity: '40',
+                unitPrice: '420',
+                requiresPriceBasisConfirmation,
+            };
+            const base = fixture();
+            const items = base.po.items.map((item) =>
+                item.lineNumber === 1
+                    ? {
+                          ...item,
+                          uom: 'Carton',
+                          quantity: '2',
+                          unitPrice: '8400',
+                          lineAmount: requiresPriceBasisConfirmation ? null : '16800',
+                      }
+                    : item,
+            );
+            vi.mocked(getRequest).mockResolvedValue(
+                fixture({
+                    po: { ...base.po, items },
+                    lineChecks: [
+                        check(1, {
+                            productUom: 'Tube',
+                            shipperSize: 20,
+                            unitStatus: 'MISMATCH',
+                            issues: ['UNIT_MISMATCH'],
+                            unitConversion: conversion,
+                            priceStatus: 'NOT_CHECKED',
+                            quantityStatus: 'NOT_CHECKED',
+                        }),
+                        check(2, { shipperSize: 1 }),
+                    ],
+                }),
+            );
+            vi.mocked(resolveLine).mockResolvedValue(
+                fixture({
+                    po: {
+                        ...base.po,
+                        items: [{ ...items[0], uom: 'Tube', quantity: '40', unitPrice: '420' }, ...items.slice(1)],
+                    },
+                    lineChecks: [check(1, { productUom: 'Tube', shipperSize: 20 }), check(2, { shipperSize: 1 })],
+                    resolutions: [
+                        {
+                            id: 4,
+                            lineNumber: 1,
+                            issue: 'UNIT_MISMATCH',
+                            action: 'CONFIRM_CONVERSION',
+                            field: null,
+                            oldValue: null,
+                            newValue: null,
+                            note: null,
+                            createdAt: '2026-10-09T12:00:00Z',
+                            unitConversion: conversion,
+                        },
+                    ],
+                }),
+            );
+            const user = userEvent.setup();
+            renderReview();
+
+            const summary = await screen.findByRole('status', { name: 'Line checks' });
+            expect(summary).toHaveTextContent('1 blocking issue');
+            expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
+            expect(screen.getByText('Conversion required')).toBeInTheDocument();
+            await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+            const details = screen.getByRole('region', { name: 'Details for line 1' });
+            const comparison = within(details).getByRole('group', { name: 'Unit conversion' });
+            const confirm = within(comparison).getByRole('button', { name: 'Confirm conversion' });
+            if (requiresPriceBasisConfirmation) {
+                expect(comparison).toHaveTextContent('2 cartons · Quoted unit price ₹8,400.00');
+                expect(confirm).toBeDisabled();
+                await user.click(within(comparison).getByRole('checkbox', { name: 'The quoted price is per carton.' }));
+            }
+            expect(comparison).toHaveTextContent('2 cartons at ₹8,400.00 per carton');
+            expect(comparison).toHaveTextContent('40 tubes at ₹420.00 per tube');
+            expect(within(comparison).queryByRole('button', { name: 'Keep as ordered' })).not.toBeInTheDocument();
+            await user.click(confirm);
+            expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 1, {
+                action: 'CONFIRM_CONVERSION',
+                issue: 'UNIT_MISMATCH',
+                note: null,
+                conversion,
+                ...(requiresPriceBasisConfirmation ? { priceBasisConfirmed: true } : {}),
+            });
+            expect(
+                await within(details).findByText(
+                    'Converted 2 cartons at ₹8,400.00 per carton to 40 tubes at ₹420.00 per tube.',
+                ),
+            ).toBeVisible();
+            expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
+        },
+    );
+
+    it('links to the product for a missing rule and refreshes the preview when focus returns', async () => {
+        const base = fixture();
+        const items = base.po.items.map((item) => (item.lineNumber === 1 ? { ...item, uom: 'Box' } : item));
         vi.mocked(getRequest).mockResolvedValue(
             fixture({
-                po: { ...fixture().po, items },
+                po: { ...base.po, items },
                 lineChecks: [
-                    check(1, { shipperSize: 1, unitStatus: 'MISMATCH', issues: ['UNIT_MISMATCH'] }),
-                    check(2, { shipperSize: 1 }),
+                    check(1, {
+                        productId: 12,
+                        productUom: 'Tube',
+                        unitStatus: 'MISMATCH',
+                        issues: ['UNIT_MISMATCH'],
+                        unitConversionProblem: 'MISSING_RULE',
+                    }),
                 ],
             }),
         );
         const user = userEvent.setup();
         renderReview();
+        await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
+        const conversion = screen.getByRole('group', { name: 'Unit conversion' });
+        expect(conversion).toHaveTextContent('No conversion is set from Box to Tube for this product.');
+        expect(within(conversion).getByRole('link', { name: 'View product conversions' })).toHaveAttribute(
+            'href',
+            '/products?edit=12',
+        );
+        expect(within(conversion).queryByRole('button', { name: 'Confirm conversion' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
 
-        const summary = await screen.findByRole('status', { name: 'Line checks' });
-        expect(summary).toHaveTextContent('1 warning');
-        expect(screen.getByText('Unit differs')).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
-        const details = screen.getByRole('region', { name: 'Details for line 1' });
-        expect(details).toHaveTextContent('Ordered in CS · we sell per pieces · quantity taken as pieces');
-        expect(within(details).getByRole('button', { name: 'Keep as ordered' })).toBeInTheDocument();
-        // Only a unit flag: the line stays editable, so the locked-fields hint is not shown.
-        expect(within(details).queryByText(/change only through these actions/)).not.toBeInTheDocument();
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                po: { ...base.po, items },
+                lineChecks: [
+                    check(1, {
+                        productId: 12,
+                        productUom: 'Tube',
+                        unitStatus: 'MISMATCH',
+                        issues: ['UNIT_MISMATCH'],
+                        unitConversion: {
+                            productId: 12,
+                            alternateUnit: 'Box',
+                            standardUnit: 'Tube',
+                            factor: '20',
+                            sourceQuantity: '3',
+                            sourceUnitPrice: '245',
+                            quantity: '60',
+                            unitPrice: '12.25',
+                            requiresPriceBasisConfirmation: false,
+                        },
+                    }),
+                ],
+            }),
+        );
+        try {
+            act(() => focusManager.setFocused(false));
+            act(() => focusManager.setFocused(true));
+            expect(await screen.findByRole('button', { name: 'Confirm conversion' })).toBeEnabled();
+            expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
+        } finally {
+            act(() => focusManager.setFocused(undefined));
+        }
     });
 
     it('summarises the flags and explains why a line was flagged', async () => {
@@ -1278,7 +1418,7 @@ describe('line checks', () => {
 
         const summary = await screen.findByRole('status', { name: 'Line checks' });
         expect(summary).toHaveTextContent('2 lines need attention.');
-        expect(summary).toHaveTextContent('2 blocking issues · 1 warning');
+        expect(summary).toHaveTextContent('3 blocking issues');
         expect(screen.getByText('Price mismatch')).toBeInTheDocument();
         expect(screen.getByText('Below one shipper')).toBeInTheDocument();
         expect(screen.getByText('Not supplied')).toBeInTheDocument();
@@ -1324,8 +1464,8 @@ describe('line checks', () => {
 
         const summary = await screen.findByRole('status', { name: 'Line checks' });
         expect(summary).toHaveTextContent('1 line needs attention.');
-        expect(summary).toHaveTextContent('1 warning');
-        expect(summary).not.toHaveTextContent('blocking');
+        expect(summary).toHaveTextContent('1 blocking issue');
+        expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
         expect(screen.getByText('Not full shippers')).toBeInTheDocument();
         // A line that passed every check carries no badge.
         expect(screen.queryByText('Checks passed')).not.toBeInTheDocument();

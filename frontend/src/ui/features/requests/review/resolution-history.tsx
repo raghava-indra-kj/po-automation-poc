@@ -11,6 +11,7 @@ import { formatINRAmount } from '@/core/formatting/currency';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestQuantity, formatRequestReceivedAt } from '../requests-format';
 import { lineIssueKey } from './line-check-issues';
+import { formatConversionValues } from './unit-conversion-format';
 import './line-checks.css';
 
 /** Translation keys under `review.resolutions.actions` and `review.resolutions.history`. */
@@ -22,6 +23,7 @@ export const resolutionActionKey = {
     APPLY_ROUNDED_QTY: 'applyRoundedQty',
     ROUND_UP_TO_ONE_SHIPPER: 'roundUpToOneShipper',
     KEEP_AS_ORDERED: 'keepAsOrdered',
+    CONFIRM_CONVERSION: 'confirmConversion',
     LINK_CUSTOMER: 'linkCustomer',
     CREATE_CUSTOMER: 'createCustomer',
     LINK_ADDRESS: 'linkAddress',
@@ -44,6 +46,18 @@ function displayValue(resolution: LineResolution, value: string | null): string 
 
 /** A plain sentence for what was done, e.g. "Used our price: ₹245.00 → ₹254.80". */
 export function describeResolution(t: TFunction<'common'>, resolution: LineResolution): string {
+    const conversion = resolution.unitConversion;
+    if (resolution.action === 'CONFIRM_CONVERSION' && conversion) {
+        return t('review.resolutions.history.conversionValues', {
+            old: formatConversionValues(
+                t,
+                conversion.sourceQuantity,
+                conversion.alternateUnit,
+                conversion.sourceUnitPrice,
+            ),
+            new: formatConversionValues(t, conversion.quantity, conversion.standardUnit, conversion.unitPrice),
+        });
+    }
     return t(`review.resolutions.history.${resolutionActionKey[resolution.action]}`, {
         old: displayValue(resolution, resolution.oldValue),
         new: displayValue(resolution, resolution.newValue),
@@ -58,7 +72,14 @@ export function ResolutionHistory({ resolutions, showLine }: { resolutions: Line
         <ol className="po-resolution-history">
             {resolutions.map((resolution) => {
                 const when = formatRequestReceivedAt(resolution.createdAt);
-                const issue = t(`review.checks.flags.${resolutionIssueKey[resolution.issue]}`);
+                const issue =
+                    resolution.issue === 'UNIT_MISMATCH'
+                        ? t(
+                              resolution.action === 'CONFIRM_CONVERSION'
+                                  ? 'review.conversion.confirmed'
+                                  : 'review.conversion.unitDiffers',
+                          )
+                        : t(`review.checks.flags.${resolutionIssueKey[resolution.issue]}`);
                 return (
                     <li key={resolution.id}>
                         <strong>

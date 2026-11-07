@@ -5,6 +5,7 @@ import { documentStatusSchema } from './documents';
 import { extractedPOSchema } from './common';
 import { requestDetailsSchema, requestListSchema, reviewPatchSchema } from './requests';
 import { orderSummarySchema } from './orders';
+import { lineResolutionSchema, resolutionBodySchema, unitConversionSchema } from './resolutions';
 
 const timestamp = '2026-10-09T10:24:00+00:00';
 
@@ -46,6 +47,36 @@ function validPo() {
 }
 
 describe('PO Automation server contracts', () => {
+    it('preserves decimal strings and price-basis confirmation in conversion payloads and history', () => {
+        const conversion = unitConversionSchema.parse({
+            productId: 1,
+            alternateUnit: 'Carton',
+            standardUnit: 'Tube',
+            factor: '20.000000',
+            sourceQuantity: '2.000',
+            sourceUnitPrice: '8400.0000',
+            quantity: '40.000',
+            unitPrice: '420.0000',
+            requiresPriceBasisConfirmation: true,
+        });
+        const action = { issue: 'UNIT_MISMATCH', action: 'CONFIRM_CONVERSION' };
+        expect(resolutionBodySchema.parse({ ...action, conversion, priceBasisConfirmed: true }).conversion).toEqual(
+            conversion,
+        );
+        expect(
+            lineResolutionSchema.parse({
+                ...action,
+                id: 1,
+                lineNumber: 1,
+                field: null,
+                oldValue: null,
+                newValue: null,
+                note: null,
+                createdAt: timestamp,
+                unitConversion: conversion,
+            }).unitConversion,
+        ).toEqual(conversion);
+    });
     it('requires INR responses and does not allow currency in review changes', () => {
         expect(extractedPOSchema.parse(validPo()).currency).toBe('INR');
         for (const currency of ['USD', 'inr', null]) {
@@ -75,6 +106,7 @@ describe('PO Automation server contracts', () => {
             requestedDeliveryDate: '2026-10-15',
             paymentTerms: 'Net 30 days',
             shipToName: 'Warehouse',
+            deliveryPlan: { status: 'CONFIRMED', deliveryCount: 2 },
         };
         expect(orderSummarySchema.parse(expanded)).toEqual(expanded);
         expect(orderSummarySchema.parse(summary)).toMatchObject({
@@ -82,6 +114,7 @@ describe('PO Automation server contracts', () => {
             requestedDeliveryDate: null,
             paymentTerms: null,
             shipToName: null,
+            deliveryPlan: null,
         });
         expect(
             orderSummarySchema.parse({ ...summary, requestedDeliveryDate: null, paymentTerms: null, shipToName: null }),

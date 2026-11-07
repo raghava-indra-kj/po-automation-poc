@@ -15,6 +15,10 @@ export function getPageBreadcrumb(pathname: string) {
         return { parent: primaryNavigation[1], titleKey: 'pages.requestReview.title' } as const;
     }
 
+    if (/^\/purchase-orders\/[^/]+\/delivery-plan\/?$/.test(pathname)) {
+        return { parent: primaryNavigation[0], titleKey: 'pages.deliveryPlanning.title' } as const;
+    }
+
     if (/^\/purchase-orders\/[^/]+\/?$/.test(pathname)) {
         return { parent: primaryNavigation[0], titleKey: 'pages.purchaseOrderDetail.title' } as const;
     }

@@ -250,6 +250,11 @@ class RejectedRequest(ApiSchema):
     reviewed_at: datetime
 
 
+class OrderDeliveryPlanSummary(ApiSchema):
+    status: Literal["DRAFT", "CONFIRMED"]
+    delivery_count: int = Field(ge=0)
+
+
 class OrderSummary(ApiSchema):
     id: int
     source_request_id: int
@@ -265,6 +270,7 @@ class OrderSummary(ApiSchema):
     requested_delivery_date: date | None = None
     payment_terms: str | None = None
     ship_to_name: str | None = None
+    delivery_plan: OrderDeliveryPlanSummary | None = None
 
 
 class OrderList(ApiSchema):
@@ -288,3 +294,4 @@ class OrderDetails(ApiSchema):
     resolutions: list[LineResolution] = []
     customer: CustomerLink | None = None
     ship_to_address: Address | None = None
+    delivery_plan: OrderDeliveryPlanSummary | None = None

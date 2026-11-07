@@ -12,6 +12,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from ...api.errors import ApiException
 from ...api.schema import ApiSchema
 from ...infra.database.models.customers import Customer, CustomerAddress
+from ...infra.database.models.delivery_plans import DeliveryPlan, PlannedDelivery
 from ...infra.database.models.documents import SourceDocument
 from ...infra.database.models.orders import PORequest, PORequestItem, PurchaseOrder, PurchaseOrderItem
 from ...infra.database.models.processing import ProcessingJob
@@ -36,8 +37,6 @@ from ..resolutions.service import (
     apply_resolution,
     guard_flagged_edits,
     load_resolutions,
-    log_untouched_warnings,
-    open_blocking_issues,
 )
 from .contracts import (
     AcceptedOrder,
@@ -47,6 +46,7 @@ from .contracts import (
     DuplicateCheckResult,
     DuplicateOrder,
     ExtractionStatus,
+    OrderDeliveryPlanSummary,
     OrderDetails,
     OrderList,
     OrderSummary,
@@ -541,7 +541,7 @@ class PurchaseOrderService:
             # Decide on the current product master, not on results saved before it changed.
             refresh_line_checks(session, request.id, now=utc_database_now())
             checks = load_line_checks(session, request.id)
-            blocking = open_blocking_issues(checks) + len(customer_issues(request))
+            blocking = sum(len(check.open_issues) for check in checks) + len(customer_issues(request))
             if not blocking:
                 return self._confirm_order(session, request, items, checks, allow_duplicate=allow_duplicate)
         # Raised after the transaction so the fresh checks are kept and the review screen shows what blocks.
@@ -575,26 +575,36 @@ class PurchaseOrderService:
                     data=existing.model_dump(mode="json", by_alias=True),
                 )
         now = utc_database_now()
-        log_untouched_warnings(session, request.id, checks, now=now)
+        header = {name: getattr(request, name) for name in PO_HEADER_COLUMNS}
+        # A blank PO ship-to can be linked to a default address during review. Freeze it at acceptance.
+        if not (request.ship_to_address or "").strip():
+            destination = session.get(CustomerAddress, request.ship_to_address_id)
+            if destination is not None:
+                header.update(ship_to_name=destination.name, ship_to_address=destination.address)
         order = PurchaseOrder(
             source_request_id=request.id,
             accepted_at=now,
             customer_id=request.customer_id,
             ship_to_address_id=request.ship_to_address_id,
-            **{name: getattr(request, name) for name in PO_HEADER_COLUMNS},
+            **header,
         )
         session.add(order)
         session.flush()
         # No blocking issues means every line matched a product.
-        product_ids = {check.line_number: check.product_id for check in checks}
-        session.add_all(
-            PurchaseOrderItem(
-                purchase_order_id=order.id,
-                product_id=product_ids.get(item.line_number),
-                **{name: getattr(item, name) for name in PO_ITEM_COLUMNS},
+        checks_by_line = {check.line_number: check for check in checks}
+        for item in items:
+            check = checks_by_line[item.line_number]
+            packing = self._accepted_packing_snapshot(check)
+            line = {name: getattr(item, name) for name in PO_ITEM_COLUMNS}
+            line["uom"] = packing["planning_uom"]
+            session.add(
+                PurchaseOrderItem(
+                    purchase_order_id=order.id,
+                    product_id=check.product_id,
+                    **packing,
+                    **line,
+                )
             )
-            for item in items
-        )
         request.status = "ACCEPTED"
         request.reviewed_at = now
         if self.emails is not None:
@@ -606,6 +616,20 @@ class PurchaseOrderService:
             status="ACCEPTED",
             accepted_at=self._timestamp(now),
         )
+
+    @staticmethod
+    def _accepted_packing_snapshot(check: LineCheck) -> dict[str, str | int]:
+        """Capture known packing terms, using only decisions present before acceptance."""
+        unit = (check.product_uom or "").strip()
+        if not unit or check.shipper_size is None:
+            raise ApiException(
+                422,
+                "Incomplete product packing details",
+                f"Set the product unit and shipper size for line {check.line_number} before accepting this PO.",
+                "requests.missing_product_packing",
+            )
+        policy = "PARTIAL_ALLOWED" if check.quantity_status in check.kept_issues else "FULL_SHIPPERS"
+        return {"planning_uom": unit, "shipper_size_snapshot": check.shipper_size, "packing_policy": policy}
 
     def reject_request(self, request_id: int | str, body: RejectBody) -> RejectedRequest:
         with self.factory.begin() as session:
@@ -625,6 +649,21 @@ class PurchaseOrderService:
                 reviewed_at=self._timestamp(now),
             )
         return result
+
+    def _delivery_plan_summaries(self, session: Session, order_ids: list[int]) -> dict[int, OrderDeliveryPlanSummary]:
+        """Fetch plan statuses and counts for the current page in one query."""
+        if not order_ids:
+            return {}
+        plans = session.execute(
+            select(DeliveryPlan.purchase_order_id, DeliveryPlan.status, func.count(PlannedDelivery.id))
+            .outerjoin(PlannedDelivery, PlannedDelivery.plan_id == DeliveryPlan.id)
+            .where(DeliveryPlan.purchase_order_id.in_(order_ids))
+            .group_by(DeliveryPlan.purchase_order_id, DeliveryPlan.status)
+        )
+        return {
+            order_id: self._dto(OrderDeliveryPlanSummary, status=status, delivery_count=count)
+            for order_id, status, count in plans
+        }
 
     def list_orders(
         self,
@@ -685,6 +724,7 @@ class PurchaseOrderService:
                 .offset((page - 1) * page_size)
                 .limit(page_size)
             ).all()
+            delivery_plans = self._delivery_plan_summaries(session, [order.id for order, _ in rows])
             summaries = [
                 self._dto(
                     OrderSummary,
@@ -702,6 +742,7 @@ class PurchaseOrderService:
                     requested_delivery_date=order.requested_delivery_date,
                     payment_terms=order.payment_terms,
                     ship_to_name=order.ship_to_name,
+                    delivery_plan=delivery_plans.get(order.id),
                 )
                 for order, count in rows
             ]
@@ -782,6 +823,7 @@ class PurchaseOrderService:
                 resolutions=load_resolutions(session, order.source_request_id),
                 customer=customer,
                 ship_to_address=ship_to_address,
+                delivery_plan=self._delivery_plan_summaries(session, [order_id]).get(order_id),
                 accepted_at=self._timestamp(order.accepted_at),
                 created_at=self._timestamp(order.created_at),
                 updated_at=self._timestamp(order.updated_at),

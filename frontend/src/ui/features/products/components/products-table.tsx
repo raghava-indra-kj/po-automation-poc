@@ -8,6 +8,7 @@ import { formatINRAmount } from '@/core/formatting/currency';
 import { EmptyState } from '@/ui/components/empty-state';
 import { ListIconButton } from '@/ui/components/list/list-icon-button';
 import { ListPagination } from '@/ui/components/list/list-pagination';
+import { ProductImage } from './product-image';
 import { formatProductUpdatedAt } from '../products-format';
 
 type ProductsTableProps = {
@@ -47,11 +48,11 @@ export function ProductsTable({
                     <Table.ScrollContainer className="po-list-card-body">
                         <Table.Content className="po-list-table-content" aria-label={t('products.table.label')}>
                             <Table.Header>
-                                <Table.Column id="sku" isRowHeader className="po-products-sku-column">
-                                    {t('products.table.sku')}
-                                </Table.Column>
-                                <Table.Column id="name" className="po-products-name-column">
+                                <Table.Column id="name" isRowHeader className="po-products-name-column">
                                     {t('products.table.name')}
+                                </Table.Column>
+                                <Table.Column id="sku" className="po-products-sku-column">
+                                    {t('products.table.sku')}
                                 </Table.Column>
                                 <Table.Column id="uom" className="po-products-uom-column">
                                     {t('products.table.uom')}
@@ -90,10 +91,13 @@ export function ProductsTable({
                                 {(product) => (
                                     <Table.Row id={product.id} textValue={product.sku} className="po-list-document-row">
                                         <Table.Cell>
-                                            <strong className="po-products-sku">{product.sku}</strong>
+                                            <div className="po-product-identity">
+                                                <ProductImage url={product.imageUrl} />
+                                                <span className="po-products-name">{product.name}</span>
+                                            </div>
                                         </Table.Cell>
                                         <Table.Cell>
-                                            <span className="po-products-name">{product.name}</span>
+                                            <strong className="po-products-sku">{product.sku}</strong>
                                         </Table.Cell>
                                         <Table.Cell>{product.uom}</Table.Cell>
                                         <Table.Cell className="po-list-numeric">{product.shipperSize}</Table.Cell>

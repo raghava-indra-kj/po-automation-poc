@@ -21,8 +21,10 @@ export const poQueryKeys = {
     },
     orders: {
         all: ['purchase-orders'] as const,
+        lists: ['purchase-orders', 'list'] as const,
         list: (params: OrdersQuery = {}) => ['purchase-orders', 'list', params] as const,
         detail: (id: number) => ['purchase-orders', 'detail', id] as const,
+        deliveryPlan: (id: number) => ['purchase-orders', 'delivery-plan', id] as const,
     },
     documents: { all: ['documents'] as const, status: (id: number) => ['documents', 'status', id] as const },
     processing: {

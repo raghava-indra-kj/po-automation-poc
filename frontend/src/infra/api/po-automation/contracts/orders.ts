@@ -33,6 +33,11 @@ export const ordersQuerySchema = pageParamsSchema
     })
     .superRefine(refinePOListFilters);
 
+const orderDeliveryPlanSummarySchema = z.strictObject({
+    status: z.enum(['DRAFT', 'CONFIRMED']),
+    deliveryCount: z.number().int().nonnegative(),
+});
+
 export const orderSummarySchema = z.strictObject({
     id: z.number().int(),
     sourceRequestId: z.number().int(),
@@ -48,6 +53,7 @@ export const orderSummarySchema = z.strictObject({
     requestedDeliveryDate: dateSchema.nullable().default(null),
     paymentTerms: z.string().nullable().default(null),
     shipToName: z.string().nullable().default(null),
+    deliveryPlan: orderDeliveryPlanSummarySchema.nullable().default(null),
 });
 
 export const orderListSchema = z.strictObject({
@@ -70,8 +76,10 @@ export const orderDetailsSchema = z.strictObject({
     resolutions: z.array(lineResolutionSchema),
     customer: customerLinkSchema.nullable(),
     shipToAddress: customerAddressSchema.nullable(),
+    deliveryPlan: orderDeliveryPlanSummarySchema.nullable().default(null),
 });
 
 export type OrdersQuery = z.infer<typeof ordersQuerySchema>;
 export type OrderDetails = z.infer<typeof orderDetailsSchema>;
 export type OrderList = z.infer<typeof orderListSchema>;
+export type OrderDeliveryPlanSummary = z.infer<typeof orderDeliveryPlanSummarySchema>;
