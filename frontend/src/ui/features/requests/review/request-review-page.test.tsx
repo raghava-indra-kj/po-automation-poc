@@ -22,6 +22,7 @@ import { getCustomer, listCustomerMaster } from '@/infra/api/po-automation/custo
 import { listProducts } from '@/infra/api/po-automation/products';
 import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
 import RequestReviewPage from '../pages/request-review-page';
+import { clonePO } from './review-draft';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
 
 vi.mock('react-pdf', () => ({
@@ -526,7 +527,7 @@ describe('request review workspace', () => {
         await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
         expect(within(details).getByText('₹245.1234')).toBeInTheDocument();
-        expect(within(details).getByText('₹735.00')).toBeInTheDocument();
+        expect(within(details).getByText('₹735')).toBeInTheDocument();
     });
     it('combines quantity and unit in read-only details without the product and packing headings', async () => {
         const request = fixture({ status: 'ACCEPTED', purchaseOrderId: 35 });
@@ -554,7 +555,7 @@ describe('request review workspace', () => {
         await screen.findByRole('heading', { name: 'Purchase Order' });
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
-        expect(within(details).getByRole('textbox', { name: /^Quantity/ })).toHaveValue('5000.000');
+        expect(within(details).getByRole('textbox', { name: /^Quantity/ })).toHaveValue('5000');
         expect(within(details).getByRole('textbox', { name: 'Unit of Measure' })).toHaveValue('Kg');
     });
 
@@ -639,8 +640,8 @@ describe('request review workspace', () => {
         await user.click(screen.getByRole('button', { name: 'Save Changes' }));
         await waitFor(() => expect(saveRequest).toHaveBeenCalledTimes(1));
         expect(vi.mocked(saveRequest).mock.calls[0][1].items).toEqual([
-            { ...fixture().po.items[0], quantity: '4.000' },
-            { ...fixture().po.items[1], quantity: '8.000' },
+            { ...clonePO(fixture().po).items[0], quantity: '4.000' },
+            { ...clonePO(fixture().po).items[1], quantity: '8.000' },
         ]);
     });
 
@@ -818,6 +819,34 @@ describe('Request decision workflow', () => {
         await user.click(within(summary).getByRole('button', { name: /Line 2 · Quantity/ }));
         const secondDetails = await screen.findByRole('region', { name: 'Details for line 2' });
         await waitFor(() => expect(within(secondDetails).getByRole('textbox', { name: /^Quantity/ })).toHaveFocus());
+    });
+
+    it('expands a line from its row, but removing a line does not expand anything', async () => {
+        vi.mocked(getRequest).mockResolvedValue(fixture());
+        const user = userEvent.setup();
+        renderReview();
+        await user.click(await screen.findByText('Hair Color'));
+        expect(screen.getByRole('region', { name: 'Details for line 1' })).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Remove line 2' }));
+
+        expect(screen.queryByRole('button', { name: 'Show details for line 2' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: 'Details for line 2' })).not.toBeInTheDocument();
+        expect(screen.getByRole('region', { name: 'Details for line 1' })).toBeInTheDocument();
+    });
+
+    it('collapses and expands the customer section like the other sections', async () => {
+        vi.mocked(getRequest).mockResolvedValue(fixture());
+        const user = userEvent.setup();
+        renderReview();
+        const heading = await screen.findByRole('button', { name: 'Customer' });
+        expect(heading).toHaveAttribute('aria-expanded', 'true');
+
+        await user.click(screen.getByRole('button', { name: 'Collapse All' }));
+        expect(heading).toHaveAttribute('aria-expanded', 'false');
+
+        await user.click(screen.getByRole('button', { name: 'Expand All' }));
+        expect(heading).toHaveAttribute('aria-expanded', 'true');
     });
 
     it('opens the error summary on acceptance and preserves other line errors while correcting one', async () => {
@@ -1291,33 +1320,40 @@ describe('line checks', () => {
             const user = userEvent.setup();
             renderReview();
 
-            const summary = await screen.findByRole('status', { name: 'Line checks' });
+            const summary = await screen.findByRole('status', { name: 'Product checks' });
             expect(summary).toHaveTextContent('1 blocking issue');
             expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
-            expect(screen.getByText('Conversion required')).toBeInTheDocument();
+            expect(screen.getByText('Unit differs')).toBeInTheDocument();
             await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
             const details = screen.getByRole('region', { name: 'Details for line 1' });
             const comparison = within(details).getByRole('group', { name: 'Unit conversion' });
-            const confirm = within(comparison).getByRole('button', { name: 'Confirm conversion' });
+            expect(comparison).toHaveTextContent(
+                'The PO says 2 cartons. We stock this product in tube, so the line becomes 40 tubes.',
+            );
+            // The reasoning stays out of the way until it is asked for.
+            expect(comparison).not.toHaveTextContent('Conversion rule');
+            const confirm = within(comparison).getByRole('button', { name: 'Convert to 40 tubes' });
+            await user.click(within(comparison).getByRole('button', { name: 'More details' }));
             if (requiresPriceBasisConfirmation) {
-                expect(comparison).toHaveTextContent('2 cartons · Quoted unit price ₹8,400.00');
+                expect(comparison).toHaveTextContent('2 cartons · Quoted unit price ₹8,400');
                 expect(confirm).toBeDisabled();
                 await user.click(within(comparison).getByRole('checkbox', { name: 'The quoted price is per carton.' }));
             }
-            expect(comparison).toHaveTextContent('2 cartons at ₹8,400.00 per carton');
-            expect(comparison).toHaveTextContent('40 tubes at ₹420.00 per tube');
+            expect(comparison).toHaveTextContent('2 cartons · ₹8,400 each');
+            expect(comparison).toHaveTextContent('40 tubes · ₹420 each');
+            expect(comparison).toHaveTextContent('Conversion rule: 1 carton = 20 tubes.');
             expect(within(comparison).queryByRole('button', { name: 'Keep as ordered' })).not.toBeInTheDocument();
             await user.click(confirm);
             expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 1, {
                 action: 'CONFIRM_CONVERSION',
                 issue: 'UNIT_MISMATCH',
-                note: null,
                 conversion,
                 ...(requiresPriceBasisConfirmation ? { priceBasisConfirmed: true } : {}),
             });
+            await user.click(await within(details).findByRole('button', { name: /^Resolutions/ }));
             expect(
                 await within(details).findByText(
-                    'Converted 2 cartons at ₹8,400.00 per carton to 40 tubes at ₹420.00 per tube.',
+                    'Converted 2 cartons at ₹8,400 per carton to 40 tubes at ₹420 per tube.',
                 ),
             ).toBeVisible();
             expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
@@ -1350,7 +1386,7 @@ describe('line checks', () => {
             'href',
             '/products?edit=12',
         );
-        expect(within(conversion).queryByRole('button', { name: 'Confirm conversion' })).not.toBeInTheDocument();
+        expect(within(conversion).queryByRole('button', { name: /^Convert to/ })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
 
         vi.mocked(getRequest).mockResolvedValue(
@@ -1380,11 +1416,50 @@ describe('line checks', () => {
         try {
             act(() => focusManager.setFocused(false));
             act(() => focusManager.setFocused(true));
-            expect(await screen.findByRole('button', { name: 'Confirm conversion' })).toBeEnabled();
+            expect(await screen.findByRole('button', { name: 'Convert to 60 tubes' })).toBeEnabled();
             expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
         } finally {
             act(() => focusManager.setFocused(undefined));
         }
+    });
+
+    it('offers a note only on decisions that override our data', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1, {
+                        discountPct: '5.00',
+                        expectedUnitPrice: '232.7500',
+                        priceStatus: 'MISMATCH',
+                        issues: ['PRICE_MISMATCH'],
+                    }),
+                    check(2),
+                ],
+            }),
+        );
+        vi.mocked(resolveLine).mockResolvedValue(fixture());
+        const user = userEvent.setup();
+        renderReview();
+        await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
+        const actions = screen.getByRole('group', { name: 'Resolve Price mismatch' });
+
+        await user.click(within(actions).getByRole('button', { name: 'Use our price' }));
+        const ours = await screen.findByRole('dialog', { name: 'Use our price' });
+        expect(within(ours).queryByRole('textbox')).not.toBeInTheDocument();
+        await user.click(within(ours).getByRole('button', { name: 'Cancel' }));
+
+        await user.click(within(actions).getByRole('button', { name: 'Keep customer price' }));
+        const keep = await screen.findByRole('dialog', { name: 'Keep customer price' });
+        await user.type(within(keep).getByRole('textbox', { name: 'Note' }), 'Agreed by phone');
+        await user.click(within(keep).getByRole('button', { name: 'Keep customer price' }));
+
+        await waitFor(() =>
+            expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 1, {
+                issue: 'PRICE_MISMATCH',
+                action: 'KEEP_CUSTOMER_PRICE',
+                note: 'Agreed by phone',
+            }),
+        );
     });
 
     it('summarises the flags and explains why a line was flagged', async () => {
@@ -1417,7 +1492,7 @@ describe('line checks', () => {
         const user = userEvent.setup();
         renderReview();
 
-        const summary = await screen.findByRole('status', { name: 'Line checks' });
+        const summary = await screen.findByRole('status', { name: 'Product checks' });
         expect(summary).toHaveTextContent('2 lines need attention.');
         expect(summary).toHaveTextContent('3 blocking issues');
         expect(screen.getByText('Price mismatch')).toBeInTheDocument();
@@ -1426,10 +1501,10 @@ describe('line checks', () => {
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         const first = within(screen.getByRole('region', { name: 'Details for line 1' })).getByRole('region', {
-            name: 'Line checks',
+            name: 'Product checks',
         });
         // Only the checks that failed are listed, each with what the PO says and what we expect.
-        expect(first).toHaveTextContent('PO ₹245.00 · ours ₹232.75 (5% slab) · ₹12.25 higher');
+        expect(first).toHaveTextContent('PO ₹245 · ours ₹232.75 (5% slab) · ₹12.25 higher');
         expect(first).toHaveTextContent('3 is less than one shipper of 24');
         // Every check is listed: the unit passed, so it is a point with a tick rather than missing.
         expect(within(first).getByText('Unit').closest('li')).toHaveClass('is-pass');
@@ -1437,7 +1512,7 @@ describe('line checks', () => {
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 2' }));
         const second = within(screen.getByRole('region', { name: 'Details for line 2' })).getByRole('region', {
-            name: 'Line checks',
+            name: 'Product checks',
         });
         expect(second).toHaveTextContent('DEV-1 is not in our products');
         // With no product, the checks that need it are listed as not checked.
@@ -1463,7 +1538,7 @@ describe('line checks', () => {
         const user = userEvent.setup();
         renderReview();
 
-        const summary = await screen.findByRole('status', { name: 'Line checks' });
+        const summary = await screen.findByRole('status', { name: 'Product checks' });
         expect(summary).toHaveTextContent('1 line needs attention.');
         expect(summary).toHaveTextContent('1 blocking issue');
         expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
@@ -1472,7 +1547,7 @@ describe('line checks', () => {
         expect(screen.queryByText('Checks passed')).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
-        expect(screen.getByRole('region', { name: 'Line checks' })).toHaveTextContent(
+        expect(screen.getByRole('region', { name: 'Product checks' })).toHaveTextContent(
             "3 doesn't fill shippers of 2 · nearest full: 2",
         );
     });
@@ -1482,12 +1557,12 @@ describe('line checks', () => {
         const user = userEvent.setup();
         renderReview();
 
-        const summary = await screen.findByRole('status', { name: 'Line checks' });
-        expect(summary).toHaveTextContent('All 2 lines match the product master.');
-        expect(screen.queryByText('Checks passed')).not.toBeInTheDocument();
+        // Nothing to report while every line is fine and nothing is edited.
+        await screen.findByRole('button', { name: 'Show details for line 1' });
+        expect(screen.queryByRole('status', { name: 'Product checks' })).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
-        const checks = within(screen.getByRole('region', { name: 'Line checks' })).getAllByRole('listitem');
+        const checks = within(screen.getByRole('region', { name: 'Product checks' })).getAllByRole('listitem');
         expect(checks).toHaveLength(4);
         checks.forEach((entry) => expect(entry).toHaveClass('is-pass'));
         expect(checks[1]).toHaveTextContent('matches our price');
@@ -1496,7 +1571,9 @@ describe('line checks', () => {
         });
         await user.clear(quantity);
         await user.type(quantity, '4');
-        expect(summary).toHaveTextContent('Save your changes to check the edited lines again.');
+        expect(await screen.findByRole('status', { name: 'Product checks' })).toHaveTextContent(
+            'Save your changes to check the edited lines again.',
+        );
     });
 
     it('shows flags without the summary once the request is decided', async () => {
@@ -1509,7 +1586,7 @@ describe('line checks', () => {
         );
         renderReview();
         expect(await screen.findByText('Price mismatch')).toBeInTheDocument();
-        expect(screen.queryByRole('status', { name: 'Line checks' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('status', { name: 'Product checks' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Use our price' })).not.toBeInTheDocument();
     });
 
@@ -1532,7 +1609,7 @@ describe('line checks', () => {
                 field: 'unit_price',
                 oldValue: '245',
                 newValue: '232.75',
-                note: 'Agreed by phone',
+                note: null,
                 createdAt: '2026-10-09T10:05:00+00:00',
             },
         ];
@@ -1548,22 +1625,19 @@ describe('line checks', () => {
         const dialog = await screen.findByRole('dialog', { name: 'Use our price' });
         // The dialog names the line and shows the change the action makes.
         expect(dialog).toHaveTextContent('Line 1');
-        expect(dialog).toHaveTextContent('Unit price ₹245.00 → ₹232.75');
-        await user.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Agreed by phone');
+        expect(dialog).toHaveTextContent('Unit price ₹245 → ₹232.75');
+        expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
         await user.click(within(dialog).getByRole('button', { name: 'Use our price' }));
 
         await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Use our price' })).not.toBeInTheDocument());
         expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 1, {
             issue: 'PRICE_MISMATCH',
             action: 'USE_OUR_PRICE',
-            note: 'Agreed by phone',
         });
         const details = screen.getByRole('region', { name: 'Details for line 1' });
-        expect(within(details).getByText('Used our price: ₹245.00 → ₹232.75')).toBeInTheDocument();
-        expect(within(details).getByText('Note: Agreed by phone')).toBeInTheDocument();
-        expect(screen.getByRole('status', { name: 'Line checks' })).toHaveTextContent(
-            'All 2 lines match the product master.',
-        );
+        await user.click(within(details).getByRole('button', { name: /^Resolutions/ }));
+        expect(within(details).getByText('Used our price: ₹245 → ₹232.75')).toBeInTheDocument();
+        expect(screen.queryByRole('status', { name: 'Product checks' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
     });
 
@@ -1605,9 +1679,9 @@ describe('line checks', () => {
         renderReview();
 
         await user.click(await screen.findByRole('button', { name: 'Show details for line 2' }));
-        await user.click(screen.getByRole('button', { name: 'Map to a product' }));
-        const dialog = await screen.findByRole('dialog', { name: 'Map to a product' });
-        const confirm = within(dialog).getByRole('button', { name: 'Map to a product' });
+        await user.click(screen.getByRole('button', { name: 'Map to existing product' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Map to existing product' });
+        const confirm = within(dialog).getByRole('button', { name: 'Map to existing product' });
         expect(confirm).toBeDisabled();
         await user.click(await within(dialog).findByRole('radio', { name: /DEV-20L/ }));
         await user.click(confirm);
@@ -1616,7 +1690,6 @@ describe('line checks', () => {
             expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 2, {
                 issue: 'NOT_SUPPLIED',
                 action: 'MAP_PRODUCT',
-                note: null,
                 productId: 12,
             }),
         );
@@ -1634,7 +1707,7 @@ describe('line checks', () => {
         const user = userEvent.setup();
         renderReview();
 
-        expect(await screen.findByRole('status', { name: 'Line checks' })).toHaveTextContent(
+        expect(await screen.findByRole('status', { name: 'Product checks' })).toHaveTextContent(
             'Resolve the blocking issues before accepting this PO.',
         );
         expect(screen.getByRole('button', { name: 'Remove line 1' })).toBeInTheDocument();
@@ -1677,7 +1750,8 @@ describe('customer panel', () => {
         renderReview();
         const panel = await screen.findByRole('region', { name: 'Customer' });
         expect(panel).toHaveTextContent('Velvet Roots');
-        expect(panel).toHaveTextContent('Warehouse Two: Peenya, Bengaluru');
+        expect(panel).toHaveTextContent('Warehouse Two');
+        expect(panel).toHaveTextContent('Peenya, Bengaluru');
         expect(within(panel).queryByRole('button')).not.toBeInTheDocument();
     });
 
@@ -1705,22 +1779,26 @@ describe('customer panel', () => {
         const panel = await screen.findByRole('region', { name: 'Customer' });
         expect(panel).toHaveTextContent('New customer');
         expect(panel).toHaveTextContent('“Velvet Roots” is not in the customer list.');
+        // Until the customer is linked the address is not checked, and the PO's address is shown for reference.
+        expect(panel).toHaveTextContent('Not checked');
+        expect(panel).toHaveTextContent('Checked once the customer is linked.');
+        expect(panel).not.toHaveTextContent('Waiting');
         expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
 
-        await user.click(within(panel).getByRole('button', { name: 'Create customer from PO' }));
-        const dialog = await screen.findByRole('dialog', { name: 'Create customer from PO' });
+        await user.click(within(panel).getByRole('button', { name: 'Create new customer' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Create new customer' });
         // A summary of the customer that will be created, instead of a sentence.
         expect(dialog).toHaveTextContent('CustomerVelvet Roots');
         expect(dialog).toHaveTextContent('Delivery address');
-        await user.click(within(dialog).getByRole('button', { name: 'Create customer from PO' }));
+        await user.click(within(dialog).getByRole('button', { name: 'Create new customer' }));
 
         await waitFor(() =>
             expect(resolveCustomer).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', {
                 issue: 'NEW_CUSTOMER',
                 action: 'CREATE_CUSTOMER',
-                note: null,
             }),
         );
+        await user.click(await screen.findByRole('button', { name: /^Resolutions/ }));
         expect(await screen.findByText('Created customer Velvet Roots from the PO')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
     });
@@ -1748,9 +1826,9 @@ describe('customer panel', () => {
         renderReview();
 
         const panel = await screen.findByRole('region', { name: 'Customer' });
-        await user.click(within(panel).getByRole('button', { name: 'Link to a customer' }));
-        const dialog = await screen.findByRole('dialog', { name: 'Link to a customer' });
-        const confirm = within(dialog).getByRole('button', { name: 'Link to a customer' });
+        await user.click(within(panel).getByRole('button', { name: 'Link to existing customer' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Link to existing customer' });
+        const confirm = within(dialog).getByRole('button', { name: 'Link to existing customer' });
         expect(confirm).toBeDisabled();
         await user.click(await within(dialog).findByRole('radio', { name: /Velvet Roots Beauty/ }));
         await user.click(confirm);
@@ -1759,7 +1837,6 @@ describe('customer panel', () => {
             expect(resolveCustomer).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', {
                 issue: 'NEW_CUSTOMER',
                 action: 'LINK_CUSTOMER',
-                note: null,
                 customerId: 8,
             }),
         );
@@ -1792,16 +1869,15 @@ describe('customer panel', () => {
 
         const panel = await screen.findByRole('region', { name: 'Customer' });
         expect(panel).toHaveTextContent('New delivery address');
-        await user.click(within(panel).getByRole('button', { name: 'Link to an address' }));
-        const dialog = await screen.findByRole('dialog', { name: 'Link to an address' });
+        await user.click(within(panel).getByRole('button', { name: 'Link to existing address' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Link to existing address' });
         await user.click(await within(dialog).findByRole('radio', { name: /Depot/ }));
-        await user.click(within(dialog).getByRole('button', { name: 'Link to an address' }));
+        await user.click(within(dialog).getByRole('button', { name: 'Link to existing address' }));
 
         await waitFor(() =>
             expect(resolveCustomer).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', {
                 issue: 'NEW_ADDRESS',
                 action: 'LINK_ADDRESS',
-                note: null,
                 addressId: 31,
             }),
         );

@@ -7,7 +7,7 @@ describe('Purchase Orders display formatting', () => {
         expect(formatOrderAmount('85384.80')).toContain('₹');
         expect(formatOrderAmount('85384.80')).toBe('₹85,384.80');
         expect(formatOrderAmount(null)).toBe('—');
-        expect(formatOrderAmount('123.00')).toBe('₹123.00');
+        expect(formatOrderAmount('123.00')).toBe('₹123');
     });
 
     it('preserves large precise amounts instead of rounding them through Number', () => {

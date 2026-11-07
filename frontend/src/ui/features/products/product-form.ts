@@ -1,3 +1,4 @@
+import { trimDecimal } from '@/core/formatting/decimal';
 import { MAX_SHIPPER_SIZE, type ProductDetails, type ProductInput } from '@/infra/api/po-automation/contracts/products';
 
 /** maxQuantity is an exclusive upper bound in the editor. API bounds remain inclusive. */
@@ -58,10 +59,7 @@ export function emptyProductDraft(): ProductDraft {
     return { sku: '', name: '', uom: '', shipperSize: '', listPrice: '', discountSlabs: [], unitConversions: [] };
 }
 
-/** Wire decimals carry trailing zeros (e.g. "850.0000"); show the plain value in editable fields. */
-export function trimDecimal(value: string): string {
-    return value.includes('.') ? value.replace(/\.?0+$/, '') : value;
-}
+export { trimDecimal };
 
 export function productDraftFromDetails(product: ProductDetails): ProductDraft {
     return {

@@ -5,7 +5,7 @@ describe('fixed INR amounts', () => {
     it('uses Indian grouping for all monetary values, including zero and negative values', () => {
         expect(APP_CURRENCY).toBe('INR');
         expect(formatINRAmount('1234567.89')).toBe('₹12,34,567.89');
-        expect(formatINRAmount('0')).toBe('₹0.00');
+        expect(formatINRAmount('0')).toBe('₹0');
         expect(formatINRAmount('-123456.78')).toBe('-₹1,23,456.78');
         expect(formatINRAmount(null)).toBe('—');
     });

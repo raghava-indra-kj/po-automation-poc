@@ -47,18 +47,18 @@ function po(): ExtractedPO {
 
 describe('review draft and PATCH contract', () => {
     it('does not mutate saved extraction data while editing', () => {
-        const saved = po();
+        const saved = clonePO(po());
         const edited = clonePO(saved);
         edited.buyer.name = 'Updated';
         edited.items[0].quantity = '9.000';
         expect(saved.buyer.name).toBe('Velvet Roots');
-        expect(saved.items[0].quantity).toBe('3.000');
+        expect(saved.items[0].quantity).toBe('3');
         expect(isReviewDirty(saved, edited)).toBe(true);
         expect(isReviewDirty(saved, clonePO(saved))).toBe(false);
     });
 
     it('sends changed header fields only, not items when they were not changed', () => {
-        const saved = po();
+        const saved = clonePO(po());
         const edited = clonePO(saved);
         edited.buyer.name = 'New Buyer';
         edited.notes = 'Check source document';
@@ -68,7 +68,7 @@ describe('review draft and PATCH contract', () => {
     });
 
     it('sends the entire item collection whenever a line item changes', () => {
-        const saved = po();
+        const saved = clonePO(po());
         const edited = clonePO(saved);
         edited.items[1].quantity = '4.000';
         const patch = buildReviewPatch(saved, edited);
@@ -79,7 +79,7 @@ describe('review draft and PATCH contract', () => {
     });
 
     it('rejects malformed numeric input without sending a PATCH', () => {
-        const saved = po();
+        const saved = clonePO(po());
         const edited = clonePO(saved);
         edited.items[0].quantity = 'not-a-number';
         const result = validateReviewPatch(saved, edited);
@@ -97,7 +97,7 @@ describe('review draft and PATCH contract', () => {
     it.each(['buyer', 'supplier', 'billTo', 'shipTo'] as const)(
         'limits edited %s addresses to 500 characters',
         (section) => {
-            const saved = po();
+            const saved = clonePO(po());
             const edited = clonePO(saved);
             edited[section].address = 'a'.repeat(500);
             expect(validateReviewPatch(saved, edited).success).toBe(true);
@@ -109,7 +109,7 @@ describe('review draft and PATCH contract', () => {
     );
 
     it('preserves a historical long address while saving an unrelated change', () => {
-        const saved = po();
+        const saved = clonePO(po());
         saved.buyer.address = 'a'.repeat(800);
         const edited = clonePO(saved);
         edited.notes = 'Checked';
@@ -117,7 +117,7 @@ describe('review draft and PATCH contract', () => {
     });
 
     it('matches the API quantity precision while accepting insignificant trailing zeroes', () => {
-        const saved = po();
+        const saved = clonePO(po());
         const edited = clonePO(saved);
         edited.items[0].quantity = '1.2340';
         expect(validateReviewPatch(saved, edited).success).toBe(true);

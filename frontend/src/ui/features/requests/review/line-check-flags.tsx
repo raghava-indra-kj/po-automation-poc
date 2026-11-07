@@ -1,6 +1,6 @@
 import { Button, Chip } from '@heroui/react';
 import { CheckCircle2, CircleAlert, CircleCheck, CircleDashed, CircleX, ShieldCheck } from 'lucide-react';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
@@ -15,9 +15,10 @@ import {
 import { formatINRAmount } from '@/core/formatting/currency';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestQuantity } from '../requests-format';
-import { isLineLocked, lineIssueKey, openIssues, summarizeLineChecks } from './line-check-issues';
-import { ResolutionHistory, resolutionActionKey } from './resolution-history';
-import { conversionUnitLabel, formatConversionValues } from './unit-conversion-format';
+import { lineIssueKey, openIssues, summarizeLineChecks } from './line-check-issues';
+import { resolutionActionKey } from './resolution-history';
+import { ResolutionHistoryDisclosure } from './resolution-history-disclosure';
+import { conversionUnitLabel, formatConversionAmount, formatConversionLine } from './unit-conversion-format';
 import './line-checks.css';
 
 /** Flags for an item row: only problems are shown, so a line without flags passed its checks. */
@@ -67,48 +68,39 @@ function UnitConversionDetails({
     isDisabled,
     error,
     onResolve,
+    checks,
 }: {
     check: LineCheck;
     item: POItem;
     isDisabled: boolean;
     error?: string;
     onResolve: LineResolveHandler;
+    /** The full list of checks, kept behind "More details". */
+    checks: ReactNode;
 }) {
     const { t } = useTranslation(commonNamespace);
     const [priceBasisConfirmed, setPriceBasisConfirmed] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const detailsId = useId();
     const conversion = check.unitConversion;
     const problem = check.unitConversionProblem ?? (item.uom?.trim() ? 'MISSING_RULE' : 'MISSING_UNIT');
+    const target = conversion ? formatConversionAmount(t, conversion.quantity, conversion.standardUnit) : null;
+    const productLink = check.productId !== null && (
+        <Link to={`/products?edit=${check.productId}`} target="_blank" rel="noopener noreferrer">
+            {t('review.conversion.viewProduct')}
+        </Link>
+    );
     return (
         <div className="po-line-conversion" role="group" aria-label={t('review.conversion.title')}>
-            {conversion ? (
-                <dl className="po-line-conversion-values">
-                    <div>
-                        <dt>{t('review.conversion.asReceived')}</dt>
-                        <dd>
-                            {formatConversionValues(
-                                t,
-                                conversion.sourceQuantity,
-                                conversion.alternateUnit,
-                                conversion.sourceUnitPrice,
-                                !conversion.requiresPriceBasisConfirmation || priceBasisConfirmed,
-                            )}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{t('review.conversion.afterConversion')}</dt>
-                        <dd>
-                            {formatConversionValues(
-                                t,
-                                conversion.quantity,
-                                conversion.standardUnit,
-                                conversion.unitPrice,
-                            )}
-                        </dd>
-                    </div>
-                </dl>
-            ) : (
-                <p>{t(`review.conversion.problems.${problem}`, { from: item.uom, to: check.productUom })}</p>
-            )}
+            <p className="po-line-conversion-message">
+                {conversion && target
+                    ? t('review.conversion.message', {
+                          ordered: formatConversionAmount(t, conversion.sourceQuantity, conversion.alternateUnit),
+                          unit: conversionUnitLabel(t, conversion.standardUnit),
+                          target,
+                      })
+                    : t(`review.conversion.problems.${problem}`, { from: item.uom, to: check.productUom })}
+            </p>
             {conversion?.requiresPriceBasisConfirmation && (
                 <label className="po-line-conversion-basis">
                     <input
@@ -123,7 +115,7 @@ function UnitConversionDetails({
                 </label>
             )}
             <div className="po-line-check-action-buttons po-line-conversion-actions">
-                {conversion && (
+                {conversion && target && (
                     <Button
                         size="sm"
                         variant="primary"
@@ -135,13 +127,8 @@ function UnitConversionDetails({
                             })
                         }
                     >
-                        {t('review.resolutions.actions.confirmConversion')}
+                        {t('review.conversion.convertTo', { target })}
                     </Button>
-                )}
-                {check.productId !== null && (
-                    <Link to={`/products?edit=${check.productId}`} target="_blank" rel="noopener noreferrer">
-                        {t('review.conversion.viewProduct')}
-                    </Link>
                 )}
                 <Button
                     size="sm"
@@ -151,11 +138,59 @@ function UnitConversionDetails({
                 >
                     {t('review.resolutions.actions.removeLine')}
                 </Button>
+                {/* Without a conversion the product's rules are the way forward, so the link stays in view. */}
+                {!conversion && productLink}
+                <button
+                    type="button"
+                    className="po-line-more"
+                    aria-expanded={expanded}
+                    aria-controls={expanded ? detailsId : undefined}
+                    onClick={() => setExpanded((current) => !current)}
+                >
+                    {t(expanded ? 'review.conversion.lessDetails' : 'review.conversion.moreDetails')}
+                </button>
             </div>
             {error && (
                 <p role="alert" className="po-line-conversion-error">
                     {error}
                 </p>
+            )}
+            {expanded && (
+                <div id={detailsId} className="po-line-conversion-more">
+                    {conversion && (
+                        <>
+                            <p className="po-line-conversion-line">
+                                <span>
+                                    {formatConversionLine(
+                                        t,
+                                        conversion.sourceQuantity,
+                                        conversion.alternateUnit,
+                                        conversion.sourceUnitPrice,
+                                        !conversion.requiresPriceBasisConfirmation || priceBasisConfirmed,
+                                    )}
+                                </span>
+                                <span aria-hidden="true">→</span>
+                                <strong>
+                                    {formatConversionLine(
+                                        t,
+                                        conversion.quantity,
+                                        conversion.standardUnit,
+                                        conversion.unitPrice,
+                                    )}
+                                </strong>
+                            </p>
+                            <p className="po-line-conversion-rule">
+                                {t('review.conversion.rule', {
+                                    from: conversionUnitLabel(t, conversion.alternateUnit),
+                                    factor: formatRequestQuantity(conversion.factor, null),
+                                    to: conversionUnitLabel(t, conversion.standardUnit, Number(conversion.factor)),
+                                })}{' '}
+                                {productLink}
+                            </p>
+                        </>
+                    )}
+                    {checks}
+                </div>
             )}
         </div>
     );
@@ -278,31 +313,43 @@ export function LineCheckDetails({
     else point('unit', t('review.checks.unit.notChecked'), 'skip');
 
     const tone = open.length > 0 ? 'is-blocking' : 'is-clear';
+    const checkList = (
+        <ul className="po-check-list">
+            {points.map((entry) => {
+                const Icon = entry.state === 'pass' ? CircleCheck : entry.state === 'fail' ? CircleX : CircleDashed;
+                return (
+                    <li key={entry.key} className={`is-${entry.state}`}>
+                        <Icon size={16} aria-hidden="true" />
+                        <strong>{entry.label}</strong>
+                        <span>
+                            <span className="sr-only">{t(`review.checks.state.${entry.state}`)}: </span>
+                            {entry.text}
+                        </span>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+    // A line whose unit must be fixed shows one sentence and its actions; the checks wait behind "More details".
+    const unitFix = needsConversion && Boolean(onResolve);
+    const otherIssues = open.filter((issue) => issue !== 'UNIT_MISMATCH');
 
     return (
-        <section className={`po-line-check-details ${tone}`} aria-labelledby={headingId}>
-            <h4 id={headingId}>
-                <ShieldCheck size={15} aria-hidden="true" />
-                {t('review.checks.title')}
-            </h4>
-            <ul className="po-check-list">
-                {points.map((entry) => {
-                    const Icon = entry.state === 'pass' ? CircleCheck : entry.state === 'fail' ? CircleX : CircleDashed;
-                    return (
-                        <li key={entry.key} className={`is-${entry.state}`}>
-                            <Icon size={16} aria-hidden="true" />
-                            <strong>{entry.label}</strong>
-                            <span>
-                                <span className="sr-only">{t(`review.checks.state.${entry.state}`)}: </span>
-                                {entry.text}
-                            </span>
-                        </li>
-                    );
-                })}
-            </ul>
+        <section
+            className={`po-line-check-details ${tone}`}
+            aria-labelledby={unitFix ? undefined : headingId}
+            aria-label={unitFix ? t('review.checks.title') : undefined}
+        >
+            {!unitFix && (
+                <h4 id={headingId}>
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    {t('review.checks.title')}
+                </h4>
+            )}
+            {!unitFix && checkList}
             {onResolve && open.length > 0 && (
-                <div className="po-line-check-actions">
-                    {needsConversion && (
+                <div className={unitFix ? 'po-line-check-actions is-unit-fix' : 'po-line-check-actions'}>
+                    {unitFix && (
                         <UnitConversionDetails
                             key={JSON.stringify(check.unitConversion)}
                             check={check}
@@ -310,47 +357,38 @@ export function LineCheckDetails({
                             isDisabled={Boolean(resolveDisabledReason)}
                             error={conversionError}
                             onResolve={onResolve}
+                            checks={checkList}
                         />
                     )}
-                    {open
-                        .filter((issue) => issue !== 'UNIT_MISMATCH')
-                        .map((issue) => (
-                            <div
-                                key={issue}
-                                className="po-line-check-action-row"
-                                role="group"
-                                aria-label={t('review.resolutions.resolveIssue', {
-                                    issue: t(`review.checks.flags.${lineIssueKey[issue]}`),
-                                })}
-                            >
-                                <span>{t(`review.checks.flags.${lineIssueKey[issue]}`)}</span>
-                                <div className="po-line-check-action-buttons">
-                                    {allowedActions[issue].map((action) => (
-                                        <Button
-                                            key={action}
-                                            size="sm"
-                                            variant={action === 'REMOVE_LINE' ? 'danger-soft' : 'secondary'}
-                                            isDisabled={Boolean(resolveDisabledReason)}
-                                            onPress={() => onResolve(check.lineNumber, issue, action)}
-                                        >
-                                            {t(`review.resolutions.actions.${resolutionActionKey[action]}`)}
-                                        </Button>
-                                    ))}
-                                </div>
+                    {otherIssues.map((issue) => (
+                        <div
+                            key={issue}
+                            className="po-line-check-action-row"
+                            role="group"
+                            aria-label={t('review.resolutions.resolveIssue', {
+                                issue: t(`review.checks.flags.${lineIssueKey[issue]}`),
+                            })}
+                        >
+                            <span>{t(`review.checks.flags.${lineIssueKey[issue]}`)}</span>
+                            <div className="po-line-check-action-buttons">
+                                {allowedActions[issue].map((action) => (
+                                    <Button
+                                        key={action}
+                                        size="sm"
+                                        variant={action === 'REMOVE_LINE' ? 'danger-soft' : 'secondary'}
+                                        isDisabled={Boolean(resolveDisabledReason)}
+                                        onPress={() => onResolve(check.lineNumber, issue, action)}
+                                    >
+                                        {t(`review.resolutions.actions.${resolutionActionKey[action]}`)}
+                                    </Button>
+                                ))}
                             </div>
-                        ))}
+                        </div>
+                    ))}
                     {resolveDisabledReason && <p className="po-line-check-hint">{resolveDisabledReason}</p>}
                 </div>
             )}
-            {isLineLocked(check) && onResolve && (
-                <p className="po-line-check-hint">{t('review.resolutions.lockedFields')}</p>
-            )}
-            {resolutions.length > 0 && (
-                <div className="po-line-check-history">
-                    <h5>{t('review.resolutions.title')}</h5>
-                    <ResolutionHistory resolutions={resolutions} showLine={false} />
-                </div>
-            )}
+            <ResolutionHistoryDisclosure resolutions={resolutions} showLine={false} />
         </section>
     );
 }
@@ -361,6 +399,8 @@ export function LineChecksSummary({ checks, isDirty }: { checks: LineCheck[]; is
     if (checks.length === 0) return null;
     const { blocking, kept, linesWithIssues } = summarizeLineChecks(checks);
     const clear = blocking === 0;
+    // Nothing to report when every line is fine and there are no unsaved edits.
+    if (clear && kept === 0 && !isDirty) return null;
     const Icon = clear ? CheckCircle2 : CircleAlert;
     return (
         <div
@@ -368,28 +408,28 @@ export function LineChecksSummary({ checks, isDirty }: { checks: LineCheck[]; is
             role="status"
             aria-label={t('review.checks.title')}
         >
-            <Icon size={16} aria-hidden="true" />
+            <span className="po-line-checks-summary-icon" aria-hidden="true">
+                <Icon size={16} />
+            </span>
             <div className="po-line-checks-summary-copy">
                 <strong>
                     {!clear
                         ? t('review.checks.summary.issues', { count: linesWithIssues })
                         : kept > 0
                           ? t('review.checks.summary.resolved')
-                          : t('review.checks.summary.clear', { count: checks.length })}
+                          : t('review.checks.summary.unsaved')}
                 </strong>
-                {(!clear || kept > 0) && (
-                    <span>
-                        {[
-                            blocking > 0 ? t('review.checks.summary.blocking', { count: blocking }) : null,
-                            kept > 0 ? t('review.checks.summary.kept', { count: kept }) : null,
-                        ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </span>
-                )}
                 {blocking > 0 && <span>{t('review.checks.summary.resolveBeforeAccept')}</span>}
-                {isDirty && <span>{t('review.checks.summary.unsaved')}</span>}
+                {isDirty && (!clear || kept > 0) && <span>{t('review.checks.summary.unsaved')}</span>}
             </div>
+            {(blocking > 0 || kept > 0) && (
+                <div className="po-line-checks-summary-counts">
+                    {blocking > 0 && (
+                        <span className="is-blocking">{t('review.checks.summary.blocking', { count: blocking })}</span>
+                    )}
+                    {kept > 0 && <span>{t('review.checks.summary.kept', { count: kept })}</span>}
+                </div>
+            )}
         </div>
     );
 }

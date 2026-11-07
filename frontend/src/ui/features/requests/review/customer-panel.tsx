@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { Button, Chip, Input, Label, Modal, Spinner, TextArea, TextField } from '@heroui/react';
+import { type ReactNode, useState } from 'react';
+import { Button, Chip, Input, Modal, Spinner } from '@heroui/react';
 import { CircleAlert, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
@@ -10,7 +10,9 @@ import {
 } from '@/infra/api/po-automation/contracts/resolutions';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { useCustomer, useCustomerMasterList } from '@/ui/features/customers/customers-queries';
-import { ResolutionHistory, resolutionActionKey, resolutionIssueKey } from './resolution-history';
+import { resolutionActionKey, resolutionIssueKey } from './resolution-history';
+import { ResolutionHistoryDisclosure } from './resolution-history-disclosure';
+import { ReviewSection } from './review-section';
 import './line-checks.css';
 
 export type CustomerResolveTarget = { issue: CustomerIssue; action: CustomerAction };
@@ -18,123 +20,119 @@ export type CustomerResolveTarget = { issue: CustomerIssue; action: CustomerActi
 /** The customer and delivery address the request is linked to, or the flags and actions to link them. */
 export function CustomerPanel({
     request,
+    collapsed,
+    onToggle,
     onResolve,
     resolveDisabledReason,
 }: {
     request: RequestDetails;
+    collapsed: boolean;
+    onToggle: () => void;
     /** Omitted when the request can no longer be changed. */
     onResolve?: (target: CustomerResolveTarget) => void;
     resolveDisabledReason?: string | null;
 }) {
     const { t } = useTranslation(commonNamespace);
-    const headingId = useId();
     const { customer, shipToAddress, customerIssues, po } = request;
     const history = request.resolutions.filter((resolution) => resolution.lineNumber === null);
     if (request.status === 'PROCESSING' || request.status === 'FAILED') return null;
 
+    const rows: {
+        key: string;
+        label: string;
+        chip: { color: 'success' | 'danger' | 'default'; text: string };
+        details: ReactNode;
+        hint?: string;
+        issue: CustomerIssue;
+    }[] = [
+        {
+            key: 'customer',
+            label: t('review.customer.customer'),
+            chip: {
+                color: customer ? 'success' : 'danger',
+                text: t(customer ? 'review.customer.linked' : 'review.checks.flags.newCustomer'),
+            },
+            details: customer ? (
+                <strong>{customer.name}</strong>
+            ) : (
+                t('review.customer.notInMaster', { name: po.buyer.name || '—' })
+            ),
+            hint: customer?.gstin ? `GSTIN ${customer.gstin}` : undefined,
+            issue: 'NEW_CUSTOMER',
+        },
+        {
+            key: 'address',
+            label: t('review.customer.deliveryAddress'),
+            chip: shipToAddress
+                ? { color: 'success', text: t('review.customer.linked') }
+                : customer
+                  ? { color: 'danger', text: t('review.checks.flags.newAddress') }
+                  : { color: 'default', text: t('review.customer.notChecked') },
+            details: shipToAddress ? (
+                shipToAddress.name ? (
+                    <strong>{shipToAddress.name}</strong>
+                ) : (
+                    shipToAddress.address
+                )
+            ) : customer ? (
+                t('review.customer.addressNotSaved', { address: po.shipTo.address || '—' })
+            ) : (
+                po.shipTo.address || '—'
+            ),
+            hint: shipToAddress
+                ? shipToAddress.name
+                    ? shipToAddress.address
+                    : undefined
+                : customer
+                  ? undefined
+                  : t('review.customer.afterCustomer'),
+            issue: 'NEW_ADDRESS',
+        },
+    ];
+    const canResolve = Boolean(onResolve) && customerIssues.length > 0;
+
     return (
-        <section
-            className={`po-customer-panel${customerIssues.length ? ' is-flagged' : ''}`}
-            aria-labelledby={headingId}
-        >
-            <h3 id={headingId} className="po-customer-panel-heading">
-                <Users size={16} aria-hidden="true" />
-                {t('review.customer.title')}
-            </h3>
-            <div className="po-customer-panel-body">
-                <dl className="po-customer-table">
-                    <div className="po-customer-table-head" aria-hidden="true">
-                        <span>{t('review.customer.columns.item')}</span>
-                        <span>{t('review.customer.columns.status')}</span>
-                        <span>{t('review.customer.columns.details')}</span>
-                    </div>
-                    <div>
-                        <dt>{t('review.customer.customer')}</dt>
+        <ReviewSection title={t('review.customer.title')} icon={Users} collapsed={collapsed} onToggle={onToggle}>
+            <dl className="po-customer-rows">
+                {rows.map((row) => (
+                    <div key={row.key} className="po-customer-row">
+                        <dt>{row.label}</dt>
                         <dd className="po-customer-status">
-                            <Chip size="sm" variant="soft" color={customer ? 'success' : 'danger'}>
-                                {t(customer ? 'review.customer.linked' : 'review.checks.flags.newCustomer')}
+                            <Chip size="sm" variant="soft" color={row.chip.color}>
+                                {row.chip.text}
                             </Chip>
                         </dd>
-                        <dd>
-                            {customer ? (
-                                <>
-                                    <strong>{customer.name}</strong>
-                                    {customer.gstin && <span className="po-customer-muted"> · {customer.gstin}</span>}
-                                </>
-                            ) : (
-                                t('review.customer.notInMaster', { name: po.buyer.name || '—' })
-                            )}
+                        <dd className="po-customer-details">
+                            <span>{row.details}</span>
+                            {row.hint && <small className="po-customer-hint">{row.hint}</small>}
                         </dd>
-                    </div>
-                    <div>
-                        <dt>{t('review.customer.deliveryAddress')}</dt>
-                        <dd className="po-customer-status">
-                            <Chip
-                                size="sm"
-                                variant="soft"
-                                color={shipToAddress ? 'success' : customer ? 'danger' : 'default'}
-                            >
-                                {t(
-                                    shipToAddress
-                                        ? 'review.customer.linked'
-                                        : customer
-                                          ? 'review.checks.flags.newAddress'
-                                          : 'review.customer.waiting',
-                                )}
-                            </Chip>
-                        </dd>
-                        <dd>
-                            {shipToAddress ? (
-                                <>
-                                    {shipToAddress.name && <strong>{shipToAddress.name}: </strong>}
-                                    {shipToAddress.address}
-                                </>
-                            ) : customer ? (
-                                t('review.customer.addressNotSaved', { address: po.shipTo.address || '—' })
-                            ) : (
-                                t('review.customer.afterCustomer')
-                            )}
-                        </dd>
-                    </div>
-                </dl>
-                {onResolve && customerIssues.length > 0 && (
-                    <div className="po-line-check-actions">
-                        {customerIssues.map((issue) => (
-                            <div
-                                key={issue}
-                                className="po-line-check-action-row"
+                        {canResolve && customerIssues.includes(row.issue) && (
+                            <dd
+                                className="po-customer-actions"
                                 role="group"
                                 aria-label={t('review.resolutions.resolveIssue', {
-                                    issue: t(`review.checks.flags.${resolutionIssueKey[issue]}`),
+                                    issue: t(`review.checks.flags.${resolutionIssueKey[row.issue]}`),
                                 })}
                             >
-                                <span>{t(`review.checks.flags.${resolutionIssueKey[issue]}`)}</span>
-                                <div className="po-line-check-action-buttons">
-                                    {allowedCustomerActions[issue].map((action) => (
-                                        <Button
-                                            key={action}
-                                            size="sm"
-                                            variant="secondary"
-                                            isDisabled={Boolean(resolveDisabledReason)}
-                                            onPress={() => onResolve({ issue, action })}
-                                        >
-                                            {t(`review.resolutions.actions.${resolutionActionKey[action]}`)}
-                                        </Button>
-                                    ))}
-                                </div>
-                            </div>
-                        ))}
-                        {resolveDisabledReason && <p className="po-line-check-hint">{resolveDisabledReason}</p>}
+                                {allowedCustomerActions[row.issue].map((action) => (
+                                    <Button
+                                        key={action}
+                                        size="sm"
+                                        variant="secondary"
+                                        isDisabled={Boolean(resolveDisabledReason)}
+                                        onPress={() => onResolve?.({ issue: row.issue, action })}
+                                    >
+                                        {t(`review.resolutions.actions.${resolutionActionKey[action]}`)}
+                                    </Button>
+                                ))}
+                            </dd>
+                        )}
                     </div>
-                )}
-                {history.length > 0 && (
-                    <div className="po-line-check-history">
-                        <h5>{t('review.resolutions.title')}</h5>
-                        <ResolutionHistory resolutions={history} showLine={false} />
-                    </div>
-                )}
-            </div>
-        </section>
+                ))}
+            </dl>
+            {canResolve && resolveDisabledReason && <p className="po-line-check-hint">{resolveDisabledReason}</p>}
+            <ResolutionHistoryDisclosure resolutions={history} showLine={false} />
+        </ReviewSection>
     );
 }
 
@@ -152,7 +150,7 @@ export function ResolveCustomerDialog({
     isPending: boolean;
     error: string | null;
     onClose: () => void;
-    onConfirm: (choice: { note: string | null; customerId?: number; addressId?: number }) => void;
+    onConfirm: (choice: { customerId?: number; addressId?: number }) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     const title = target ? t(`review.resolutions.actions.${resolutionActionKey[target.action]}`) : '';
@@ -208,11 +206,9 @@ function ResolveCustomerForm({
     isPending: boolean;
     error: string | null;
     onClose: () => void;
-    onConfirm: (choice: { note: string | null; customerId?: number; addressId?: number }) => void;
+    onConfirm: (choice: { customerId?: number; addressId?: number }) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
-    const noteId = useId();
-    const [note, setNote] = useState('');
     const [choice, setChoice] = useState<number | null>(null);
     const picking = target.action === 'LINK_CUSTOMER' || target.action === 'LINK_ADDRESS';
     const actionKey = resolutionActionKey[target.action];
@@ -256,21 +252,6 @@ function ResolveCustomerForm({
                         isDisabled={isPending}
                     />
                 )}
-                <TextField className="po-review-reject-field" isReadOnly={isPending}>
-                    <Label htmlFor={noteId} className="po-review-reject-label">
-                        {t('review.resolutions.noteLabel')}
-                    </Label>
-                    <TextArea
-                        id={noteId}
-                        variant="secondary"
-                        rows={2}
-                        maxLength={2000}
-                        placeholder={t('review.resolutions.notePlaceholder')}
-                        value={note}
-                        readOnly={isPending}
-                        onChange={(event) => setNote(event.target.value)}
-                    />
-                </TextField>
                 {error && (
                     <p className="po-review-decision-error" role="alert">
                         <CircleAlert size={16} aria-hidden="true" />
@@ -289,7 +270,6 @@ function ResolveCustomerForm({
                     isPending={isPending}
                     onPress={() =>
                         onConfirm({
-                            note: note.trim() || null,
                             ...(target.action === 'LINK_CUSTOMER' && choice !== null ? { customerId: choice } : {}),
                             ...(target.action === 'LINK_ADDRESS' && choice !== null ? { addressId: choice } : {}),
                         })

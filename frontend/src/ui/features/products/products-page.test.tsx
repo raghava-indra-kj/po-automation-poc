@@ -196,7 +196,7 @@ describe('ProductsPage', () => {
         expect(within(row).getByText('LOCTITE 243 threadlocker')).toBeInTheDocument();
         expect(within(row).getByText('Bottle')).toBeInTheDocument();
         expect(within(row).getByText('24')).toBeInTheDocument();
-        expect(within(row).getByText('₹850.00')).toBeInTheDocument();
+        expect(within(row).getByText('₹850')).toBeInTheDocument();
         expect(screen.getByText('1–2 of 2 products')).toBeInTheDocument();
     });
 

@@ -191,7 +191,7 @@ describe('release workflow across application routes', () => {
         expect(await screen.findByRole('link', { name: 'View Request' })).toBeInTheDocument();
         await waitFor(() => expect(getOrder).toHaveBeenCalledWith(44));
         expect(router.state.location.pathname).toBe('/purchase-orders/44');
-        expect(screen.getAllByText('₹735.00').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('₹735').length).toBeGreaterThan(0);
         expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Download PO' })).not.toBeInTheDocument();
     });

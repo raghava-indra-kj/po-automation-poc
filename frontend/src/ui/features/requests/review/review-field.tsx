@@ -1,4 +1,4 @@
-import { DateField, FieldError, Input, Label, TextArea, TextField } from '@heroui/react';
+import { Calendar, DateField, DatePicker, FieldError, Input, Label, TextArea, TextField } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,7 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatCalendarDate } from '@/core/date-time/format';
 import { calendarDateSchema } from '@/core/date-time/schemas';
 import { formatINRAmount } from '@/core/formatting/currency';
+import { trimDecimal } from '@/core/formatting/decimal';
 import { cn } from '@/ui/core/cn';
 import { nullableInput } from './review-draft';
 
@@ -96,7 +97,9 @@ export function ReviewField({
                             ? formatCalendarDate(calendarDateSchema.parse(value))
                             : kind === 'money'
                               ? formatINRAmount(value, maximumFractionDigits)
-                              : value
+                              : kind === 'decimal'
+                                ? trimDecimal(value)
+                                : value
                         : t('review.validation.notProvided')}
                 </div>
             </div>
@@ -117,7 +120,7 @@ export function ReviewField({
     if (kind === 'date') {
         const validDate = calendarDateSchema.safeParse(value);
         return (
-            <DateField
+            <DatePicker
                 name={path}
                 className={cn('po-review-field', className)}
                 data-review-path={path}
@@ -136,9 +139,34 @@ export function ReviewField({
                 {fieldLabel}
                 <DateField.Group variant="secondary" className="po-review-field-control">
                     <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
+                    <DateField.Suffix>
+                        <DatePicker.Trigger aria-label={t('review.chooseDate', { field: label })}>
+                            <DatePicker.TriggerIndicator />
+                        </DatePicker.Trigger>
+                    </DateField.Suffix>
                 </DateField.Group>
                 {feedback}
-            </DateField>
+                <DatePicker.Popover aria-label={t('review.chooseDate', { field: label })}>
+                    <Calendar
+                        aria-label={label}
+                        firstDayOfWeek="mon"
+                        minValue={parseDate('0001-01-01')}
+                        maxValue={parseDate('9999-12-31')}
+                    >
+                        <Calendar.Header>
+                            <Calendar.Heading />
+                            <Calendar.NavButton slot="previous" />
+                            <Calendar.NavButton slot="next" />
+                        </Calendar.Header>
+                        <Calendar.Grid>
+                            <Calendar.GridHeader>
+                                {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
+                            </Calendar.GridHeader>
+                            <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
+                        </Calendar.Grid>
+                    </Calendar>
+                </DatePicker.Popover>
+            </DatePicker>
         );
     }
 

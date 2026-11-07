@@ -119,6 +119,7 @@ const termsFields: FieldDescription[] = [
 
 const reviewSectionPaths = {
     contact: [],
+    customer: [],
     po: ['poNumber', 'poDate'],
     parties: ['buyer', 'supplier'],
     addresses: ['billTo', 'shipTo'],
@@ -316,7 +317,7 @@ export default function RequestReviewPage() {
             priceBasisConfirmed,
         }: {
             target: ResolveTarget;
-            note: string | null;
+            note?: string | null;
             productId: number | null;
             conversion?: UnitConversion;
             priceBasisConfirmed?: true;
@@ -324,7 +325,7 @@ export default function RequestReviewPage() {
             resolveLine(requestId, target.lineNumber, {
                 issue: target.issue,
                 action: target.action,
-                note,
+                ...(note ? { note } : {}),
                 ...(productId !== null ? { productId } : {}),
                 ...(conversion ? { conversion } : {}),
                 ...(priceBasisConfirmed ? { priceBasisConfirmed } : {}),
@@ -341,7 +342,7 @@ export default function RequestReviewPage() {
             choice,
         }: {
             target: CustomerResolveTarget;
-            choice: { note: string | null; customerId?: number; addressId?: number };
+            choice: { customerId?: number; addressId?: number };
         }) => resolveCustomer(requestId, { issue: target.issue, action: target.action, ...choice }),
         onSuccess: (updated: RequestDetails) => applyResolution(updated),
     });
@@ -946,6 +947,8 @@ export default function RequestReviewPage() {
                                     <>
                                         <CustomerPanel
                                             request={request}
+                                            collapsed={sectionDisclosure.collapsed.has('customer')}
+                                            onToggle={() => toggleSection('customer')}
                                             onResolve={
                                                 editable
                                                     ? (target) => {
@@ -1079,7 +1082,6 @@ export default function RequestReviewPage() {
                                                               if (confirmation) {
                                                                   resolving.mutate({
                                                                       target,
-                                                                      note: null,
                                                                       productId: null,
                                                                       ...confirmation,
                                                                   });
@@ -1207,8 +1209,8 @@ export default function RequestReviewPage() {
                     resolving.isError ? getSafeErrorMessage(resolving.error) || t('review.resolutions.failed') : null
                 }
                 onClose={() => setResolveTarget(null)}
-                onConfirm={(note, productId) => {
-                    if (resolveTarget) resolving.mutate({ target: resolveTarget, note, productId });
+                onConfirm={(productId, note) => {
+                    if (resolveTarget) resolving.mutate({ target: resolveTarget, productId, note });
                 }}
             />
             <ResolveCustomerDialog

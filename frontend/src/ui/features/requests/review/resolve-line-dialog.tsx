@@ -16,7 +16,7 @@ import { resolutionActionKey } from './resolution-history';
 
 export type ResolveTarget = { lineNumber: number; issue: LineIssue; action: ResolutionAction };
 
-/** Confirms one resolution action with an optional note; mapping a product also asks which product. */
+/** Confirms one resolution action; mapping a product also asks which product, and overrides can record a note. */
 export function ResolveLineDialog({
     target,
     request,
@@ -30,7 +30,7 @@ export function ResolveLineDialog({
     isPending: boolean;
     error: string | null;
     onClose: () => void;
-    onConfirm: (note: string | null, productId: number | null) => void;
+    onConfirm: (productId: number | null, note: string | null) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     const item = request?.po.items.find((line) => line.lineNumber === target?.lineNumber);
@@ -56,7 +56,7 @@ export function ResolveLineDialog({
                             {!isPending && <Modal.CloseTrigger />}
                         </Modal.Header>
                         {target && (
-                            // Remount per target so the note and product choice always start empty.
+                            // Remount per target so the product choice always starts empty.
                             <ResolveLineForm
                                 key={`${target.lineNumber}-${target.issue}-${target.action}`}
                                 target={target}
@@ -131,12 +131,14 @@ function ResolveLineForm({
     isPending: boolean;
     error: string | null;
     onClose: () => void;
-    onConfirm: (note: string | null, productId: number | null) => void;
+    onConfirm: (productId: number | null, note: string | null) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     const noteId = useId();
     const [note, setNote] = useState('');
     const [productId, setProductId] = useState<number | null>(null);
+    // Only decisions that go against our data or remove a line need a recorded reason.
+    const asksNote = ['KEEP_CUSTOMER_PRICE', 'KEEP_AS_ORDERED', 'REMOVE_LINE'].includes(target.action);
     const mapping = target.action === 'MAP_PRODUCT';
     const actionKey = resolutionActionKey[target.action];
     const change = lineChange(t, target, item, check);
@@ -152,21 +154,23 @@ function ResolveLineForm({
                 </p>
                 {change && <p className="po-resolve-change">{change}</p>}
                 {mapping && <ProductPicker selected={productId} onSelect={setProductId} isDisabled={isPending} />}
-                <TextField className="po-review-reject-field" isReadOnly={isPending}>
-                    <Label htmlFor={noteId} className="po-review-reject-label">
-                        {t('review.resolutions.noteLabel')}
-                    </Label>
-                    <TextArea
-                        id={noteId}
-                        variant="secondary"
-                        rows={2}
-                        maxLength={2000}
-                        placeholder={t('review.resolutions.notePlaceholder')}
-                        value={note}
-                        readOnly={isPending}
-                        onChange={(event) => setNote(event.target.value)}
-                    />
-                </TextField>
+                {asksNote && (
+                    <TextField className="po-review-reject-field" isReadOnly={isPending}>
+                        <Label htmlFor={noteId} className="po-review-reject-label">
+                            {t('review.resolutions.noteLabel')}
+                        </Label>
+                        <TextArea
+                            id={noteId}
+                            variant="secondary"
+                            rows={2}
+                            maxLength={2000}
+                            placeholder={t('review.resolutions.notePlaceholder')}
+                            value={note}
+                            readOnly={isPending}
+                            onChange={(event) => setNote(event.target.value)}
+                        />
+                    </TextField>
+                )}
                 {error && (
                     <p className="po-review-decision-error" role="alert">
                         <CircleAlert size={16} aria-hidden="true" />
@@ -183,7 +187,7 @@ function ResolveLineForm({
                     variant={target.action === 'REMOVE_LINE' ? 'danger' : 'primary'}
                     isDisabled={isPending || (mapping && productId === null)}
                     isPending={isPending}
-                    onPress={() => onConfirm(note.trim() || null, mapping ? productId : null)}
+                    onPress={() => onConfirm(mapping ? productId : null, asksNote ? note.trim() || null : null)}
                 >
                     {isPending && <Spinner size="sm" />}
                     {t(isPending ? 'review.resolutions.applying' : `review.resolutions.actions.${actionKey}`)}

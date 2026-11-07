@@ -46,7 +46,7 @@ export const itemFieldConfig: {
     maxLength?: number;
     required?: boolean;
 }[] = [
-    { key: 'description', titleKey: 'review.items.description', kind: 'multiline', maxLength: 10000, required: true },
+    { key: 'description', titleKey: 'review.items.description', maxLength: 10000, required: true },
     { key: 'productCode', titleKey: 'review.items.productCode', maxLength: 100 },
     { key: 'hsnCode', titleKey: 'review.items.hsnCode', maxLength: 20 },
     { key: 'quantity', titleKey: 'review.items.quantity', kind: 'decimal', required: true },
@@ -176,14 +176,6 @@ export function RequestItemsEditor({
             data-review-path="items"
             tabIndex={-1}
         >
-            {!isReadOnly && (
-                <div className="po-review-items-toolbar">
-                    <Button size="sm" variant="secondary" onPress={addItem} isDisabled={items.length >= 500}>
-                        <Plus size={14} aria-hidden="true" />
-                        {t('review.items.add')}
-                    </Button>
-                </div>
-            )}
             <Table className="po-review-items-table">
                 <Table.ScrollContainer className="po-review-items-table-scroll">
                     <Table.Content aria-label={t('review.items.tableLabel')}>
@@ -214,7 +206,7 @@ export function RequestItemsEditor({
                                     <Table.Row
                                         id={id}
                                         textValue={item.description || t('review.items.unnamed')}
-                                        onAction={responsiveTiles ? () => toggleDetails(index) : undefined}
+                                        onAction={() => toggleDetails(index)}
                                         className={index === currentIndex ? 'po-review-item-selected' : undefined}
                                     >
                                         <Table.Cell>
@@ -233,7 +225,7 @@ export function RequestItemsEditor({
                                         <Table.Cell className="po-review-item-quantity">
                                             {displayValue
                                                 ? formatRequestQuantity(item.quantity, item.uom)
-                                                : (item.quantity ?? '—')}
+                                                : formatRequestQuantity(item.quantity, null)}
                                         </Table.Cell>
                                         <Table.Cell>{formatRequestAmount(item.lineAmount)}</Table.Cell>
                                         <Table.Cell>
@@ -279,6 +271,14 @@ export function RequestItemsEditor({
                         </Table.Body>
                     </Table.Content>
                 </Table.ScrollContainer>
+                {!isReadOnly && (
+                    <Table.Footer className="po-review-items-footer">
+                        <Button size="sm" variant="ghost" onPress={addItem} isDisabled={items.length >= 500}>
+                            <Plus size={14} aria-hidden="true" />
+                            {t('review.items.add')}
+                        </Button>
+                    </Table.Footer>
+                )}
             </Table>
             {responsiveTiles && (
                 <div className="po-review-item-tiles">

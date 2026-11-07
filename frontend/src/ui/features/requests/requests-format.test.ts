@@ -59,8 +59,8 @@ describe('Requests field formatting', () => {
         expect(formatRequestAmount(null)).toBe('—');
         expect(formatRequestAmount('1250.50')).toContain('1,250.50');
         expect(formatRequestAmount('85384.80')).toMatch(/85,384\.80/);
-        expect(formatRequestAmount('9000.00')).toContain('9,000.00');
-        expect(formatRequestAmount('9000.00')).toBe('₹9,000.00');
+        expect(formatRequestAmount('9000.00')).toContain('9,000');
+        expect(formatRequestAmount('9000.00')).toBe('₹9,000');
     });
 
     it('formats a genuine ISO timestamp into nonempty date/time components', () => {

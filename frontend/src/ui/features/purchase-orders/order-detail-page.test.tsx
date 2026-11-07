@@ -280,6 +280,19 @@ describe('accepted Purchase Order detail', () => {
         expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
     });
 
+    it('expands a line when anywhere on its row is clicked', async () => {
+        const user = userEvent.setup();
+        renderDetail();
+        await user.click(await screen.findByText('Hair Color Cream'));
+
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(within(details).getByText('330590')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Hide details for line 1' })).toHaveAttribute(
+            'aria-expanded',
+            'true',
+        );
+    });
+
     it('opens the PDF at maximum width while allowing adjustments without changing Request review preferences', async () => {
         vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
         localStorage.setItem('po.review.pdfRatio', '0.6');

@@ -7,8 +7,8 @@
 }
 .po-line-checks-summary {
     display: flex;
-    align-items: flex-start;
-    gap: 9px;
+    align-items: center;
+    gap: 12px;
     margin-bottom: 12px;
     padding: 10px 13px;
     color: var(--foreground);
@@ -25,20 +25,57 @@
     background: color-mix(in oklch, var(--success) 10%, var(--surface));
     border-color: color-mix(in oklch, var(--success) 28%, var(--border));
 }
-.po-line-checks-summary > svg {
-    flex: 0 0 auto;
-    margin-top: 2px;
+.po-line-checks-summary-icon {
+    display: inline-flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+}
+.po-line-checks-summary.is-blocking .po-line-checks-summary-icon {
+    background: color-mix(in oklch, var(--danger) 16%, var(--surface));
+    color: var(--danger);
+}
+.po-line-checks-summary.is-clear .po-line-checks-summary-icon {
+    background: color-mix(in oklch, var(--success) 18%, var(--surface));
+    color: var(--success);
 }
 .po-line-checks-summary-copy {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
 }
+/* The headline carries the weight; the guidance beneath it is quieter, and counts sit apart as badges. */
 .po-line-checks-summary-copy strong {
+    font-size: 13px;
     font-weight: 650;
 }
 .po-line-checks-summary-copy span {
     color: var(--muted);
+}
+.po-line-checks-summary-counts {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+.po-line-checks-summary-counts span {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--foreground) 7%, var(--surface));
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.po-line-checks-summary-counts .is-blocking {
+    background: color-mix(in oklch, var(--danger) 14%, var(--surface));
+    color: color-mix(in oklch, var(--danger) 80%, var(--foreground));
 }
 /* A flat band across the top of the line details: text aligns with the fields below it, and the left
    accent shows the most serious open issue, like the flat sections around it. */
@@ -64,6 +101,11 @@
     font-size: 13px;
     font-weight: 600;
 }
+.po-line-check-actions.is-unit-fix {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
 .po-line-check-actions {
     display: flex;
     flex-direction: column;
@@ -88,33 +130,44 @@
 .po-line-conversion p {
     margin: 0;
 }
-.po-line-conversion-values {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-    gap: 8px;
-    margin: 0;
+.po-line-conversion-message {
+    font-size: 13px;
+    line-height: 1.5;
 }
-.po-line-conversion-values > div {
+.po-line-more {
+    margin-left: auto;
+    padding: 4px 2px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.po-line-conversion-more {
+    display: grid;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--separator);
+}
+.po-line-conversion-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
     padding: 8px 10px;
     border: 1px solid var(--separator);
     border-radius: 8px;
     background: var(--surface);
 }
-.po-line-conversion-values dt {
+.po-line-conversion-rule {
     color: var(--muted);
 }
-.po-line-conversion-values dd {
-    margin: 2px 0 0;
-    font-weight: 500;
-    overflow-wrap: anywhere;
+.po-line-conversion-rule a {
+    color: var(--accent);
+    text-decoration: underline;
 }
 .po-line-conversion-actions {
     align-items: center;
     column-gap: 10px;
-}
-.po-line-conversion-actions a {
-    color: var(--accent);
-    text-decoration: underline;
 }
 .po-line-conversion-error {
     color: var(--danger);
@@ -134,10 +187,35 @@
     padding-top: 10px;
     border-top: 1px solid var(--separator);
 }
-.po-line-check-history h5 {
-    margin: 0 0 6px;
+.po-resolution-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    color: var(--foreground);
     font-size: 12px;
     font-weight: 650;
+    cursor: pointer;
+}
+.po-resolution-toggle svg {
+    color: var(--muted);
+    transition: transform 0.15s;
+}
+.po-resolution-toggle svg.is-open {
+    transform: rotate(90deg);
+}
+.po-resolution-count {
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+}
+.po-resolution-body {
+    margin-top: 8px;
 }
 .po-resolution-history {
     display: flex;
@@ -212,45 +290,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-/* Styled as one of the flat review sections: full width, a heading strip, no rounded corners. */
-.po-customer-panel {
-    flex: 0 0 auto;
-    border-bottom: 1px solid var(--separator);
-    font-size: 12px;
-}
-.po-customer-panel-heading {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    margin: 0;
-    padding: 8px 16px;
-    background: var(--surface-secondary);
-    font-size: 13px;
-    font-weight: 600;
-}
-.po-customer-panel-heading > svg {
-    flex-shrink: 0;
-    color: var(--accent);
-}
-.po-customer-panel-body {
-    padding: 12px 16px 14px;
-}
-.po-customer-panel.is-flagged .po-customer-panel-body {
-    box-shadow: inset 3px 0 0 var(--danger);
-}
-.po-customer-panel dl {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-}
-.po-customer-panel dt {
-    color: var(--muted);
-}
-.po-customer-panel dd {
-    margin: 0;
-    white-space: pre-line;
-}
 /* Action dialogs: the line the action applies to, the change it makes, and what will be created. */
 .po-resolve-context {
     display: flex;
@@ -307,45 +346,56 @@
     color: var(--muted);
     font-size: 12px;
 }
-/* Customer section as a table: item, status and details in fixed columns, ruled rows. */
-.po-customer-table {
-    margin: 0;
-    border: 1px solid var(--separator);
-}
-.po-customer-table > div {
+/* Customer section: one ruled row per item. Label, status and details each have their own column;
+   the actions sit under the details of the row they resolve. */
+.po-customer-rows {
     display: grid;
-    grid-template-columns: 128px 152px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 12px;
-    padding: 8px 12px;
+    margin: 0;
+}
+.po-customer-row {
+    display: grid;
+    grid-template-columns: minmax(96px, 128px) 150px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 16px;
+    padding-block: 12px;
     border-top: 1px solid var(--separator);
+    font-size: 13px;
 }
-.po-customer-table > div:first-child {
+.po-customer-row:first-child {
     border-top: 0;
+    padding-top: 0;
 }
-.po-customer-table-head {
-    background: var(--surface-secondary);
+.po-customer-row dt {
+    padding-top: 2px;
     color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-}
-.po-customer-table dt {
+    font-size: 12px;
     font-weight: 600;
 }
-.po-customer-table dd {
+.po-customer-row dd {
     margin: 0;
     min-width: 0;
+}
+.po-customer-status {
+    display: flex;
+}
+.po-customer-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 1px;
+    line-height: 1.5;
     white-space: pre-line;
+    overflow-wrap: anywhere;
 }
-.po-customer-muted {
+.po-customer-hint {
     color: var(--muted);
+    font-size: 12px;
 }
-/* The customer table and its action row share the same item column, so buttons line up with the details. */
-.po-customer-panel .po-line-check-action-row {
-    grid-template-columns: 128px minmax(0, 1fr);
-    padding-inline: 12px;
+.po-customer-actions {
+    grid-column: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 /* Line checks as a list of points: a green tick for each check that passed, a red cross for each that failed. */
 .po-check-list {

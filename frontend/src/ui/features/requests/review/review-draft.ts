@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ExtractedPO, POItem } from '@/infra/api/po-automation/contracts/common';
+import { trimDecimal } from '@/core/formatting/decimal';
 import { reviewPatchSchema, type ReviewPatch } from '@/infra/api/po-automation/contracts/requests';
 
 /** Drafts are copied instead of sharing the query-cache object with form state. */
@@ -10,8 +11,16 @@ export function clonePO(po: ExtractedPO): ExtractedPO {
         supplier: { ...po.supplier },
         billTo: { ...po.billTo },
         shipTo: { ...po.shipTo },
-        totals: { ...po.totals },
-        items: po.items.map((item) => ({ ...item })),
+        totals: Object.fromEntries(
+            Object.entries(po.totals).map(([key, value]) => [key, trimDecimal(value)]),
+        ) as ExtractedPO['totals'],
+        items: po.items.map((item) => ({
+            ...item,
+            quantity: trimDecimal(item.quantity),
+            unitPrice: trimDecimal(item.unitPrice),
+            taxRate: trimDecimal(item.taxRate),
+            lineAmount: trimDecimal(item.lineAmount),
+        })),
     };
 }
 

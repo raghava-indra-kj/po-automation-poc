@@ -429,7 +429,7 @@
             "pricingGroup": "Pricing"
         },
         "checks": {
-            "title": "Line checks",
+            "title": "Product checks",
             "flags": {
                 "notChecked": "Not fully checked",
                 "notSupplied": "Not supplied",
@@ -438,7 +438,7 @@
                 "missingPoPrice": "No price on PO",
                 "notFullShippers": "Not full shippers",
                 "belowOneShipper": "Below one shipper",
-                "unitMismatch": "Conversion required",
+                "unitMismatch": "Unit differs",
                 "kept": "Kept: {{issue}}",
                 "newCustomer": "New customer",
                 "newAddress": "New delivery address"
@@ -467,13 +467,11 @@
             },
             "unit": {
                 "label": "Unit",
-                "mismatch": "As received in {{ordered}} · product unit {{unit}}",
+                "mismatch": "Ordered in {{ordered}}, we stock in {{unit}}",
                 "pass": "Same unit as the product ({{unit}})",
                 "notChecked": "Not checked: no unit on the PO"
             },
             "summary": {
-                "clear_one": "The line matches the product master.",
-                "clear_other": "All {{count}} lines match the product master.",
                 "issues_one": "{{count}} line needs attention.",
                 "issues_other": "{{count}} lines need attention.",
                 "blocking_one": "{{count}} blocking issue",
@@ -489,15 +487,19 @@
         },
         "conversion": {
             "title": "Unit conversion",
-            "asReceived": "As received",
-            "afterConversion": "After conversion",
             "quotedValues": "{{quantity}} at {{price}} per {{unit}}",
+            "eachLine": "{{quantity}} · {{price}} each",
             "unverifiedQuote": "{{quantity}} · Quoted unit price {{price}}",
+            "message": "The PO says {{ordered}}. We stock this product in {{unit}}, so the line becomes {{target}}.",
+            "convertTo": "Convert to {{target}}",
+            "moreDetails": "More details",
+            "lessDetails": "Less details",
+            "rule": "Conversion rule: 1 {{from}} = {{factor}} {{to}}.",
             "confirmPriceBasis": "The quoted price is per {{unit}}.",
             "viewProduct": "View product conversions",
             "confirmed": "Conversion confirmed",
             "unitDiffers": "Unit differs",
-            "checkAfterConversion": "Checked after conversion",
+            "checkAfterConversion": "Checked once the unit is fixed",
             "problems": {
                 "MISSING_UNIT": "Verify the order unit and enter it on this line.",
                 "MISSING_QUANTITY": "Enter a quantity greater than zero before converting.",
@@ -532,21 +534,19 @@
             "deliveryAddress": "Delivery address",
             "notInMaster": "“{{name}}” is not in the customer list.",
             "addressNotSaved": "“{{address}}” is not one of this customer’s addresses.",
-            "afterCustomer": "Linked after the customer is linked.",
+            "afterCustomer": "Checked once the customer is linked.",
             "pickCustomer": "Customer",
             "pickAddress": "Delivery address",
             "noAddresses": "This customer has no addresses yet. Add one on the Customers screen.",
             "unnamedAddress": "Address",
-            "columns": { "item": "Item", "status": "Status", "details": "Details" },
             "linked": "Linked",
-            "waiting": "Waiting"
+            "notChecked": "Not checked"
         },
         "resolutions": {
             "title": "Resolutions",
             "lineIssue": "Line {{number}} · {{issue}}",
             "note": "Note: {{note}}",
             "resolveIssue": "Resolve {{issue}}",
-            "lockedFields": "Use these actions to change this line.",
             "saveFirst": "Save or discard your changes before resolving lines.",
             "busy": "Wait for the current save to finish.",
             "applied": "Line updated and checked again.",
@@ -558,16 +558,16 @@
             "actions": {
                 "useOurPrice": "Use our price",
                 "keepCustomerPrice": "Keep customer price",
-                "mapProduct": "Map to a product",
+                "mapProduct": "Map to existing product",
                 "removeLine": "Remove line",
                 "applyRoundedQty": "Apply rounded quantity",
                 "roundUpToOneShipper": "Round up to one shipper",
                 "keepAsOrdered": "Keep as ordered",
                 "confirmConversion": "Confirm conversion",
-                "linkCustomer": "Link to a customer",
-                "createCustomer": "Create customer from PO",
-                "linkAddress": "Link to an address",
-                "addAddress": "Add address from PO"
+                "linkCustomer": "Link to existing customer",
+                "createCustomer": "Create new customer",
+                "linkAddress": "Link to existing address",
+                "addAddress": "Add new address"
             },
             "history": {
                 "useOurPrice": "Used our price: {{old}} → {{new}}",
@@ -667,6 +667,7 @@
             "ratio": "PDF width {{pdf}} percent",
             "panelRatio": "{{panel}} width {{percent}} percent"
         },
+        "chooseDate": "Choose {{field}}",
         "placeholders": {
             "poNumber": "Enter PO number",
             "customerName": "Enter customer name",

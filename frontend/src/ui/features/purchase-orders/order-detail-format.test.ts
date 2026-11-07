@@ -4,7 +4,7 @@ import { formatOrderQuantity, formatOrderTaxRate, formatOrderUnitPrice } from '.
 describe('read-only order item formatting', () => {
     it('keeps nonzero unit price precision up to the four supported decimal places', () => {
         expect(formatOrderUnitPrice('245.1234')).toContain('245.1234');
-        expect(formatOrderUnitPrice('245.0000')).toContain('245.00');
+        expect(formatOrderUnitPrice('245.0000')).toContain('245');
         expect(formatOrderUnitPrice(null)).toBe('—');
     });
 

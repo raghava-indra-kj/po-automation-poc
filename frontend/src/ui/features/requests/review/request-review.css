@@ -804,11 +804,11 @@
     gap: 12px;
     min-width: 0;
 }
-.po-review-items-toolbar {
+.po-review-items-footer {
     display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
+    justify-content: flex-start;
+    padding: 4px 8px;
+    border-top: 1px solid var(--separator);
 }
 .po-review-items-table {
     min-width: 0;
@@ -826,6 +826,9 @@
 }
 .po-review-items-table [role='row'] {
     font-size: 11.5px;
+}
+.po-review-items-table [role='row'][data-react-aria-pressable] {
+    cursor: pointer;
 }
 .po-review-items-table .po-review-item-selected {
     background: color-mix(in oklch, var(--accent) 5%, var(--surface));
@@ -1060,6 +1063,7 @@
     border-radius: var(--po-list-control-radius, 8px);
 }
 .po-review-decision-dialog .po-review-decision-body {
+    color: var(--foreground);
     display: flex;
     flex-direction: column;
     gap: 12px;

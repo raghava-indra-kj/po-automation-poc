@@ -85,7 +85,6 @@ export const resolutionBodySchema = z.strictObject({
 export const customerResolutionBodySchema = z.strictObject({
     issue: customerIssueSchema,
     action: customerActionSchema,
-    note: z.string().max(2000).nullable().optional(),
     customerId: z.number().int().min(1).optional(),
     addressId: z.number().int().min(1).optional(),
 });

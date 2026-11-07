@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatCalendarDate } from '@/core/date-time/format';
 import { calendarDateSchema } from '@/core/date-time/schemas';
+import { trimDecimal } from '@/core/formatting/decimal';
 import { ApiError } from '@/infra/api/api-error';
 import type {
     DeliveryPlanningDetails,
@@ -341,7 +342,7 @@ export function DeliveryAutoPlan({
                                                                         </span>
                                                                     </td>
                                                                     <td className="po-delivery-auto-qty">
-                                                                        {item.quantity} {line?.planningUom}
+                                                                        {trimDecimal(item.quantity)} {line?.planningUom}
                                                                     </td>
                                                                     {hasNotes && itemIndex === 0 && (
                                                                         <td
