@@ -26,6 +26,7 @@ export const resolutionActionKey = {
     CONFIRM_CONVERSION: 'confirmConversion',
     USE_OUR_TAX_RATE: 'useOurTaxRate',
     USE_OUR_UNIT: 'useOurUnit',
+    CONVERT_TO_OUR_UNIT: 'convertToOurUnit',
     LINK_CUSTOMER: 'linkCustomer',
     CREATE_CUSTOMER: 'createCustomer',
     LINK_ADDRESS: 'linkAddress',
@@ -50,7 +51,7 @@ function displayValue(resolution: LineResolution, value: string | null): string 
 /** A plain sentence for what was done, e.g. "Used our price: ₹245.00 → ₹254.80". */
 export function describeResolution(t: TFunction<'common'>, resolution: LineResolution): string {
     const conversion = resolution.unitConversion;
-    if (resolution.action === 'CONFIRM_CONVERSION' && conversion) {
+    if ((resolution.action === 'CONFIRM_CONVERSION' || resolution.action === 'CONVERT_TO_OUR_UNIT') && conversion) {
         return t('review.resolutions.history.conversionValues', {
             old: formatConversionValues(
                 t,

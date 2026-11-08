@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { useId, useState } from 'react';
-import { Button, Input, Label, Modal, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, Input, Label, ListBox, Modal, Select, Spinner, TextArea, TextField } from '@heroui/react';
 import { CircleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
@@ -10,16 +10,112 @@ import type { LineIssue, ResolutionAction } from '@/infra/api/po-automation/cont
 import { formatINRAmount } from '@/core/formatting/currency';
 import { trimDecimal } from '@/core/formatting/decimal';
 import { commonNamespace } from '@/infra/i18n/namespaces';
-import { useProductsList } from '@/ui/features/products/products-queries';
+import { useProduct, useProductsList } from '@/ui/features/products/products-queries';
 import { ProductImage } from '../../products/components/product-image';
 import { DialogSubject } from '@/ui/components/dialog-subject';
 import { formatRequestQuantity } from '../requests-format';
 import { resolutionActionKey } from './resolution-history';
-import { conversionUnitLabel } from './unit-conversion-format';
+import { conversionUnitLabel, formatConversionAmount } from './unit-conversion-format';
 
 export type ResolveTarget = { lineNumber: number; issue: LineIssue; action: ResolutionAction };
 
 /** Confirms one resolution action; mapping a product also asks which product, and overrides can record a note. */
+/** The line restated by the reviewer in one of the product's units. */
+export type ConvertTo = { unit: string; quantity: string };
+
+/** Pick one of the product's units and enter the quantity the PO means; the preview shows the converted line. */
+function ConvertToOurUnit({
+    productId,
+    item,
+    value,
+    onChange,
+    isDisabled,
+}: {
+    productId: number;
+    item: POItem | undefined;
+    value: ConvertTo;
+    onChange: (value: ConvertTo) => void;
+    isDisabled: boolean;
+}) {
+    const { t } = useTranslation(commonNamespace);
+    const quantityId = useId();
+    const product = useProduct(productId).data;
+    if (!product) return <Spinner size="sm" />;
+    const units = [
+        { unit: product.uom, factor: 1 },
+        ...product.unitConversions.map((rule) => ({ unit: rule.alternateUnit, factor: Number(rule.factor) })),
+    ];
+    const chosen = units.find((option) => option.unit === value.unit) ?? units[0];
+    const standard = Number(value.quantity) * chosen.factor;
+    const amount =
+        item?.lineAmount ??
+        (item?.quantity && item.unitPrice ? String(Number(item.quantity) * Number(item.unitPrice)) : null);
+    const target = standard > 0 ? formatConversionAmount(t, String(standard), product.uom) : null;
+    return (
+        <div className="po-convert-unit">
+            <p className="po-convert-unit-hint">{t('review.resolutions.convert.hint')}</p>
+            <div className="po-convert-unit-row">
+                <TextField className="po-convert-unit-quantity" isReadOnly={isDisabled}>
+                    <Label htmlFor={quantityId}>{t('review.resolutions.convert.quantity')}</Label>
+                    <Input
+                        id={quantityId}
+                        variant="secondary"
+                        inputMode="decimal"
+                        value={value.quantity}
+                        maxLength={18}
+                        placeholder={t('review.resolutions.convert.quantityPlaceholder')}
+                        onChange={(event) => onChange({ ...value, quantity: event.target.value })}
+                    />
+                </TextField>
+                <Select
+                    className="po-convert-unit-select"
+                    aria-label={t('review.resolutions.convert.unit')}
+                    value={chosen.unit}
+                    isDisabled={isDisabled}
+                    onChange={(unit) => onChange({ ...value, unit: String(unit) })}
+                >
+                    <Label>{t('review.resolutions.convert.unit')}</Label>
+                    <Select.Trigger>
+                        <Select.Value />
+                        <Select.Indicator />
+                    </Select.Trigger>
+                    <Select.Popover>
+                        <ListBox>
+                            {units.map((option) => {
+                                const label =
+                                    option.factor === 1 && option.unit === product.uom
+                                        ? t('review.resolutions.convert.ourUnit', { unit: option.unit })
+                                        : t('review.resolutions.convert.otherUnit', {
+                                              unit: option.unit,
+                                              factor: trimDecimal(String(option.factor)),
+                                              standard: product.uom,
+                                          });
+                                return (
+                                    <ListBox.Item id={option.unit} key={option.unit} textValue={label}>
+                                        <Label>{label}</Label>
+                                        <ListBox.ItemIndicator />
+                                    </ListBox.Item>
+                                );
+                            })}
+                        </ListBox>
+                    </Select.Popover>
+                </Select>
+            </div>
+            {target && (
+                <p className="po-convert-unit-preview" role="status">
+                    {amount
+                        ? t('review.resolutions.convert.preview', {
+                              target,
+                              price: formatINRAmount((Number(amount) / standard).toFixed(2)),
+                              amount: formatINRAmount(amount),
+                          })
+                        : t('review.resolutions.convert.previewNoPrice', { target })}
+                </p>
+            )}
+        </div>
+    );
+}
+
 export function ResolveLineDialog({
     target,
     request,
@@ -33,7 +129,7 @@ export function ResolveLineDialog({
     isPending: boolean;
     error: string | null;
     onClose: () => void;
-    onConfirm: (productId: number | null, note: string | null) => void;
+    onConfirm: (productId: number | null, note: string | null, convertTo?: ConvertTo) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     const item = request?.po.items.find((line) => line.lineNumber === target?.lineNumber);
@@ -139,14 +235,16 @@ function ResolveLineForm({
     isPending: boolean;
     error: string | null;
     onClose: () => void;
-    onConfirm: (productId: number | null, note: string | null) => void;
+    onConfirm: (productId: number | null, note: string | null, convertTo?: ConvertTo) => void;
 }) {
     const { t } = useTranslation(commonNamespace);
     const noteId = useId();
     const [note, setNote] = useState('');
     const [productId, setProductId] = useState<number | null>(null);
-    // Only keeping a quantity as ordered or removing a line needs a recorded reason.
-    const asksNote = ['KEEP_AS_ORDERED', 'REMOVE_LINE'].includes(target.action);
+    // A decision that goes beyond our data (keep, convert by reading the PO, remove) records a reason.
+    const asksNote = ['KEEP_AS_ORDERED', 'CONVERT_TO_OUR_UNIT', 'REMOVE_LINE'].includes(target.action);
+    const converting = target.action === 'CONVERT_TO_OUR_UNIT';
+    const [convertTo, setConvertTo] = useState<ConvertTo>({ unit: check?.productUom ?? '', quantity: '' });
     const mapping = target.action === 'MAP_PRODUCT';
     const actionKey = resolutionActionKey[target.action];
     const unit = check?.productUom ? conversionUnitLabel(t, check.productUom, 2) : '—';
@@ -173,6 +271,15 @@ function ResolveLineForm({
                 />
                 {change && <p className="po-resolve-change">{change}</p>}
                 {mapping && <ProductPicker selected={productId} onSelect={setProductId} isDisabled={isPending} />}
+                {converting && check?.productId != null && (
+                    <ConvertToOurUnit
+                        productId={check.productId}
+                        item={item}
+                        value={convertTo}
+                        onChange={setConvertTo}
+                        isDisabled={isPending}
+                    />
+                )}
                 {asksNote && (
                     <TextField className="po-review-reject-field" isReadOnly={isPending}>
                         <Label htmlFor={noteId} className="po-review-reject-label">
@@ -204,9 +311,19 @@ function ResolveLineForm({
                 <Button
                     size="sm"
                     variant={target.action === 'REMOVE_LINE' ? 'danger' : 'primary'}
-                    isDisabled={isPending || (mapping && productId === null)}
+                    isDisabled={
+                        isPending ||
+                        (mapping && productId === null) ||
+                        (converting && !(Number(convertTo.quantity) > 0))
+                    }
                     isPending={isPending}
-                    onPress={() => onConfirm(mapping ? productId : null, asksNote ? note.trim() || null : null)}
+                    onPress={() =>
+                        onConfirm(
+                            mapping ? productId : null,
+                            asksNote ? note.trim() || null : null,
+                            converting ? { unit: convertTo.unit, quantity: convertTo.quantity.trim() } : undefined,
+                        )
+                    }
                 >
                     {isPending && <Spinner size="sm" />}
                     {t(isPending ? 'review.resolutions.applying' : `review.resolutions.actions.${actionKey}`, { unit })}

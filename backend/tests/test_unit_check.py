@@ -268,3 +268,47 @@ def test_discrepancy_email_names_both_units() -> None:
 
     assert email is not None
     assert "Line 1 (HC-1N): ordered in CS, but we sell this product per pieces." in email.body
+
+
+@pytest.mark.parametrize(("target_unit", "target_quantity"), [("pieces", "25"), ("CS", "5")])
+def test_a_unit_we_do_not_stock_is_converted_on_the_line_without_changing_the_product(
+    application, target_unit, target_quantity
+) -> None:
+    client, *_ = application
+    create_product(client, {**EXACT_HAIR_COLOR, "unitConversions": [{"alternateUnit": "CS", "factor": "5"}]})
+    create_product(client, EXACT_DEVELOPER)
+    po = sample_po()
+    po["items"][0] |= {"uom": "Box", "quantity": "5", "unitPrice": "1225", "lineAmount": "6125"}
+    request_id, _ = create_request(application, data=po)
+    assert checks_by_line(request_details(client, request_id))[1]["unitConversionProblem"] == "MISSING_RULE"
+
+    body = {"targetUnit": target_unit, "targetQuantity": target_quantity, "note": "Customer box = 5 pieces"}
+    details = resolved(client, request_id, 1, issue="UNIT_MISMATCH", action="CONVERT_TO_OUR_UNIT", **body)
+    line = details["po"]["items"][0]
+    # Restated in our unit: the quoted amount stays, so the price follows the new quantity.
+    assert (line["uom"], Decimal(line["quantity"]), Decimal(line["unitPrice"])) == ("pieces", 25, 245)
+    assert checks_by_line(details)[1]["issues"] == []
+    conversion = details["resolutions"][-1]["unitConversion"]
+    assert (conversion["alternateUnit"], conversion["sourceQuantity"], conversion["quantity"]) == (
+        "Box",
+        "5.000",
+        "25.000",
+    )
+    product = client.get("/api/v1/products", params={"search": "HC-1N"}).json()["items"][0]
+    rules = client.get(f"/api/v1/products/{product['id']}").json()["unitConversions"]
+    assert [rule["alternateUnit"] for rule in rules] == ["CS"]  # Box was not added to the master.
+
+
+def test_converting_to_a_unit_the_product_does_not_have_is_refused(application) -> None:
+    client, *_ = application
+    create_product(client, EXACT_HAIR_COLOR)
+    create_product(client, EXACT_DEVELOPER)
+    po = sample_po()
+    po["items"][0]["uom"] = None
+    request_id, _ = create_request(application, data=po)
+    url = f"/api/v1/requests/{request_id}/lines/1/resolutions"
+    body = {"issue": "MISSING_UNIT", "action": "CONVERT_TO_OUR_UNIT", "targetUnit": "Drum", "targetQuantity": "1"}
+    assert_problem(client.post(url, json=body), "requests.unknown_unit", 422)
+    converted = client.post(url, json={**body, "targetUnit": "pieces", "targetQuantity": "25"})
+    assert converted.status_code == 200, converted.text
+    assert checks_by_line(converted.json())[1]["issues"] == []

@@ -61,14 +61,6 @@ def extracted(order: dict) -> dict:
     return po
 
 
-def add_unit_rule(client, product_id: int, sku: str, unit: str, factor: int) -> None:
-    """What the review screen's Add rule does: save the product with one more alternate unit."""
-    product = next(product for product in _CATALOG if product.sku == sku).model_dump(mode="json")
-    product["unitConversions"].append({"alternateUnit": unit, "factor": str(factor)})
-    response = client.put(f"/api/v1/products/{product_id}", json=product)
-    assert response.status_code == 200, response.text
-
-
 def add_catalog(client) -> dict[str, int]:
     ids = {}
     for product in _CATALOG:
@@ -100,15 +92,13 @@ def review(client, request_id: int, order: dict, product_ids: dict[str, int]) ->
         assert client.patch(f"/api/v1/requests/{request_id}", json=order["edits"]).status_code == 200
     for number, row in enumerate(order["lines"], 1):
         for step in row["resolve"]:
-            if "addRule" in step:
-                sku = row["accepted"]["sku"]
-                add_unit_rule(client, product_ids[sku], sku, step["addRule"]["unit"], step["addRule"]["factor"])
-                continue
             body = {"issue": step["issue"], "action": step["action"]}
             if step.get("note"):
                 body["note"] = step["note"]
             if step.get("mapTo"):
                 body["productId"] = product_ids[step["mapTo"]]
+            if step.get("targetUnit"):
+                body |= {"targetUnit": step["targetUnit"], "targetQuantity": step["targetQuantity"]}
             if step["action"] == "CONFIRM_CONVERSION":
                 body["conversion"] = checks(client, request_id)[number]["unitConversion"]
             resolved(client, request_id, number, **body)

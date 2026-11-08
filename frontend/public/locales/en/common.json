@@ -504,30 +504,26 @@
                 "mismatch": "PO {{rate}} · ours {{ours}}",
                 "missing": "No tax rate on the PO · ours {{ours}}",
                 "notChecked": "Not checked: the product has no tax rate"
+            },
+            "status": {
+                "blocking_one": "{{count}} issue to resolve",
+                "blocking_other": "{{count}} issues to resolve",
+                "kept": "Resolved: a quantity was kept as ordered",
+                "notChecked": "Not fully checked"
             }
         },
         "conversion": {
             "quotedValues": "{{quantity}} at {{price}} per {{unit}}",
             "unverifiedQuote": "{{quantity}} · Quoted unit price {{price}}",
             "convertTo": "Convert to {{target}}",
-            "addRule": {
-                "title": "Add the conversion rule",
-                "label": "Number of {{to}} in one {{from}}",
-                "placeholder": "Enter amount",
-                "save": "Save rule",
-                "saving": "Saving…",
-                "note": "This rule is saved on {{product}} and applies to all orders.",
-                "failed": "The rule could not be saved. Try again."
-            },
             "confirmPriceBasis": "The quoted price is per {{unit}}.",
-            "viewProduct": "View product conversions",
             "confirmed": "Conversion confirmed",
             "unitDiffers": "Unit differs",
             "checkAfterConversion": "Checked once the unit is fixed",
             "problems": {
                 "MISSING_UNIT": "Verify the order unit and enter it on this line.",
                 "MISSING_QUANTITY": "Enter a quantity greater than zero before converting.",
-                "MISSING_RULE": "No conversion is set from {{from}} to {{to}} for this product.",
+                "MISSING_RULE": "{{from}} isn't one of our units for this product.",
                 "PRICE_BASIS_UNCLEAR": "Verify which unit the quoted price applies to.",
                 "UNSUPPORTED_PRECISION": "Verify the quantity and unit price. The conversion cannot be saved at the supported precision."
             },
@@ -592,7 +588,8 @@
                 "linkAddress": "Link to existing address",
                 "addAddress": "Add new address",
                 "useOurTaxRate": "Use our tax rate",
-                "useOurUnit": "Use {{unit}}"
+                "useOurUnit": "Use {{unit}}",
+                "convertToOurUnit": "Convert to our unit"
             },
             "history": {
                 "useOurPrice": "Used our price: {{old}} → {{new}}",
@@ -608,7 +605,8 @@
                 "linkAddress": "Linked to delivery address {{new}}",
                 "addAddress": "Added delivery address {{new}}",
                 "useOurTaxRate": "Used our tax rate: {{old}} → {{new}}",
-                "useOurUnit": "Set the unit to {{new}}"
+                "useOurUnit": "Set the unit to {{new}}",
+                "convertToOurUnit": "Converted to our unit"
             },
             "context": "Line {{number}}",
             "change": {
@@ -628,7 +626,17 @@
             "noProducts": "No products yet. Add one on the Products screen.",
             "noProductsMatch": "No products match “{{search}}”.",
             "noCustomers": "No customers yet. Add one on the Customers screen.",
-            "noCustomersMatch": "No customers match “{{search}}”."
+            "noCustomersMatch": "No customers match “{{search}}”.",
+            "convert": {
+                "hint": "Enter what the PO means in one of our units.",
+                "quantity": "Quantity",
+                "quantityPlaceholder": "Enter quantity",
+                "unit": "Unit",
+                "ourUnit": "{{unit}} (our unit)",
+                "otherUnit": "{{unit}} (1 = {{factor}} {{standard}})",
+                "preview": "Becomes {{target}} at {{price}} each. Amount {{amount}} unchanged.",
+                "previewNoPrice": "Becomes {{target}}."
+            }
         },
         "save": {
             "action": "Save Changes",

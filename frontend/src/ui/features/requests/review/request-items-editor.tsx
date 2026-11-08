@@ -8,7 +8,7 @@ import type { LineResolution } from '@/infra/api/po-automation/contracts/resolut
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestAmount, formatRequestQuantity } from '../requests-format';
-import { LineCheckDetails, LineCheckFlags, LineVerifiedBadge, type LineResolveHandler } from './line-check-flags';
+import { LineCheckDetails, LineCheckFlags, LineStatusIcon, type LineResolveHandler } from './line-check-flags';
 import { isLineLocked } from './line-check-issues';
 import { ProductImage } from '../../products/components/product-image';
 import { calculateLineAmount } from './amounts';
@@ -225,7 +225,7 @@ export function RequestItemsEditor({
                                                 <div className="po-review-item-identity">
                                                     <span className="po-review-item-name">
                                                         <strong>{item.description || t('review.items.unnamed')}</strong>
-                                                        <LineVerifiedBadge check={checksByLine.get(item.lineNumber)} />
+                                                        <LineStatusIcon check={checksByLine.get(item.lineNumber)} />
                                                     </span>
                                                     <span>
                                                         {item.productCode ||

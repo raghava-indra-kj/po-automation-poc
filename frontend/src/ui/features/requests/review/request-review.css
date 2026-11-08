@@ -911,11 +911,19 @@
     font-size: inherit;
     color: inherit;
 }
-.po-review-item-identity .po-line-verified {
+.po-review-item-identity .po-line-status {
     display: inline-flex;
     flex: 0 0 auto;
-    color: var(--success);
     cursor: default;
+}
+.po-line-status.is-verified {
+    color: var(--success);
+}
+.po-line-status.is-blocking {
+    color: var(--danger);
+}
+.po-line-status.is-warning {
+    color: var(--warning);
 }
 .po-review-item-identity strong {
     overflow: hidden;

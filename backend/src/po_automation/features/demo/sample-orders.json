@@ -388,14 +388,11 @@
           ],
           "resolve": [
             {
-              "addRule": {
-                "unit": "Box",
-                "factor": 12
-              }
-            },
-            {
               "issue": "UNIT_MISMATCH",
-              "action": "CONFIRM_CONVERSION"
+              "action": "CONVERT_TO_OUR_UNIT",
+              "targetUnit": "Cartridge",
+              "targetQuantity": "36",
+              "note": "Customer box = 12 cartridges."
             }
           ],
           "accepted": {
@@ -424,7 +421,7 @@
         }
       ],
       "instructions": "Split the order into two deliveries in full cartons only: about half of each line on 18 Nov 2026 and the balance on 25 Nov 2026.",
-      "review": "Every line fails. Confirm 5 CS as 50 bottles at ₹700 and 200 Nos as 200 bottles. Round line 3 down from 56 to 50 bottles (cartons of 10) and line 4 up from 10 to one carton of 20 tubes. Box is not a unit we know for line 5: add the rule Box = 12 Cartridge, then confirm 36 cartridges at ₹400. Line 6 has no unit: use our unit, Cartridge. Create the customer.",
+      "review": "Every line fails. Confirm 5 CS as 50 bottles at ₹700 and 200 Nos as 200 bottles. Round line 3 down from 56 to 50 bottles (cartons of 10) and line 4 up from 10 to one carton of 20 tubes. Box is not one of our units for line 5: convert it to 36 cartridges (₹400 each). Line 6 has no unit: use our unit, Cartridge. Create the customer.",
       "plan": {
         "label": "Two shipments",
         "reason": "Two deliveries in full cartons, about half of each line in each, planned in our units after conversion and rounding.",
@@ -579,14 +576,8 @@
       "id": "05",
       "buyer": "konkan",
       "gstin": "27ABCDE2345G1ZX",
-      "scenario": "Manual customer and address linking, products and missing data, single shipment",
+      "scenario": "Manual customer and address linking, products and missing price, single shipment",
       "deliveryDate": "2026-11-20",
-      "omit": [
-        "poNumber"
-      ],
-      "edits": {
-        "poNumber": "PO-005"
-      },
       "shipTo": {
         "name": "Konkan Auto Components, Ranjangaon Plant",
         "address": "Plot No. D4, MIDC Ranjangaon\nShirur Taluka, Pune 412220"
@@ -697,7 +688,7 @@
         }
       ],
       "instructions": "Deliver the complete order together to the Ranjangaon plant by 20 Nov 2026. Partial deliveries are not accepted.",
-      "review": "The GSTIN is mistyped (the last letter should be S), so link the PO to Konkan, then link the address to Ranjangaon, one of Konkan's two addresses. Enter the missing PO number. Map line 1 (no code) to LOCTITE 243 (1335884) and line 2 (the customer's code LT-5772) to LOCTITE 577 (848742). Remove line 3, which we do not supply. Line 4 has no price: use our price of ₹850. Keep 15 bottles on line 5 as ordered.",
+      "review": "The GSTIN is mistyped (the last letter should be S), so link the PO to Konkan, then link the address to Ranjangaon, one of Konkan's two addresses. Map line 1 (no code) to LOCTITE 243 (1335884) and line 2 (the customer's code LT-5772) to LOCTITE 577 (848742). Remove line 3, which we do not supply. Line 4 has no price: use our price of ₹850. Keep 15 bottles on line 5 as ordered.",
       "plan": {
         "label": "Single shipment",
         "reason": "The customer wants the complete order together. A line kept as ordered may ship in part cartons.",

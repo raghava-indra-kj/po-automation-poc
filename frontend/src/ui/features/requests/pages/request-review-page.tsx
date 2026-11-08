@@ -55,7 +55,7 @@ import { ReviewField } from '../review/review-field';
 import { RequestDuplicateBanner } from '../review/request-duplicate-banner';
 import { LineChecksSummary } from '../review/line-check-flags';
 import { summarizeLineChecks } from '../review/line-check-issues';
-import { ResolveLineDialog, type ResolveTarget } from '../review/resolve-line-dialog';
+import { type ConvertTo, ResolveLineDialog, type ResolveTarget } from '../review/resolve-line-dialog';
 import { CustomerPanel, ResolveCustomerDialog, type CustomerResolveTarget } from '../review/customer-panel';
 import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
 import '../review/request-review.css';
@@ -318,12 +318,14 @@ export default function RequestReviewPage() {
             productId,
             conversion,
             priceBasisConfirmed,
+            convertTo,
         }: {
             target: ResolveTarget;
             note?: string | null;
             productId: number | null;
             conversion?: UnitConversion;
             priceBasisConfirmed?: true;
+            convertTo?: ConvertTo;
         }) =>
             resolveLine(requestId, target.lineNumber, {
                 issue: target.issue,
@@ -332,6 +334,7 @@ export default function RequestReviewPage() {
                 ...(productId !== null ? { productId } : {}),
                 ...(conversion ? { conversion } : {}),
                 ...(priceBasisConfirmed ? { priceBasisConfirmed } : {}),
+                ...(convertTo ? { targetUnit: convertTo.unit, targetQuantity: convertTo.quantity } : {}),
             }),
         onSuccess: (updated: RequestDetails) => applyResolution(updated),
         onError: (_error, { target }) => {
@@ -1214,8 +1217,8 @@ export default function RequestReviewPage() {
                     resolving.isError ? getSafeErrorMessage(resolving.error) || t('review.resolutions.failed') : null
                 }
                 onClose={() => setResolveTarget(null)}
-                onConfirm={(productId, note) => {
-                    if (resolveTarget) resolving.mutate({ target: resolveTarget, productId, note });
+                onConfirm={(productId, note, convertTo) => {
+                    if (resolveTarget) resolving.mutate({ target: resolveTarget, productId, note, convertTo });
                 }}
             />
             <ResolveCustomerDialog

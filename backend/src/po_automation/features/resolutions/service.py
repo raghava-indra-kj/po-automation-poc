@@ -10,11 +10,13 @@ from sqlalchemy.orm import Session
 from ...api.errors import ApiException
 from ...infra.database.models.customers import Customer, CustomerAddress
 from ...infra.database.models.orders import PORequest, PORequestItem
-from ...infra.database.models.products import Product
+from ...infra.database.models.products import Product, ProductUnitConversion
 from ...infra.database.models.resolutions import PoLineResolution
 from ..customers.matching import customer_issues, find_address
 from ..line_checks.contracts import UnitConversion
+from ..line_checks.rules import QUANTITY_PRECISION, UNIT_PRICE_PRECISION
 from ..line_checks.service import decimal_text, load_line_checks, normalize_code, refresh_line_checks
+from ..products.contracts import normalize_unit
 from .contracts import CustomerResolutionBody, LineResolution, ResolutionBody
 
 
@@ -117,6 +119,8 @@ def apply_resolution(
             item.quantity = conversion.quantity
             item.unit_price = conversion.unit_price
             record["unit_conversion"] = conversion
+        case "CONVERT_TO_OUR_UNIT":
+            record["unit_conversion"] = _convert_to_our_unit(session, item, check, body)
         case "REMOVE_LINE":
             # Keep a readable trace of what was removed; the line itself is deleted.
             removed = item.description or item.product_code
@@ -127,6 +131,57 @@ def apply_resolution(
         session.execute(delete(PORequestItem).where(PORequestItem.id == item.id))
     session.flush()
     refresh_line_checks(session, request_id, now=now)
+
+
+def _convert_to_our_unit(session: Session, item: PORequestItem, check: Any, body: ResolutionBody) -> UnitConversion:
+    """Restate the line in one of the product's units, as the reviewer reads the PO. The master is not changed.
+
+    The line amount stays as quoted, so the unit price is recalculated for the new quantity.
+    """
+    product = session.get(Product, check.product_id) if check.product_id is not None else None
+    target_unit, target_quantity = body.target_unit or "", body.target_quantity or Decimal(0)
+    if product is None:
+        raise ApiException(409, "Product missing", "Map the line to a product first.", "requests.product_missing")
+    if normalize_unit(target_unit) == normalize_unit(product.uom):
+        factor = Decimal(1)
+    else:
+        factor = session.scalar(
+            select(ProductUnitConversion.factor).where(
+                ProductUnitConversion.product_id == product.id,
+                ProductUnitConversion.unit_key == normalize_unit(target_unit),
+            )
+        )
+        if factor is None:
+            raise ApiException(
+                422,
+                "Unknown unit",
+                f"{target_unit} is not a unit of {product.name}. Choose one of its units.",
+                "requests.unknown_unit",
+            )
+    quantity = (target_quantity * factor).quantize(QUANTITY_PRECISION)
+    if quantity <= 0:
+        raise ApiException(422, "Invalid quantity", "Enter a quantity greater than zero.", "requests.invalid_quantity")
+    amount = item.printed_line_amount
+    if amount is None and item.quantity is not None and item.unit_price is not None:
+        amount = item.quantity * item.unit_price
+    unit_price = None if amount is None else (amount / quantity).quantize(UNIT_PRICE_PRECISION)
+    source_quantity = item.quantity if item.quantity is not None and item.quantity > 0 else quantity
+    conversion = UnitConversion.model_validate(
+        {
+            "product_id": product.id,
+            "alternate_unit": item.uom or "",
+            "standard_unit": product.uom,
+            "factor": (quantity / source_quantity).quantize(UNIT_PRICE_PRECISION),
+            "source_quantity": source_quantity,
+            "source_unit_price": item.unit_price,
+            "quantity": quantity,
+            "unit_price": unit_price,
+            "requires_price_basis_confirmation": False,
+        },
+        by_name=True,
+    )
+    item.uom, item.quantity, item.unit_price = product.uom, quantity, unit_price
+    return conversion
 
 
 def guard_flagged_edits(session: Session, request_id: int, items: list[dict[str, Any]]) -> None:

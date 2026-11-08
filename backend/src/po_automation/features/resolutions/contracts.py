@@ -1,6 +1,7 @@
 """Camel-case resolution requests and the recorded history."""
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Literal, Self
 
 from pydantic import Field, field_validator, model_validator
@@ -18,6 +19,7 @@ Action = Literal[
     "CONFIRM_CONVERSION",
     "USE_OUR_TAX_RATE",
     "USE_OUR_UNIT",
+    "CONVERT_TO_OUR_UNIT",
 ]
 CustomerIssue = Literal["NEW_CUSTOMER", "NEW_ADDRESS"]
 CustomerAction = Literal["LINK_CUSTOMER", "CREATE_CUSTOMER", "LINK_ADDRESS", "ADD_ADDRESS"]
@@ -34,15 +36,19 @@ ALLOWED_ACTIONS: dict[str, frozenset[str]] = {
     "MISSING_CODE": frozenset({"MAP_PRODUCT", "REMOVE_LINE"}),
     "NOT_FULL_SHIPPERS": frozenset({"APPLY_ROUNDED_QTY", "KEEP_AS_ORDERED", "REMOVE_LINE"}),
     "BELOW_ONE_SHIPPER": frozenset({"ROUND_UP_TO_ONE_SHIPPER", "KEEP_AS_ORDERED", "REMOVE_LINE"}),
-    "UNIT_MISMATCH": frozenset({"CONFIRM_CONVERSION", "REMOVE_LINE"}),
-    "MISSING_UNIT": frozenset({"USE_OUR_UNIT", "REMOVE_LINE"}),
+    "UNIT_MISMATCH": frozenset({"CONFIRM_CONVERSION", "CONVERT_TO_OUR_UNIT", "REMOVE_LINE"}),
+    "MISSING_UNIT": frozenset({"USE_OUR_UNIT", "CONVERT_TO_OUR_UNIT", "REMOVE_LINE"}),
     "TAX_MISMATCH": frozenset({"USE_OUR_TAX_RATE", "REMOVE_LINE"}),
     "MISSING_PO_TAX": frozenset({"USE_OUR_TAX_RATE", "REMOVE_LINE"}),
 }
 
 
 class ResolutionBody(ApiSchema):
-    """One action for one issue on one line; `productId` is required only to map a product."""
+    """One action for one issue on one line.
+
+    `productId` is required only to map a product; `targetUnit` and `targetQuantity` only to convert the line
+    into one of the product's units, as the reviewer reads the PO.
+    """
 
     issue: Issue
     action: Action
@@ -50,6 +56,8 @@ class ResolutionBody(ApiSchema):
     product_id: int | None = Field(default=None, ge=1)
     conversion: UnitConversion | None = None
     price_basis_confirmed: Literal[True] | None = None
+    target_unit: str | None = Field(default=None, min_length=1, max_length=40)
+    target_quantity: Decimal | None = Field(default=None, gt=0, max_digits=18, decimal_places=3)
 
     @field_validator("note")
     @classmethod
@@ -66,6 +74,9 @@ class ResolutionBody(ApiSchema):
             raise ValueError("Confirm conversion requires the unit conversion shown in review.")
         if self.price_basis_confirmed is not None and self.action != "CONFIRM_CONVERSION":
             raise ValueError("Confirm the price basis only with a unit conversion.")
+        converting = self.action == "CONVERT_TO_OUR_UNIT"
+        if converting != (self.target_unit is not None and self.target_quantity is not None):
+            raise ValueError("A unit and quantity are required to convert the line, and only then.")
         return self
 
 

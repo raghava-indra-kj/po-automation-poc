@@ -131,20 +131,6 @@
     gap: 8px;
     min-width: 0;
 }
-/* A taller unit row (with the add-rule form) keeps its label level with the first row of buttons. */
-.po-line-check-action-row:has(.po-add-rule) {
-    align-items: start;
-}
-.po-line-check-action-row:has(.po-add-rule) > span {
-    padding-top: 7px;
-}
-.po-line-check-link {
-    align-self: center;
-    color: var(--accent);
-    font-size: 12px;
-    font-weight: 600;
-    text-decoration: underline;
-}
 /* A check the reviewer chose to keep as ordered: decided, so not a failure, but not a match either. */
 .po-check-list li.is-kept svg {
     color: var(--warning);
@@ -427,24 +413,32 @@
     column-gap: 10px;
 }
 
-.po-add-rule {
-    display: grid;
-    gap: 8px;
-    padding: 10px 12px;
-    border: 1px solid var(--separator);
-    border-radius: 8px;
-    background: var(--surface);
-}
-.po-add-rule-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
 .po-add-rule-row input {
     width: 120px;
 }
-.po-add-rule-note {
+
+/* Convert to our unit: quantity and unit side by side, then a preview of the converted line. */
+.po-convert-unit {
+    display: grid;
+    gap: 10px;
+}
+.po-convert-unit-hint,
+.po-convert-unit-preview {
+    margin: 0;
+    font-size: 12.5px;
+}
+.po-convert-unit-hint {
     color: var(--muted);
-    font-size: 12px;
+}
+.po-convert-unit-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 10px;
+    align-items: end;
+}
+.po-convert-unit-preview {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: color-mix(in oklch, var(--accent) 7%, var(--surface));
+    font-weight: 600;
 }

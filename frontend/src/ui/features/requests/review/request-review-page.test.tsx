@@ -1358,9 +1358,11 @@ describe('line checks', () => {
         },
     );
 
-    it('adds the missing conversion rule to the product from the line', async () => {
+    it('converts a unit we do not stock into our unit on the line, without changing the product', async () => {
         const base = fixture();
-        const items = base.po.items.map((item) => (item.lineNumber === 1 ? { ...item, uom: 'Box' } : item));
+        const items = base.po.items.map((item) =>
+            item.lineNumber === 1 ? { ...item, uom: 'Box', quantity: '3', unitPrice: '245', lineAmount: '735' } : item,
+        );
         vi.mocked(getRequest).mockResolvedValue(
             fixture({
                 po: { ...base.po, items },
@@ -1377,80 +1379,52 @@ describe('line checks', () => {
             }),
         );
         const stamp = '2026-10-30T10:00:00Z';
-        const details = {
-            id: 12,
-            sku: 'HC-1N',
-            name: 'Hair Color Cream',
-            uom: 'Tube',
-            shipperSize: 10,
-            listPrice: '245.0000',
-            taxRate: '18.00',
-            updatedAt: stamp,
-            createdAt: stamp,
-            discountSlabs: [],
-            unitConversions: [],
-        };
-        vi.mocked(getProduct).mockResolvedValue(details);
-        vi.mocked(updateProduct).mockResolvedValue(details);
-        const user = userEvent.setup();
-        renderReview();
-        await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
-
-        await user.type(screen.getByRole('textbox', { name: 'Number of Tube in one Box' }), '20');
-        await user.click(screen.getByRole('button', { name: 'Save rule' }));
-
-        await waitFor(() =>
-            expect(updateProduct).toHaveBeenCalledWith(
-                12,
-                expect.objectContaining({ unitConversions: [{ alternateUnit: 'Box', factor: '20' }] }),
-            ),
-        );
-    });
-
-    it('does not save a conversion rule with an invalid amount', async () => {
-        const base = fixture();
-        const items = base.po.items.map((item) => (item.lineNumber === 1 ? { ...item, uom: 'Box' } : item));
-        vi.mocked(getRequest).mockResolvedValue(
-            fixture({
-                po: { ...base.po, items },
-                lineChecks: [
-                    check(1, {
-                        productId: 12,
-                        productUom: 'Tube',
-                        unitStatus: 'MISMATCH',
-                        issues: ['UNIT_MISMATCH'],
-                        unitConversionProblem: 'MISSING_RULE',
-                    }),
-                ],
-            }),
-        );
-        const stamp = '2026-10-30T10:00:00Z';
         vi.mocked(getProduct).mockResolvedValue({
             id: 12,
             sku: 'HC-1N',
             name: 'Hair Color Cream',
             uom: 'Tube',
             shipperSize: 10,
-            listPrice: '245.0000',
+            listPrice: '12.2500',
             taxRate: '18.00',
             updatedAt: stamp,
             createdAt: stamp,
             discountSlabs: [],
-            unitConversions: [],
+            unitConversions: [{ alternateUnit: 'CS', factor: '20' }],
         });
         vi.mocked(updateProduct).mockClear();
+        vi.mocked(resolveLine).mockResolvedValue(fixture());
         const user = userEvent.setup();
         renderReview();
         await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
+        const row = screen.getByRole('group', { name: 'Resolve Unit differs' });
+        expect(
+            within(row)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['Convert to our unit', 'Remove line']);
+        await user.click(within(row).getByRole('button', { name: 'Convert to our unit' }));
 
-        await user.type(screen.getByRole('textbox', { name: 'Number of Tube in one Box' }), '0');
-        await user.click(screen.getByRole('button', { name: 'Save rule' }));
-
-        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        const dialog = await screen.findByRole('dialog', { name: 'Convert to our unit' });
+        await user.type(await within(dialog).findByRole('textbox', { name: 'Quantity' }), '60');
+        expect(within(dialog).getByRole('status')).toHaveTextContent(
+            'Becomes 60 tubes at ₹12.25 each. Amount ₹735 unchanged.',
+        );
+        await user.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Customer box = 20 tubes');
+        await user.click(within(dialog).getByRole('button', { name: 'Convert to our unit' }));
+        await waitFor(() =>
+            expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 1, {
+                issue: 'UNIT_MISMATCH',
+                action: 'CONVERT_TO_OUR_UNIT',
+                note: 'Customer box = 20 tubes',
+                targetUnit: 'Tube',
+                targetQuantity: '60',
+            }),
+        );
         expect(updateProduct).not.toHaveBeenCalled();
     });
 
-    it('links to the product for a missing rule and refreshes the preview when focus returns', async () => {
+    it('offers no product link for a unit we do not stock and refreshes the preview when focus returns', async () => {
         const base = fixture();
         const items = base.po.items.map((item) => (item.lineNumber === 1 ? { ...item, uom: 'Box' } : item));
         vi.mocked(getRequest).mockResolvedValue(
@@ -1471,13 +1445,10 @@ describe('line checks', () => {
         renderReview();
         await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
-        expect(details).toHaveTextContent('No conversion is set from Box to Tube for this product.');
+        expect(details).toHaveTextContent("Box isn't one of our units for this product.");
         const row = within(details).getByRole('group', { name: 'Resolve Unit differs' });
-        expect(within(row).getByRole('link', { name: 'View product conversions' })).toHaveAttribute(
-            'href',
-            '/products?edit=12',
-        );
-        expect(within(row).queryByRole('button', { name: /^Convert to/ })).not.toBeInTheDocument();
+        expect(within(row).queryByRole('link')).not.toBeInTheDocument();
+        expect(within(row).queryByRole('button', { name: /^Convert to \d/ })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
 
         vi.mocked(getRequest).mockResolvedValue(
@@ -1640,6 +1611,9 @@ describe('line checks', () => {
         renderReview();
         const row = (await screen.findByRole('button', { name: 'Show details for line 1' })).closest('tr')!;
         expect(row).not.toHaveTextContent(/Kept/);
+        // Every line carries one status icon: here a warning for the kept quantity, a tick for the clean line.
+        expect(within(row).getByRole('img', { name: 'Resolved: a quantity was kept as ordered' })).toBeInTheDocument();
+        expect(screen.getAllByRole('img', { name: /^Verified\./ })).toHaveLength(1);
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
         const quantity = within(details).getByText('Quantity', { selector: 'strong' }).closest('li')!;
@@ -1668,6 +1642,7 @@ describe('line checks', () => {
         const user = userEvent.setup();
         renderReview();
         expect(await screen.findByText('Unit missing')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: '1 issue to resolve' })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
         expect(details).toHaveTextContent('No unit on the PO. We stock this product in pieces.');
@@ -1676,7 +1651,7 @@ describe('line checks', () => {
             within(actions)
                 .getAllByRole('button')
                 .map((button) => button.textContent),
-        ).toEqual(['Use pieces', 'Remove line']);
+        ).toEqual(['Use pieces', 'Convert to our unit', 'Remove line']);
         await user.click(within(actions).getByRole('button', { name: 'Use pieces' }));
         const dialog = await screen.findByRole('dialog', { name: 'Use pieces' });
         await user.click(within(dialog).getByRole('button', { name: 'Use pieces' }));

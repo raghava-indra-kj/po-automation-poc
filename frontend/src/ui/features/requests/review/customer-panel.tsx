@@ -323,8 +323,10 @@ function CustomerPicker({
                                     checked={selected === customer.id}
                                     onChange={() => onSelect(customer.id)}
                                 />
-                                <strong>{customer.name}</strong>
-                                {customer.gstin && <span>{customer.gstin}</span>}
+                                <span className="po-resolve-option-text">
+                                    <strong>{customer.name}</strong>
+                                    {customer.gstin && <small>GSTIN {customer.gstin}</small>}
+                                </span>
                             </label>
                         </li>
                     ))}
@@ -366,8 +368,11 @@ function AddressPicker({
                                     checked={selected === address.id}
                                     onChange={() => onSelect(address.id)}
                                 />
-                                <strong>{address.name || t('review.customer.unnamedAddress')}</strong>
-                                <span>{address.address}</span>
+                                {/* The name, then the full address below it, wrapped rather than cut off. */}
+                                <span className="po-resolve-option-text">
+                                    <strong>{address.name || t('review.customer.unnamedAddress')}</strong>
+                                    <small>{address.address.split(/\s*\n\s*/).join(', ')}</small>
+                                </span>
                             </label>
                         </li>
                     ))}

@@ -247,7 +247,7 @@ def _change_row(value: LineResolution, item: PORequestItem | None) -> tuple[str,
             return f"{product} · Tax rate", f"{old}%", f"{new}%"
         case "USE_OUR_UNIT":
             return f"{product} · Unit", old, new
-        case "CONFIRM_CONVERSION" if value.unit_conversion is not None:
+        case "CONFIRM_CONVERSION" | "CONVERT_TO_OUR_UNIT" if value.unit_conversion is not None:
             conversion = value.unit_conversion
             original = f"{decimal_text(conversion.source_quantity)} {conversion.alternate_unit}"
             converted = f"{decimal_text(conversion.quantity)} {conversion.standard_unit}"
@@ -306,7 +306,7 @@ def _change(resolution: LineResolution) -> str | None:
             return f"{line}: tax rate changed from {resolution.old_value or 'not provided'} to {resolution.new_value}%."
         case "USE_OUR_UNIT":
             return f"{line}: unit set to {resolution.new_value}, as no unit was given."
-        case "CONFIRM_CONVERSION" if resolution.unit_conversion is not None:
+        case "CONFIRM_CONVERSION" | "CONVERT_TO_OUR_UNIT" if resolution.unit_conversion is not None:
             conversion = resolution.unit_conversion
             return (
                 f"{line}: converted from {decimal_text(conversion.source_quantity)} {conversion.alternate_unit} "

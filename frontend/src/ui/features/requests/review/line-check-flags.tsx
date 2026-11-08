@@ -1,8 +1,16 @@
 import { Button, Chip, Tooltip } from '@heroui/react';
-import { BadgeCheck, CheckCircle2, CircleAlert, CircleCheck, CircleDashed, CircleX, ShieldCheck } from 'lucide-react';
+import {
+    BadgeCheck,
+    CheckCircle2,
+    CircleAlert,
+    CircleCheck,
+    CircleDashed,
+    CircleX,
+    ShieldCheck,
+    TriangleAlert,
+} from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import type { POItem } from '@/infra/api/po-automation/contracts/common';
 import type { LineCheck } from '@/infra/api/po-automation/contracts/line-checks';
 import {
@@ -17,14 +25,13 @@ import { trimDecimal } from '@/core/formatting/decimal';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatRequestQuantity } from '../requests-format';
 import { lineIssueKey, openIssues, summarizeLineChecks } from './line-check-issues';
-import { AddConversionRule } from './add-conversion-rule';
 import { resolutionActionKey } from './resolution-history';
 import { ResolutionHistoryDisclosure } from './resolution-history-disclosure';
 import { conversionUnitLabel, formatConversionAmount } from './unit-conversion-format';
 import './line-checks.css';
 
 /** True when the line matched our master data on product, price, quantity, unit and tax, with nothing kept as sent. */
-export function isLineVerified(check: LineCheck | undefined): check is LineCheck {
+export function isLineVerified(check: LineCheck | undefined): boolean {
     return (
         check !== undefined &&
         check.productMatchStatus === 'MATCHED' &&
@@ -36,18 +43,28 @@ export function isLineVerified(check: LineCheck | undefined): check is LineCheck
     );
 }
 
-/** A quiet tick beside the product name; the reason is in the tooltip. */
-export function LineVerifiedBadge({ check }: { check: LineCheck | undefined }) {
+/** One icon beside every product name: a tick when verified, a cross for open issues, a warning otherwise. */
+export function LineStatusIcon({ check }: { check: LineCheck | undefined }) {
     const { t } = useTranslation(commonNamespace);
-    if (!isLineVerified(check)) return null;
+    if (!check) return null;
+    const open = openIssues(check);
+    const status = isLineVerified(check)
+        ? { tone: 'is-verified', Icon: BadgeCheck, label: t('review.checks.verified') }
+        : open.length > 0
+          ? { tone: 'is-blocking', Icon: CircleX, label: t('review.checks.status.blocking', { count: open.length }) }
+          : {
+                tone: 'is-warning',
+                Icon: TriangleAlert,
+                label: t(check.keptIssues.length > 0 ? 'review.checks.status.kept' : 'review.checks.status.notChecked'),
+            };
     return (
         <Tooltip delay={200}>
             <Tooltip.Trigger>
-                <span className="po-line-verified" role="img" tabIndex={0} aria-label={t('review.checks.verified')}>
-                    <BadgeCheck size={16} aria-hidden="true" />
+                <span className={`po-line-status ${status.tone}`} role="img" tabIndex={0} aria-label={status.label}>
+                    <status.Icon size={16} aria-hidden="true" />
                 </span>
             </Tooltip.Trigger>
-            <Tooltip.Content>{t('review.checks.verified')}</Tooltip.Content>
+            <Tooltip.Content>{status.label}</Tooltip.Content>
         </Tooltip>
     );
 }
@@ -92,13 +109,11 @@ export type LineResolveHandler = (
 /** The "Unit differs" row: the same label-and-actions row as every other issue, with any extra step inline. */
 function UnitDiffersRow({
     check,
-    item,
     isDisabled,
     error,
     onResolve,
 }: {
     check: LineCheck;
-    item: POItem;
     isDisabled: boolean;
     error?: string;
     onResolve: LineResolveHandler;
@@ -106,7 +121,6 @@ function UnitDiffersRow({
     const { t } = useTranslation(commonNamespace);
     const [priceBasisConfirmed, setPriceBasisConfirmed] = useState(false);
     const conversion = check.unitConversion;
-    const problem = check.unitConversionProblem ?? (item.uom?.trim() ? 'MISSING_RULE' : 'MISSING_UNIT');
     const target = conversion ? formatConversionAmount(t, conversion.quantity, conversion.standardUnit) : null;
     const label = t(`review.checks.flags.${lineIssueKey.UNIT_MISMATCH}`);
     return (
@@ -148,6 +162,17 @@ function UnitDiffersRow({
                             {t('review.conversion.convertTo', { target })}
                         </Button>
                     )}
+                    {/* A unit we do not stock: the reviewer restates the line in one of our units. */}
+                    {!conversion && (
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            isDisabled={isDisabled}
+                            onPress={() => onResolve(check.lineNumber, 'UNIT_MISMATCH', 'CONVERT_TO_OUR_UNIT')}
+                        >
+                            {t('review.resolutions.actions.convertToOurUnit')}
+                        </Button>
+                    )}
                     <Button
                         size="sm"
                         variant="danger-soft"
@@ -156,32 +181,7 @@ function UnitDiffersRow({
                     >
                         {t('review.resolutions.actions.removeLine')}
                     </Button>
-                    {/* A missing rule can also be added on the product itself. */}
-                    {!conversion && problem === 'MISSING_RULE' && check.productId !== null && (
-                        <Link
-                            className="po-line-check-link"
-                            to={`/products?edit=${check.productId}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            {t('review.conversion.viewProduct')}
-                        </Link>
-                    )}
                 </div>
-                {problem === 'MISSING_RULE' &&
-                    !conversion &&
-                    check.productId !== null &&
-                    item.uom?.trim() &&
-                    check.productUom && (
-                        <AddConversionRule
-                            key={check.productId}
-                            productId={check.productId}
-                            productName={check.productName}
-                            fromUnit={item.uom.trim()}
-                            toUnit={check.productUom}
-                            isDisabled={isDisabled}
-                        />
-                    )}
                 {error && (
                     <p role="alert" className="po-line-conversion-error">
                         {error}
@@ -400,7 +400,6 @@ export function LineCheckDetails({
                             <UnitDiffersRow
                                 key={`${issue}-${JSON.stringify(check.unitConversion)}`}
                                 check={check}
-                                item={item}
                                 isDisabled={Boolean(resolveDisabledReason)}
                                 error={conversionError}
                                 onResolve={onResolve}

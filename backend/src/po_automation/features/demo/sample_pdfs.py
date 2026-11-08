@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_RIGHT
+from reportlab.lib.enums import TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import Flowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
@@ -86,6 +86,8 @@ def render_po(data: dict, order: dict, reference: date) -> bytes:
         ParagraphStyle(name="POLabel", parent=styles["POText"], textColor=colors.HexColor("#54657a"), fontSize=7)
     )
     styles.add(ParagraphStyle(name="PORight", parent=styles["POText"], alignment=TA_RIGHT))
+    # Left-aligned, so the title lines up with the PO number on its right and the blocks below it.
+    styles.add(ParagraphStyle(name="POTitle", parent=styles["Title"], alignment=TA_LEFT, spaceAfter=4))
 
     def p(text, style="POText"):
         text = str(text).replace("₹", "INR ").replace("–", "-").replace("—", "-")
@@ -106,7 +108,7 @@ def render_po(data: dict, order: dict, reference: date) -> bytes:
     omit = set(order.get("omit", []))
     number = "" if "poNumber" in omit else f"PO-{reference:%Y%m%d}-{int(order['id']):03d}"
     heading = Table(
-        [[Paragraph("Purchase Order", styles["Title"]), p(number, "PORight")]], colWidths=[width * 0.6, width * 0.4]
+        [[Paragraph("Purchase Order", styles["POTitle"]), p(number, "PORight")]], colWidths=[width * 0.6, width * 0.4]
     )
     heading.setStyle(
         TableStyle(
@@ -238,13 +240,11 @@ def _guide_entry(data: dict, order: dict) -> list[str]:
     steps = []
     for number, row in enumerate(order["lines"], 1):
         for step in row["resolve"]:
-            if "addRule" in step:
-                rule = step["addRule"]
-                steps.append(f"- Line {number}: add the unit rule {rule['unit']} = {rule['factor']}")
-            else:
-                action = step["action"].replace("_", " ").capitalize()
-                target = f" {step['mapTo']}" if step.get("mapTo") else ""
-                steps.append(f"- Line {number}: {step['issue']} -> {action}{target}")
+            action = step["action"].replace("_", " ").capitalize()
+            target = f" {step['mapTo']}" if step.get("mapTo") else ""
+            if step.get("targetUnit"):
+                target = f" {step['targetQuantity']} {step['targetUnit']}"
+            steps.append(f"- Line {number}: {step['issue']} -> {action}{target}")
     entry = [f"## PO {order['id']} - {order['scenario']}", order["review"], ""]
     if steps:
         entry += [*steps, ""]
