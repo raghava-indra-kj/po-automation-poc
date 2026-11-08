@@ -4,6 +4,7 @@ import {
     deliveryPlanSuggestionSchema,
     deliveryPlanningDetailsSchema,
     type DeliveryPlanInput,
+    type ReviewerAnswer,
 } from './contracts/delivery-plans';
 
 export function getDeliveryPlanning(orderId: number, signal?: AbortSignal) {
@@ -13,9 +14,14 @@ export function getDeliveryPlanning(orderId: number, signal?: AbortSignal) {
     );
 }
 
-export function suggestDeliveryPlan(orderId: number, signal?: AbortSignal) {
+export function suggestDeliveryPlan(orderId: number, signal?: AbortSignal, answers: ReviewerAnswer[] = []) {
     return requestPOApi(
-        { method: 'POST', url: `/purchase-orders/${orderId}/delivery-plan/suggestion`, signal },
+        {
+            method: 'POST',
+            url: `/purchase-orders/${orderId}/delivery-plan/suggestion`,
+            data: answers.length > 0 ? { answers } : undefined,
+            signal,
+        },
         deliveryPlanSuggestionSchema,
     );
 }

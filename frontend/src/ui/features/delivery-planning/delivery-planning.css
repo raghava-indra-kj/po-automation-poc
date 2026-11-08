@@ -141,6 +141,8 @@
     list-style: none;
 }
 .po-delivery-auto-issues li {
+    display: grid;
+    gap: 8px;
     padding: 10px 14px;
     background: color-mix(in oklch, var(--warning) 10%, var(--surface));
     border-left: 3px solid var(--warning);
@@ -524,4 +526,14 @@
 .po-delivery-auto-footer {
     display: flex;
     justify-content: flex-end;
+}
+.po-auto-banner-issues {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+}
+.po-delivery-auto-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }

@@ -27,6 +27,17 @@ class SuggestionLine(ApiSchema):
     conversion: ConfirmedUnitConversion | None = None
 
 
+class ReviewerAnswer(ApiSchema):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class SuggestionRequest(ApiSchema):
+    """The reviewer's answers to the questions an earlier attempt asked."""
+
+    answers: list[ReviewerAnswer] = Field(default_factory=list, max_length=10)
+
+
 class SuggestionContext(ApiSchema):
     po_number: str
     current_date: date
@@ -34,6 +45,7 @@ class SuggestionContext(ApiSchema):
     ship_to_address: str | None
     requested_delivery_date: date | None
     delivery_instructions: str | None
+    reviewer_answers: list[ReviewerAnswer] = Field(default_factory=list)
     lines: list[SuggestionLine]
 
 
@@ -60,7 +72,13 @@ class AIReadySuggestion(ApiSchema):
     split_reason: str | None = Field(default=None, max_length=10000)
 
 
-type ClarificationIssue = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+class ClarificationIssue(ApiSchema):
+    """A question the planner could not settle, with answers the model suggests the reviewer may pick."""
+
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    options: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]] = Field(
+        default_factory=list, max_length=3
+    )
 
 
 class AIClarificationSuggestion(ApiSchema):

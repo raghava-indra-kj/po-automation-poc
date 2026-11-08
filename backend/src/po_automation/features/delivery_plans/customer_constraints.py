@@ -256,6 +256,13 @@ def _check_priority(
     return None
 
 
+def _full_packs_required(line: SuggestionLine, instructions_require_full_packs: bool) -> bool:
+    """A line the reviewer approved for partial cartons is not held to the PO's full-carton wording."""
+    if line.packing_policy == "PARTIAL_ALLOWED":
+        return False
+    return instructions_require_full_packs or line.packing_policy == "FULL_SHIPPERS"
+
+
 def customer_constraint_issues(
     context: SuggestionContext, proposal: AIReadySuggestion, *, only_incompatible_packing: bool = False
 ) -> list[str]:
@@ -291,7 +298,11 @@ def customer_constraint_issues(
             for unit in limits:
                 if (factor := _unit_factor(line, unit)) is not None:
                     received[unit] += item.quantity / factor
-            if full_packs and (not line.shipper_size or item.quantity % line.shipper_size):
+            if (
+                full_packs
+                and line.packing_policy != "PARTIAL_ALLOWED"
+                and (not line.shipper_size or item.quantity % line.shipper_size)
+            ):
                 issues.append(f"The PO requires full packs for line {line.line_number}.")
         for unit, limit in limits.items():
             if received[unit] > limit:
@@ -312,9 +323,7 @@ def customer_constraint_issues(
         actual = planned.get(clause.day, {})
         for item_id, quantity in _exact_allocations(clause, context.lines, issues).items():
             line = lines_by_id[item_id]
-            if (full_packs or line.packing_policy == "FULL_SHIPPERS") and (
-                not line.shipper_size or quantity % line.shipper_size
-            ):
+            if _full_packs_required(line, full_packs) and (not line.shipper_size or quantity % line.shipper_size):
                 packing_issues.append(
                     f"The PO requests {quantity} {line.standard_unit} of line {line.line_number} "
                     f"on {clause.day.isoformat()}, which cannot be allocated in full packs. Confirm the allocation."

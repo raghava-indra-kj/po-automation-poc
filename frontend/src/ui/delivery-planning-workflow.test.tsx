@@ -421,7 +421,7 @@ describe('delivery planning across accepted purchase order routes', () => {
                 status: 'needs_clarification',
                 orderId,
                 baseRevision: null,
-                issues: ['Confirm the second delivery date.'],
+                issues: [{ question: 'Confirm the second delivery date.', options: [] }],
             });
         renderFlow();
         await user.click(await screen.findByRole('button', { name: 'Auto Plan' }));
@@ -435,6 +435,86 @@ describe('delivery planning across accepted purchase order routes', () => {
         await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
         expect(allocationInput(1)).toHaveValue('56');
         expect(saveDeliveryPlanDraft).not.toHaveBeenCalled();
+    });
+
+    it('lets the reviewer answer the questions and plan again, sending the answers with the next attempt', async () => {
+        const user = userEvent.setup();
+        vi.mocked(suggestDeliveryPlan).mockResolvedValueOnce({
+            status: 'needs_clarification',
+            orderId,
+            baseRevision: null,
+            issues: [
+                { question: 'Which date should receive line 2?', options: [] },
+                { question: 'May line 4 ship as a partial carton?', options: [] },
+            ],
+        });
+        renderFlow();
+        await user.click(await screen.findByRole('button', { name: 'Auto Plan' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Delivery details need clarification' });
+        const again = within(dialog).getByRole('button', { name: 'Plan again' });
+        expect(again).toBeDisabled();
+        await user.type(
+            within(dialog).getByRole('textbox', { name: 'Your answer to: Which date should receive line 2?' }),
+            'The first date.',
+        );
+        expect(again).toBeEnabled();
+        vi.mocked(suggestDeliveryPlan).mockResolvedValueOnce({
+            status: 'needs_clarification',
+            orderId,
+            baseRevision: null,
+            issues: [{ question: 'Confirm the second delivery date.', options: [] }],
+        });
+        await user.click(again);
+        expect(await screen.findByText('Confirm the second delivery date.')).toBeVisible();
+        expect(vi.mocked(suggestDeliveryPlan).mock.calls.at(-1)?.[2]).toEqual([
+            { question: 'Which date should receive line 2?', answer: 'The first date.' },
+        ]);
+    });
+
+    it('offers the model suggested answers and fills the answer box when one is chosen', async () => {
+        const user = userEvent.setup();
+        vi.mocked(suggestDeliveryPlan).mockResolvedValueOnce({
+            status: 'needs_clarification',
+            orderId,
+            baseRevision: null,
+            issues: [
+                {
+                    question: 'Which date should receive line 2?',
+                    options: ['Ship all of line 2 on 18 Nov', 'Ship all of line 2 on 25 Nov'],
+                },
+            ],
+        });
+        renderFlow();
+        await user.click(await screen.findByRole('button', { name: 'Auto Plan' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Delivery details need clarification' });
+        await user.click(
+            within(within(dialog).getByRole('group', { name: 'Suggested answers' })).getByRole('button', {
+                name: 'Ship all of line 2 on 25 Nov',
+            }),
+        );
+        expect(
+            within(dialog).getByRole('textbox', { name: 'Your answer to: Which date should receive line 2?' }),
+        ).toHaveValue('Ship all of line 2 on 25 Nov');
+        expect(within(dialog).getByRole('button', { name: 'Plan again' })).toBeEnabled();
+    });
+
+    it('keeps the unanswered questions beside the banner when the reviewer plans manually', async () => {
+        const user = userEvent.setup();
+        vi.mocked(suggestDeliveryPlan).mockResolvedValueOnce({
+            status: 'needs_clarification',
+            orderId,
+            baseRevision: null,
+            issues: [{ question: 'Which date should receive line 2?', options: [] }],
+        });
+        renderFlow();
+        const banner = within(await screen.findByRole('region', { name: 'Auto Plan Shipment' }));
+        await user.click(banner.getByRole('button', { name: 'Auto Plan' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Delivery details need clarification' });
+        await user.click(within(dialog).getByRole('button', { name: 'Plan manually' }));
+        expect(screen.queryByRole('dialog', { name: 'Delivery details need clarification' })).not.toBeInTheDocument();
+        expect(banner.getByText('Which date should receive line 2?')).toBeVisible();
+        expect(banner.getByText(/Plan the shipments yourself/)).toBeVisible();
+        expect(allocationInput(1)).toHaveValue('56');
     });
 
     it('shows a friendly failure beside the banner with the exact backend error to copy, and retries', async () => {
@@ -455,7 +535,7 @@ describe('delivery planning across accepted purchase order routes', () => {
                 status: 'needs_clarification',
                 orderId,
                 baseRevision: null,
-                issues: ['Confirm the second delivery date.'],
+                issues: [{ question: 'Confirm the second delivery date.', options: [] }],
             });
         renderFlow();
         const banner = within(await screen.findByRole('region', { name: 'Auto Plan Shipment' }));

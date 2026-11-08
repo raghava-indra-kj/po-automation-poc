@@ -193,3 +193,25 @@ def test_window_applies_to_the_date_in_its_clause():
     context = context.model_copy(update={"delivery_instructions": "Use gate 2 on 17 Nov 2026 between 09:00 and 12:00."})
     mapped = add_receiving_window_notes(context, proposal)
     assert [delivery.notes for delivery in mapped.deliveries] == ["Receiving window 09:00 to 12:00.", None]
+
+
+def test_a_line_kept_as_ordered_is_not_held_to_the_po_full_carton_wording():
+    context, proposal = _case("03")
+    first = proposal.deliveries[0].items[0]
+    odd = proposal.model_copy(
+        update={
+            "deliveries": [
+                proposal.deliveries[0].model_copy(
+                    update={"items": [first.model_copy(update={"quantity": first.quantity + 1})]}
+                )
+            ]
+        }
+    )
+    line = next(line for line in context.lines if line.purchase_order_item_id == first.purchase_order_item_id)
+    flagged = f"The PO requires full packs for line {line.line_number}."
+    assert flagged in customer_constraint_issues(context, odd)
+    kept = [
+        item.model_copy(update={"packing_policy": "PARTIAL_ALLOWED"}) if item is line else item
+        for item in context.lines
+    ]
+    assert flagged not in customer_constraint_issues(context.model_copy(update={"lines": kept}), odd)

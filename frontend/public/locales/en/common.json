@@ -95,7 +95,14 @@
             "planning": "Auto-planning your shipments…",
             "copy": "Copy error details",
             "copied": "Copied",
-            "shipment": "Shipment"
+            "shipment": "Shipment",
+            "clarificationHelp": "Answer what you can and plan again, or plan the shipments yourself.",
+            "answerFor": "Your answer to: {{issue}}",
+            "answerPlaceholder": "Your answer",
+            "planAgain": "Plan again",
+            "planManually": "Plan manually",
+            "manualNotice": "Auto Plan needs a decision on these points. Plan the shipments yourself using the PO instructions.",
+            "suggestedAnswers": "Suggested answers"
         },
         "loading": "Loading delivery plan…",
         "orderSummary": "Delivery details",

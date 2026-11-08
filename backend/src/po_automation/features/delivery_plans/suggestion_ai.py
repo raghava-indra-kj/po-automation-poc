@@ -17,7 +17,9 @@ Ask for clarification if the factor is missing or its use is ambiguous. Use the 
 calculate any balance. Each line's allocations must sum to its accepted quantity. Each shipment
 must contain at least one positive allocation. Never list the same line twice in a shipment.
 For FULL_SHIPPERS, each allocation must be a multiple of the line's shipperSize. Honor any stricter
-customer packing requirements. Ask for clarification when the saved unit or packing basis is missing.
+customer packing requirements. A PARTIAL_ALLOWED line was approved by the reviewer to ship a partial
+carton, even when the instructions ask for full cartons, so do not ask about it. Ask for clarification
+when the saved unit or packing basis is missing.
 
 Honor customer requirements for exact quantities and delivery dates, grouping, receiving windows,
 receiving limits, and whether splitting is permitted or required. Keep the accepted ship-to destination.
@@ -29,13 +31,21 @@ all receiving constraints. Permission to split alone does not require a split.
 Do not change an explicit customer split to make it fit the packing rules. If the instructions conflict,
 or the dates or allocations needed to plan cannot be determined, return clarification questions.
 
+reviewerAnswers holds the reviewer's answers to questions an earlier attempt asked. Treat each answer as
+the customer-approved decision and do not ask the same question again.
+In clarification questions refer to lines by line number and product description, never by id.
+Give each question up to 3 short options the reviewer can choose, each a concrete answer that follows
+the instructions and packing rules, such as "Ship all 12 cartridges on 2026-11-18". Use an empty list
+when no sensible option exists.
+
 Do not infer stock or vehicle availability. Use null or omit optional values that are unknown.
 Put the reason for multiple shipments in splitReason. For a single shipment use null for splitReason.
 
 Return one of the following JSON shapes with no extra fields. Values in examples are placeholders.
 {"status":"ready","deliveries":[{"plannedDeliveryDate":"2026-11-16","notes":null,
 "items":[{"purchaseOrderItemId":1,"quantity":"20"}]}],"splitReason":null}
-{"status":"needs_clarification","issues":["Confirm the date for the second shipment."]}
+{"status":"needs_clarification","issues":[{"question":"Which date should receive line 2?",
+"options":["Ship all of line 2 on 2026-11-16","Ship all of line 2 on 2026-11-23"]}]}
 """
 
 _SUGGESTION = TypeAdapter[AIPlanSuggestion](AIPlanSuggestion)

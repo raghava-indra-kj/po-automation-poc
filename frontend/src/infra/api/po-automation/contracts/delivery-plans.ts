@@ -85,9 +85,20 @@ export const deliveryPlanSuggestionSchema = z.discriminatedUnion('status', [
     z.strictObject({
         ...suggestionReference,
         status: z.literal('needs_clarification'),
-        issues: z.array(z.string().min(1).max(500)).min(1).max(10),
+        issues: z
+            .array(
+                z.strictObject({
+                    question: z.string().min(1).max(500),
+                    options: z.array(z.string().min(1).max(200)).max(3),
+                }),
+            )
+            .min(1)
+            .max(10),
     }),
 ]);
+
+/** What the reviewer answered to a question the planner asked, sent with the next attempt. */
+export type ReviewerAnswer = { question: string; answer: string };
 
 export type PackingPolicy = z.infer<typeof packingPolicySchema>;
 export type AcceptedPlanningLine = z.infer<typeof acceptedPlanningLineSchema>;

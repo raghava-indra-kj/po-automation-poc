@@ -81,7 +81,7 @@ describe('shipment suggestion mapping', () => {
                 status: 'needs_clarification',
                 orderId: 1,
                 baseRevision: null,
-                issues: ['Confirm the receiving date.'],
+                issues: [{ question: 'Confirm the receiving date.', options: [] }],
             });
         expect(planDraftFromSuggestion(await suggestDeliveryPlan(1), details)).toBeNull();
         expect(planDraftFromSuggestion(await suggestDeliveryPlan(1), details)).toBeNull();

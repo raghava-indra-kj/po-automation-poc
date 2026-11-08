@@ -9,7 +9,7 @@ from ...api.errors import ApiException, problem_response
 from ...infra.logging import get_request_id
 from .contracts import DeliveryPlanInput, DeliveryPlanningDetails
 from .service import DeliveryPlanService, SuggestionFailure
-from .suggestion_contracts import DeliveryPlanSuggestion
+from .suggestion_contracts import DeliveryPlanSuggestion, SuggestionRequest
 
 router = APIRouter(prefix="/purchase-orders", tags=["delivery-plans"])
 OrderIdentifier = Annotated[int, APIPath(ge=1, le=18_446_744_073_709_551_615)]
@@ -39,10 +39,11 @@ def suggest_delivery_plan(
     order_id: OrderIdentifier,
     response: Response,
     service: Annotated[DeliveryPlanService, Depends(get_delivery_plan_service)],
+    body: SuggestionRequest | None = None,
 ) -> DeliveryPlanSuggestion | Response:
     response.headers["Cache-Control"] = "no-store"
     try:
-        return service.suggest(order_id)
+        return service.suggest(order_id, body.answers if body else None)
     except SuggestionFailure as exc:
         return problem_response(
             exc.status_code,

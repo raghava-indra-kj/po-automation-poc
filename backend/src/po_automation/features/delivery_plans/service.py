@@ -1,5 +1,6 @@
 """Save and confirm a single delivery plan against immutable accepted quantities."""
 
+import re
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
@@ -33,10 +34,12 @@ from .customer_constraints import add_receiving_window_notes, customer_constrain
 from .suggestion_ai import generate_suggestion
 from .suggestion_contracts import (
     AIReadySuggestion,
+    ClarificationIssue,
     ClarificationSuggestion,
     ConfirmedUnitConversion,
     DeliveryPlanSuggestion,
     ReadySuggestion,
+    ReviewerAnswer,
     SuggestionContext,
     SuggestionLine,
 )
@@ -213,6 +216,11 @@ def _suggestion_issues(
     return customer_constraint_issues(context, proposal)
 
 
+def _plain_issue(issue: ClarificationIssue) -> ClarificationIssue:
+    """Questions name a line by its number; internal ids mean nothing to the reviewer."""
+    return issue.model_copy(update={"question": re.sub(r"\s*\(purchaseOrderItemId \d+\)", "", issue.question)})
+
+
 class DeliveryPlanService:
     def __init__(self, factory: sessionmaker[Session], *, ai_client: JsonAIClient | None = None) -> None:
         self.factory = factory
@@ -230,7 +238,7 @@ class DeliveryPlanService:
     def confirm(self, order_id: int, body: DeliveryPlanInput) -> DeliveryPlanningDetails:
         return self._write(order_id, body, confirm=True)
 
-    def suggest(self, order_id: int) -> DeliveryPlanSuggestion:
+    def suggest(self, order_id: int, answers: list[ReviewerAnswer] | None = None) -> DeliveryPlanSuggestion:
         client = self.ai_client
         if client is None:
             raise SuggestionFailure(503, "suggestion_unavailable", "AI shipment planning is unavailable.")
@@ -249,6 +257,7 @@ class DeliveryPlanService:
                 ship_to_address=order.ship_to_address,
                 requested_delivery_date=order.requested_delivery_date,
                 delivery_instructions=order.delivery_instructions,
+                reviewer_answers=answers or [],
                 lines=[
                     _dto(
                         SuggestionLine,
@@ -289,8 +298,8 @@ class DeliveryPlanService:
             if proposal.status == "ready":
                 by_id = {line.id: line for line in self._lines(session, order_id)}
                 body = _dto(DeliveryPlanInput, split_reason=proposal.split_reason, deliveries=proposal.deliveries)
-                issues = _suggestion_issues(context, proposal, body, by_id)
-                if not issues:
+                found = _suggestion_issues(context, proposal, body, by_id)
+                if not found:
                     if any(delivery.planned_delivery_date < context.current_date for delivery in proposal.deliveries):
                         raise SuggestionFailure(
                             502, "invalid_suggestion", "The AI plan contains an expected delivery date in the past."
@@ -304,6 +313,7 @@ class DeliveryPlanService:
                         split_reason=body.split_reason if len(proposal.deliveries) > 1 else None,
                         deliveries=proposal.deliveries,
                     )
+                issues = [_dto(ClarificationIssue, question=text) for text in found]
             else:
                 issues = proposal.issues
             return _dto(
@@ -311,7 +321,7 @@ class DeliveryPlanService:
                 status="needs_clarification",
                 order_id=order_id,
                 base_revision=revision,
-                issues=issues,
+                issues=[_plain_issue(issue) for issue in issues],
             )
 
     def _write(self, order_id: int, body: DeliveryPlanInput, *, confirm: bool) -> DeliveryPlanningDetails:

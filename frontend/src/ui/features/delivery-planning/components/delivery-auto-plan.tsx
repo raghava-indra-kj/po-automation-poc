@@ -1,4 +1,4 @@
-import { Button, Modal, ProgressBar, Tooltip } from '@heroui/react';
+import { Button, Modal, ProgressBar, TextArea, Tooltip } from '@heroui/react';
 import { Check, Copy, Sparkles } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { ApiError } from '@/infra/api/api-error';
 import type {
     DeliveryPlanningDetails,
     DeliveryPlanSuggestion,
+    ReviewerAnswer,
 } from '@/infra/api/po-automation/contracts/delivery-plans';
 import { suggestDeliveryPlan } from '@/infra/api/po-automation/delivery-plans';
 import { commonNamespace } from '@/infra/i18n/namespaces';
@@ -53,6 +54,9 @@ export function DeliveryAutoPlan({
     const [proposal, setProposal] = useState<DeliveryPlanSuggestion | null>(null);
     const [failure, setFailure] = useState<PlanFailure | null>(null);
     const [copied, setCopied] = useState(false);
+    const [answers, setAnswers] = useState<string[]>([]);
+    // Questions the reviewer chose to settle by planning the shipments by hand.
+    const [manualIssues, setManualIssues] = useState<string[]>([]);
     const request = useRef<AbortController | null>(null);
     const latest = useRef(details);
     useLayoutEffect(() => {
@@ -89,16 +93,18 @@ export function DeliveryAutoPlan({
         return draft;
     }
 
-    async function generate() {
-        if (request.current || disabled) return;
+    // Planning again comes from the open dialog, which is why the page is busy and `disabled` is set.
+    async function generate(reviewerAnswers: ReviewerAnswer[] = [], again = false) {
+        if (request.current || (disabled && !again)) return;
         const controller = new AbortController();
         request.current = controller;
         setFailure(null);
         setCopied(false);
+        setManualIssues([]);
         setLoading(true);
         onBusyChange(true);
         try {
-            const result = await suggestDeliveryPlan(details.orderId, controller.signal);
+            const result = await suggestDeliveryPlan(details.orderId, controller.signal, reviewerAnswers);
             if (request.current !== controller) return;
             if (
                 result.orderId !== latest.current.orderId ||
@@ -109,6 +115,7 @@ export function DeliveryAutoPlan({
                 throw new Error('stale');
             }
             if (result.status === 'ready') mapped(result);
+            setAnswers([]);
             setProposal(result);
         } catch (caught) {
             if (request.current !== controller) return;
@@ -147,6 +154,24 @@ export function DeliveryAutoPlan({
         }
     }
 
+    const answered: ReviewerAnswer[] =
+        proposal?.status === 'needs_clarification'
+            ? proposal.issues.flatMap(({ question }, index) =>
+                  answers[index]?.trim() ? [{ question, answer: answers[index].trim() }] : [],
+              )
+            : [];
+
+    function planAgain() {
+        close();
+        void generate(answered, true);
+    }
+
+    function planManually() {
+        if (proposal?.status === 'needs_clarification')
+            setManualIssues(proposal.issues.map(({ question }) => question));
+        close();
+    }
+
     async function copyReport() {
         if (!failure) return;
         try {
@@ -172,6 +197,15 @@ export function DeliveryAutoPlan({
                             <h3>{t('deliveryPlanning.autoPlan.bannerTitle')}</h3>
                             {loading ? (
                                 <p role="status">{t('deliveryPlanning.autoPlan.planning')}</p>
+                            ) : manualIssues.length > 0 ? (
+                                <>
+                                    <p>{t('deliveryPlanning.autoPlan.manualNotice')}</p>
+                                    <ul className="po-auto-banner-issues">
+                                        {manualIssues.map((issue, index) => (
+                                            <li key={index}>{issue}</li>
+                                        ))}
+                                    </ul>
+                                </>
                             ) : (
                                 !failure && <p>{t('deliveryPlanning.autoPlan.subtitle')}</p>
                             )}
@@ -270,9 +304,52 @@ export function DeliveryAutoPlan({
                                                 <p className="po-delivery-auto-notes">{instructions}</p>
                                             </section>
                                         )}
+                                        <p>{t('deliveryPlanning.autoPlan.clarificationHelp')}</p>
                                         <ul className="po-delivery-auto-issues">
-                                            {proposal.issues.map((issue, index) => (
-                                                <li key={index}>{issue}</li>
+                                            {proposal.issues.map(({ question, options }, index) => (
+                                                <li key={index}>
+                                                    <span>{question}</span>
+                                                    {options.length > 0 && (
+                                                        <div
+                                                            className="po-delivery-auto-options"
+                                                            role="group"
+                                                            aria-label={t('deliveryPlanning.autoPlan.suggestedAnswers')}
+                                                        >
+                                                            {options.map((option) => (
+                                                                <Button
+                                                                    key={option}
+                                                                    size="sm"
+                                                                    variant="secondary"
+                                                                    onPress={() =>
+                                                                        setAnswers((current) => {
+                                                                            const next = [...current];
+                                                                            next[index] = option;
+                                                                            return next;
+                                                                        })
+                                                                    }
+                                                                >
+                                                                    {option}
+                                                                </Button>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                    <TextArea
+                                                        aria-label={t('deliveryPlanning.autoPlan.answerFor', {
+                                                            issue: question,
+                                                        })}
+                                                        placeholder={t('deliveryPlanning.autoPlan.answerPlaceholder')}
+                                                        rows={2}
+                                                        maxLength={500}
+                                                        value={answers[index] ?? ''}
+                                                        onChange={(event) =>
+                                                            setAnswers((current) => {
+                                                                const next = [...current];
+                                                                next[index] = event.target.value;
+                                                                return next;
+                                                            })
+                                                        }
+                                                    />
+                                                </li>
                                             ))}
                                         </ul>
                                     </>
@@ -372,6 +449,20 @@ export function DeliveryAutoPlan({
                                     <Button variant="secondary" onPress={close}>
                                         {t('deliveryPlanning.autoPlan.cancel')}
                                     </Button>
+                                    {proposal?.status === 'needs_clarification' && (
+                                        <>
+                                            <Button variant="secondary" onPress={planManually}>
+                                                {t('deliveryPlanning.autoPlan.planManually')}
+                                            </Button>
+                                            <Button
+                                                variant="primary"
+                                                isDisabled={answered.length === 0}
+                                                onPress={planAgain}
+                                            >
+                                                {t('deliveryPlanning.autoPlan.planAgain')}
+                                            </Button>
+                                        </>
+                                    )}
                                     {proposal?.status === 'ready' && (
                                         <Button variant="primary" onPress={apply}>
                                             {t('deliveryPlanning.autoPlan.apply')}

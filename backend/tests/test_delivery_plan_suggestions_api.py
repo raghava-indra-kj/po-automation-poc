@@ -190,7 +190,7 @@ def test_returns_clarification_without_creating_plan(planning_app):
     client, _, _, ai = planning_app
     url = accept_with_instructions(planning_app, "Ship in two deliveries. Call us to confirm the split and dates.")
     before = read_plan(client, url)
-    issues = ["Confirm the expected dates and quantities for both deliveries."]
+    issues = [{"question": "Confirm the expected dates and quantities for both deliveries.", "options": []}]
     ai.responses.append({"status": "needs_clarification", "issues": issues})
     response = client.post(f"{url}/suggestion")
     assert response.status_code == 200, response.text
@@ -201,6 +201,44 @@ def test_returns_clarification_without_creating_plan(planning_app):
         "issues": issues,
     }
     assert read_plan(client, url) == before
+
+
+def test_clarification_names_lines_by_number_without_internal_ids(planning_app):
+    client, _, _, ai = planning_app
+    url = accept_with_instructions(planning_app, "Ship in two deliveries. Call us to confirm the split and dates.")
+    ai.responses.append(
+        {
+            "status": "needs_clarification",
+            "issues": [
+                {
+                    "question": "For line 2 (purchaseOrderItemId 43), which date should receive this line?",
+                    "options": ["Ship it on the first date", "Ship it on the last date"],
+                }
+            ],
+        }
+    )
+    response = client.post(f"{url}/suggestion")
+    assert response.status_code == 200, response.text
+    assert response.json()["issues"] == [
+        {
+            "question": "For line 2, which date should receive this line?",
+            "options": ["Ship it on the first date", "Ship it on the last date"],
+        }
+    ]
+
+
+def test_reviewer_answers_reach_the_provider_as_decisions(planning_app):
+    client, _, _, ai = planning_app
+    url = accept_with_instructions(planning_app, "Deliver both lines together on the requested date.")
+    before = read_plan(client, url)
+    ai.responses.append(proposal(before["lines"]))
+    answers = [{"question": "Which date should receive line 2?", "answer": "The first date."}]
+    response = client.post(f"{url}/suggestion", json={"answers": answers})
+    assert response.status_code == 200, response.text
+    assert prompt_context(ai)["reviewerAnswers"] == answers
+    ai.responses.append(proposal(before["lines"]))
+    assert client.post(f"{url}/suggestion").status_code == 200
+    assert prompt_context(ai)["reviewerAnswers"] == []
 
 
 @pytest.mark.parametrize("first_quantity", [16, 15], ids=["wrong_allocation", "packing_conflict"])
@@ -222,7 +260,8 @@ def test_ready_suggestion_with_conflicting_explicit_split_returns_clarification(
     response = client.post(f"{url}/suggestion")
     assert response.status_code == 200, response.text
     assert response.json()["status"] == "needs_clarification"
-    assert f"{first_quantity} pieces" in response.json()["issues"][0]
+    assert f"{first_quantity} pieces" in response.json()["issues"][0]["question"]
+    assert response.json()["issues"][0]["options"] == []
     assert "deliveries" not in response.json()
     assert read_plan(client, url) == before
 
