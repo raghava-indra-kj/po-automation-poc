@@ -12,24 +12,24 @@ from pypdf import PdfReader
 from po_automation.app import create_app
 from po_automation.config import Settings
 from po_automation.features.demo import router as route_module
-from po_automation.features.demo.sample_pdfs import generate_archive, purchase_orders
+from po_automation.features.demo.sample_pdfs import file_name, generate_archive, purchase_orders
 
 
 @pytest.mark.parametrize("reference", [date(2026, 11, 7), date(2026, 11, 8), date(2026, 12, 31), date(2028, 2, 28)])
-def test_all_fifteen_documents_have_current_dates_gst_and_clean_presentation(reference):
+def test_all_five_documents_have_current_dates_gst_and_clean_presentation(reference):
     data, orders = purchase_orders(reference)
     with ZipFile(BytesIO(generate_archive(reference))) as archive:
         names = [name for name in archive.namelist() if name.endswith(".pdf")]
-        assert len(names) == 15
-        # PO 03 carries a 12% line to demonstrate the tax check, so it moves to the review folder.
-        assert sum(name.startswith("1-correct/") for name in names) == 4
+        assert names == [file_name(data, order) for order in orders]
+        assert [name[:5] for name in names] == ["PO-01", "PO-02", "PO-03", "PO-04", "PO-05"]
+        assert "purchase-orders.md" in archive.namelist()
         for name, order in zip(names, orders, strict=True):
             reader = PdfReader(BytesIO(archive.read(name)))
             assert len(reader.pages) == 1
             text = " ".join(reader.pages[0].extract_text().split())
             assert "demo" not in text.lower()
             assert reference.strftime("%d %b %Y") in text
-            assert data["buyers"][order["buyer"]]["gstin"] in text
+            assert order.get("gstin", data["buyers"][order["buyer"]]["gstin"]) in text
             assert data["supplier"]["gstin"] in text
             assert " ".join(order["instructions"].split()) in text
             dates = re.findall(r"\b\d{1,2} [A-Z][a-z]{2} \d{4}\b", order["instructions"])

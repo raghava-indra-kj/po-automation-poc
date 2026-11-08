@@ -63,8 +63,17 @@ def resolve_samples(reference: date) -> dict:
 
 def purchase_orders(reference: date) -> tuple[dict, list[dict]]:
     data = resolve_samples(reference)
-    by_id = {row["id"]: row for row in data["orders"]}
-    return data, [by_id.get(row.get("base"), {}) | row for row in data["orders"]]
+    return data, data["orders"]
+
+
+def accepted_lines(order: dict) -> list[tuple[int, dict]]:
+    """The PO's own line numbers and accepted values of the lines kept after review."""
+    return [(number, row["accepted"]) for number, row in enumerate(order["lines"], 1) if row["accepted"]]
+
+
+def file_name(data: dict, order: dict) -> str:
+    name = re.sub(r"[^A-Za-z0-9]+", "_", data["buyers"][order["buyer"]]["name"]).strip("_")
+    return f"PO-{order['id']}_{name}.pdf"
 
 
 def render_po(data: dict, order: dict, reference: date) -> bytes:
@@ -119,7 +128,8 @@ def render_po(data: dict, order: dict, reference: date) -> bytes:
     parties = Table(
         [
             [
-                block("CUSTOMER", buyer["name"], buyer["address"], buyer["gstin"]),
+                # A PO may print its own (for example mistyped) GSTIN.
+                block("CUSTOMER", buyer["name"], buyer["address"], order.get("gstin", buyer["gstin"])),
                 block(
                     "SUPPLIER",
                     "" if "supplierName" in omit else supplier["name"],
@@ -153,25 +163,29 @@ def render_po(data: dict, order: dict, reference: date) -> bytes:
     amounts = []
     taxes = []
     for index, item in enumerate(order["lines"]):
-        product = data["products"][item["sku"]]
-        missing = {key.rsplit(".", 1)[-1] for key in omit if key.startswith(f"lines.{index}.")}
-        price = None if "pricePaise" in missing else Decimal(item["pricePaise"]) / 100
+        # A line prints what the customer wrote: its own description, code, unit, price and GST, any of them blank.
+        product = data["products"].get(item["sku"] or "", {})
+        price = None if item["pricePaise"] is None else Decimal(item["pricePaise"]) / 100
         amount = None if price is None else (price * item["qty"]).quantize(Decimal(".01"), ROUND_HALF_UP)
         amounts.append(amount)
         # Each line carries its own GST rate; the order total adds up the tax of every line.
-        rate = Decimal(str(item.get("taxRate", data["taxRate"])))
-        taxes.append(None if amount is None else (amount * rate / 100).quantize(Decimal(".01"), ROUND_HALF_UP))
-        details = product["name"] + "\n" + product["size"]
-        if "productCode" not in missing:
-            details += "\nProduct code " + item["sku"]
-        unit = "" if "unit" in missing else item.get("unit", product["unit"])
+        printed_rate = item.get("taxRate", data["taxRate"])
+        rate = None if printed_rate is None else Decimal(str(printed_rate))
+        taxes.append(
+            None if amount is None or rate is None else (amount * rate / 100).quantize(Decimal(".01"), ROUND_HALF_UP)
+        )
+        details = item.get("name", product.get("name", "")) + "\n" + item.get("size", product.get("size", ""))
+        code = item.get("code", item["sku"])
+        if code:
+            details += "\nProduct code " + code
+        unit = item.get("unit", product.get("unit", ""))
         rows.append(
             [
                 p(index + 1),
                 p(details),
                 p(f"{item['qty']}\n{unit}", "PORight"),
                 p("" if price is None else money(price), "PORight"),
-                p(f"{item.get('taxRate', data['taxRate'])}%", "PORight"),
+                p("" if printed_rate is None else f"{printed_rate}%", "PORight"),
                 p("" if amount is None else money(amount), "PORight"),
             ]
         )
@@ -220,6 +234,35 @@ def render_po(data: dict, order: dict, reference: date) -> bytes:
     return output.getvalue()
 
 
+def _guide_entry(data: dict, order: dict) -> list[str]:
+    steps = []
+    for number, row in enumerate(order["lines"], 1):
+        for step in row["resolve"]:
+            if "addRule" in step:
+                rule = step["addRule"]
+                steps.append(f"- Line {number}: add the unit rule {rule['unit']} = {rule['factor']}")
+            elif "edit" in step:
+                fields = ", ".join(f"{field} {value}" for field, value in step["edit"].items())
+                steps.append(f"- Line {number}: enter {fields}")
+            else:
+                action = step["action"].replace("_", " ").capitalize()
+                target = f" {step['mapTo']}" if step.get("mapTo") else ""
+                steps.append(f"- Line {number}: {step['issue']} -> {action}{target}")
+    entry = [f"## PO {order['id']} - {order['scenario']}", order["review"], ""]
+    if steps:
+        entry += [*steps, ""]
+    entry += [f"Expected planning result: {order['plan']['label']}. {order['plan']['reason']}", ""]
+    lines = accepted_lines(order)
+    for delivery in order["plan"]["deliveries"]:
+        quantities = [
+            f"line {number}: {quantity} {data['products'][accepted['sku']]['unit']}"
+            for (number, accepted), quantity in zip(lines, delivery["quantities"], strict=True)
+            if quantity
+        ]
+        entry.append(f"- {delivery['date']}: {', '.join(quantities)}")
+    return [*entry, ""]
+
+
 def generate_archive(reference: date) -> bytes:
     data, orders = purchase_orders(reference)
     output = BytesIO()
@@ -228,6 +271,8 @@ def generate_archive(reference: date) -> bytes:
         f"Reference date: {reference.isoformat()}",
         "",
         "GST numbers and business records in this sample set are illustrative and are not verified registrations.",
+        "Reset Demo Data removes all customers, so the first PO from each customer asks to create it.",
+        "Process PO 02 before PO 05: PO 05 is the same customer ordering for a new address.",
         "",
         "## Customer reference data",
         "| Customer | GSTIN | Default delivery address |",
@@ -236,25 +281,10 @@ def generate_archive(reference: date) -> bytes:
     for buyer in data["buyers"].values():
         address = buyer["address"].replace("\n", ", ")
         guide.append(f"| {buyer['name']} | {buyer['gstin']} | {address} |")
+    guide.append("")
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         for order in orders:
-            buyer = data["buyers"][order["buyer"]]
-            folder = "2-with-errors" if order.get("review") else "1-correct"
-            name = re.sub(r"[^A-Za-z0-9]+", "_", buyer["name"]).strip("_")
-            path = f"{folder}/PO-{order['id']}_{name}.pdf"
-            archive.writestr(path, render_po(data, order, reference))
-            guide += [
-                f"## PO {order['id']} - {order['scenario']}",
-                order.get("review", "Ready to accept."),
-                f"Expected planning result: {order['plan']['label']}. {order['plan']['reason']}",
-                "",
-            ]
-            for delivery in order["plan"].get("deliveries", []):
-                quantities = [
-                    f"line {index + 1}: {quantity} {data['products'][order['lines'][index]['sku']]['unit']}"
-                    for index, quantity in enumerate(delivery["quantities"])
-                    if quantity
-                ]
-                guide.append(f"- {delivery['date']}: {', '.join(quantities)}")
+            archive.writestr(file_name(data, order), render_po(data, order, reference))
+            guide += _guide_entry(data, order)
         archive.writestr("purchase-orders.md", "\n".join(guide))
     return output.getvalue()

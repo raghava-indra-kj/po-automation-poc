@@ -280,85 +280,76 @@ async function enterSecondArrival(user: User) {
 }
 
 describe('delivery planning across accepted purchase order routes', () => {
-    it.each(['01', '02', '04', '05', '07', '11', '13', '14'])(
-        'reviews approved demo PO %s in the shipment editor',
-        async (number) => {
-            const user = userEvent.setup();
-            type DemoOrder = {
-                id: string;
-                base?: string;
-                buyer: string;
-                deliveryDate: string;
-                instructions: string;
-                lines: { sku: string; qty: number; unit?: string }[];
-                plan: { reason: string; deliveries?: { date: string; quantities: number[] }[] };
+    it.each(['01', '02', '03', '04', '05'])('reviews approved demo PO %s in the shipment editor', async (number) => {
+        const user = userEvent.setup();
+        type DemoOrder = {
+            id: string;
+            deliveryDate: string;
+            instructions: string;
+            lines: { accepted: { sku: string; qty: number } | null }[];
+            plan: { reason: string; deliveries: { date: string; quantities: number[] }[] };
+        };
+        const order = (demoSamples.orders as unknown as DemoOrder[]).find((row) => row.id === number)!;
+        sourceInstructions = order.instructions;
+        saved.requestedDeliveryDate = order.deliveryDate;
+        // The accepted order: lines removed in review are gone and quantities are in our units.
+        const accepted = order.lines.flatMap((item, index) =>
+            item.accepted ? [{ ...item.accepted, lineNumber: index + 1 }] : [],
+        );
+        saved.lines = accepted.map((item, index) => {
+            const product = demoSamples.products[item.sku as keyof typeof demoSamples.products];
+            return {
+                ...acceptedLine,
+                id: index + 1,
+                lineNumber: item.lineNumber,
+                productId: index + 1,
+                productCode: item.sku,
+                description: product.name,
+                quantity: String(item.qty),
+                uom: product.unit,
+                planningUom: product.unit,
+                shipperSizeSnapshot: product.perShipper,
+                // A quantity kept as ordered is accepted with part cartons allowed.
+                packingPolicy:
+                    item.qty % product.perShipper ? ('PARTIAL_ALLOWED' as const) : ('FULL_SHIPPERS' as const),
             };
-            const orders = demoSamples.orders as unknown as DemoOrder[];
-            const original = orders.find((row) => row.id === number)!;
-            const order = { ...orders.find((row) => row.id === original.base), ...original };
-            sourceInstructions = order.instructions;
-            saved.requestedDeliveryDate = order.deliveryDate;
-            saved.lines = order.lines.map((item, index) => {
-                const product = demoSamples.products[item.sku as keyof typeof demoSamples.products];
-                const factor = item.unit === 'CS' || item.unit === 'BAG' ? product.perShipper : 1;
-                return {
-                    ...acceptedLine,
-                    id: index + 1,
-                    lineNumber: index + 1,
-                    productId: index + 1,
-                    productCode: item.sku,
-                    description: product.name,
-                    quantity: String(item.qty * factor),
-                    uom: product.unit,
-                    planningUom: product.unit,
-                    shipperSizeSnapshot: product.perShipper,
-                };
-            });
-            vi.mocked(suggestDeliveryPlan).mockResolvedValueOnce(
-                order.plan.deliveries
-                    ? {
-                          status: 'ready',
-                          orderId,
-                          baseRevision: null,
-                          splitReason: order.plan.deliveries.length > 1 ? order.plan.reason : null,
-                          deliveries: order.plan.deliveries.map((shipment) => ({
-                              plannedDeliveryDate: shipment.date,
-                              notes: null,
-                              items: shipment.quantities.flatMap((quantity, index) =>
-                                  quantity ? [{ purchaseOrderItemId: index + 1, quantity: String(quantity) }] : [],
-                              ),
-                          })),
-                      }
-                    : { status: 'needs_clarification', orderId, baseRevision: null, issues: [order.plan.reason] },
-            );
-            renderFlow();
-            await user.click(await screen.findByRole('button', { name: 'Auto Plan' }));
-            const dialog = await screen.findByRole('dialog');
-            expect(within(dialog).getByText(sourceInstructions)).toBeVisible();
-            expect(saveDeliveryPlanDraft).not.toHaveBeenCalled();
-            if (!order.plan.deliveries) {
-                expect(within(dialog).queryByRole('button', { name: 'Apply Plan' })).not.toBeInTheDocument();
-                return;
-            }
-            // One row header per shipment; its date and items share the table with the others.
-            expect(within(dialog).getAllByRole('rowheader')).toHaveLength(order.plan.deliveries.length);
-            await user.click(within(dialog).getByRole('button', { name: 'Apply Plan' }));
-            expect(saveDeliveryPlanDraft).not.toHaveBeenCalled();
-            await user.click(screen.getByRole('button', { name: 'Save draft' }));
-            await waitFor(() => expect(saveDeliveryPlanDraft).toHaveBeenCalledTimes(1));
-            const body = vi.mocked(saveDeliveryPlanDraft).mock.calls[0][1];
-            expect(body.deliveries.map((row) => row.plannedDeliveryDate)).toEqual(
-                order.plan.deliveries.map((row) => row.date),
-            );
-            expect(
-                body.deliveries.map((row) =>
-                    saved.lines.map(
-                        (line) => row.items.find((item) => item.purchaseOrderItemId === line.id)?.quantity ?? '0',
-                    ),
+        });
+        vi.mocked(suggestDeliveryPlan).mockResolvedValueOnce({
+            status: 'ready',
+            orderId,
+            baseRevision: null,
+            splitReason: order.plan.deliveries.length > 1 ? order.plan.reason : null,
+            deliveries: order.plan.deliveries.map((shipment) => ({
+                plannedDeliveryDate: shipment.date,
+                notes: null,
+                items: shipment.quantities.flatMap((quantity, index) =>
+                    quantity ? [{ purchaseOrderItemId: index + 1, quantity: String(quantity) }] : [],
                 ),
-            ).toEqual(order.plan.deliveries.map((row) => row.quantities.map(String)));
-        },
-    );
+            })),
+        });
+        renderFlow();
+        await user.click(await screen.findByRole('button', { name: 'Auto Plan' }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText(sourceInstructions)).toBeVisible();
+        expect(saveDeliveryPlanDraft).not.toHaveBeenCalled();
+        // One row header per shipment; its date and items share the table with the others.
+        expect(within(dialog).getAllByRole('rowheader')).toHaveLength(order.plan.deliveries.length);
+        await user.click(within(dialog).getByRole('button', { name: 'Apply Plan' }));
+        expect(saveDeliveryPlanDraft).not.toHaveBeenCalled();
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
+        await waitFor(() => expect(saveDeliveryPlanDraft).toHaveBeenCalledTimes(1));
+        const body = vi.mocked(saveDeliveryPlanDraft).mock.calls[0][1];
+        expect(body.deliveries.map((row) => row.plannedDeliveryDate)).toEqual(
+            order.plan.deliveries.map((row) => row.date),
+        );
+        expect(
+            body.deliveries.map((row) =>
+                saved.lines.map(
+                    (line) => row.items.find((item) => item.purchaseOrderItemId === line.id)?.quantity ?? '0',
+                ),
+            ),
+        ).toEqual(order.plan.deliveries.map((row) => row.quantities.map(String)));
+    });
 
     it.each([false, true])(
         'previews and applies an AI proposal with multiple=%s before explicitly saving',

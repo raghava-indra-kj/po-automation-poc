@@ -16,25 +16,29 @@ _FIXTURE = Path(__file__).resolve().parents[1] / "src/po_automation/features/dem
 
 def _case(number: str, *, deliveries=None) -> tuple[SuggestionContext, AIReadySuggestion]:
     fixtures = json.loads(_FIXTURE.read_text(encoding="utf-8"))
-    orders = {order["id"]: order for order in fixtures["orders"]}
-    original = orders[number]
-    order = orders.get(original.get("base"), {}) | original
+    order = next(order for order in fixtures["orders"] if order["id"] == number)
     lines = []
-    for index, item in enumerate(order["lines"], start=1):
-        product = fixtures["products"][item["sku"]]
-        alternate = item.get("unit")
-        factor = product["perShipper"] if alternate in {"CS", "BAG"} else 1
+    # Planning sees the accepted order: removed lines are gone, quantities are in our units.
+    for index, (line_number, row) in enumerate(
+        ((number, row) for number, row in enumerate(order["lines"], 1) if row["accepted"]), start=1
+    ):
+        accepted = row["accepted"]
+        product = fixtures["products"][accepted["sku"]]
+        printed = row.get("unit", product["unit"])
+        converted = printed and printed != product["unit"]
         lines.append(
             {
                 "purchaseOrderItemId": index,
-                "lineNumber": index,
-                "productCode": item["sku"],
+                "lineNumber": line_number,
+                "productCode": accepted["sku"],
                 "description": product["name"],
-                "quantity": 50 if number == "12" else item["qty"] * factor,
+                "quantity": accepted["qty"],
                 "standardUnit": product["unit"],
                 "shipperSize": product["perShipper"],
                 "packingPolicy": "FULL_SHIPPERS",
-                "conversion": {"alternateUnit": alternate, "factor": factor} if alternate else None,
+                "conversion": {"alternateUnit": printed, "factor": accepted["qty"] // row["qty"]}
+                if converted
+                else None,
             }
         )
     context = SuggestionContext.model_validate(
@@ -70,7 +74,7 @@ def _case(number: str, *, deliveries=None) -> tuple[SuggestionContext, AIReadySu
     return context, proposal
 
 
-@pytest.mark.parametrize("number", ["01", "02", "03", "04", "05", "06", "08", "09", "10", "12", "13", "14", "15"])
+@pytest.mark.parametrize("number", ["01", "02", "03", "04", "05"])
 def test_approved_delivery_matches_source_constraints(number):
     assert customer_constraint_issues(*_case(number)) == []
 
@@ -78,23 +82,17 @@ def test_approved_delivery_matches_source_constraints(number):
 @pytest.mark.parametrize(
     ("number", "dates", "quantities", "issue"),
     [
-        ("01", ["16", "16"], [[10, 10], [10, 10]], "one shipment"),
-        ("02", ["16", "20"], [[60, 20], [40, 20]], "40 Tube"),
-        ("02", ["17", "20"], [[40, 20], [60, 20]], "shipment dates"),
-        ("04", ["16", "20"], [[24, 24], [0, 12]], "limits each shipment to 36"),
-        ("04", ["16", "20"], [[12, 24], [12, 12]], "Prioritise line 1"),
-        ("04", ["16", "20"], [[24, 0], [0, 36]], "Fill the"),
-        ("05", ["16", "18", "20"], [[10, 150], [0, 200], [0, 150]], "200 KG"),
-        ("07", ["16", "20"], [[40, 20], [60, 20]], "Confirm the delivery dates and quantities"),
-        ("10", ["16", "20"], [[0, 500], [10, 0]], "10 Bottle"),
-        ("11", ["16", "20"], [[20], [20]], "15 Bottle"),
-        ("12", ["16", "20"], [[20], [30]], "30 Bottle"),
-        ("13", ["16", "20"], [[20, 0], [0, 20]], "10 Bottle"),
-        ("14", ["16", "20"], [[50], [0]], "25 KG"),
+        ("01", ["17", "18"], [[20, 20, 30, 100, 40], [20, 0, 0, 0, 0]], "one shipment"),
+        ("02", ["17", "24"], [[40, 20, 0, 24, 0], [20, 0, 120, 24, 24]], "30 Bottle of line 1"),
+        ("02", ["18", "24"], [[30, 20, 0, 24, 0], [30, 0, 120, 24, 24]], "shipment dates"),
+        ("03", ["18"], [[50, 200, 50, 20, 36, 36]], "shipment dates"),
+        ("03", ["18", "25"], [[25, 100, 30, 20, 24, 24], [25, 100, 20, 0, 12, 12]], "full packs for line 1"),
+        ("05", ["19", "20"], [[30, 20, 0, 0], [0, 0, 40, 15]], "one shipment"),
+        ("04", ["16", "23", "30"], [[150, 24, 12, 200, 10], [200, 24, 12, 160, 10], [150, 24, 12, 140, 10]], "200 KG"),
+        ("04", ["16", "23"], [[350, 48, 24, 360, 20], [150, 24, 12, 140, 10]], "three shipments"),
     ],
 )
 def test_valid_order_totals_do_not_override_explicit_customer_requirements(number, dates, quantities, issue):
-    # Ignore the empty shipment for the one-delivery BAG proposal.
     deliveries = [
         {"date": f"2026-11-{day}", "quantities": quantities}
         for day, quantities in zip(dates, quantities, strict=True)
@@ -104,14 +102,22 @@ def test_valid_order_totals_do_not_override_explicit_customer_requirements(numbe
 
 
 def test_unknown_unit_conversion_is_clarification():
-    context, proposal = _case("14")
+    context, proposal = _case("03")
     changed_line = context.lines[0].model_copy(update={"conversion": None})
-    context = context.model_copy(update={"lines": [changed_line]})
-    assert any("quantity in bag" in issue for issue in customer_constraint_issues(context, proposal))
+    context = context.model_copy(
+        update={
+            "lines": [changed_line, *context.lines[1:]],
+            "delivery_instructions": "On 18 Nov 2026 deliver 3 cases of line 1.",
+        }
+    )
+    assert any("quantity in cases" in issue for issue in customer_constraint_issues(context, proposal))
 
 
 def test_weekday_schedule_is_checked_independently_of_the_deadline():
-    context, proposal = _case("03", deliveries=[{"date": "2026-11-14", "quantities": [500, 20]}])
+    context, proposal = _case("05", deliveries=[{"date": "2026-11-14", "quantities": [30, 20, 40, 15]}])
+    context = context.model_copy(
+        update={"delivery_instructions": "Deliver the complete order on weekdays only, by 20 Nov 2026."}
+    )
     assert customer_constraint_issues(context, proposal) == ["The PO requires shipments on weekdays."]
 
 
@@ -123,11 +129,11 @@ def test_weekday_schedule_is_checked_independently_of_the_deadline():
         ("Do not deliver before 16 Nov 2026.", "15", "on or after 2026-11-16"),
         ("Deliver between 15 Nov 2026 and 17 Nov 2026.", "16", None),
         ("Deliver between 15 Nov 2026 and 17 Nov 2026.", "18", "by 2026-11-17"),
-        ("Deliver when available.", "21", "by 2026-11-20"),
+        ("Deliver when available.", "25", "by 2026-11-24"),
     ],
 )
 def test_deadlines_respect_inclusive_and_exclusive_wording(instructions, day, issue):
-    context, proposal = _case("02", deliveries=[{"date": f"2026-11-{day}", "quantities": [100, 40]}])
+    context, proposal = _case("02", deliveries=[{"date": f"2026-11-{day}", "quantities": [60, 20, 120, 48, 24]}])
     context = context.model_copy(update={"delivery_instructions": instructions})
     issues = customer_constraint_issues(context, proposal)
     if issue:
@@ -138,11 +144,17 @@ def test_deadlines_respect_inclusive_and_exclusive_wording(instructions, day, is
 
 def test_copying_an_explicit_unshippable_split_still_requires_clarification():
     context, proposal = _case(
-        "11",
-        deliveries=[{"date": "2026-11-16", "quantities": [15]}, {"date": "2026-11-20", "quantities": [25]}],
+        "01",
+        deliveries=[
+            {"date": "2026-11-16", "quantities": [15, 20, 30, 100, 40]},
+            {"date": "2026-11-20", "quantities": [25, 0, 0, 0, 0]},
+        ],
     )
     context = context.model_copy(
-        update={"delivery_instructions": "Deliver 15 bottles on 16 Nov 2026 and 25 bottles on 20 Nov 2026."}
+        update={
+            "delivery_instructions": "Deliver 15 bottles of line 1 on 16 Nov 2026 and 25 bottles of line 1 "
+            "on 20 Nov 2026."
+        }
     )
     assert any(
         "15 Bottle" in issue and "full packs" in issue for issue in customer_constraint_issues(context, proposal)
@@ -153,7 +165,7 @@ def test_incidental_pack_size_and_price_are_not_exact_allocation_amounts():
     context, proposal = _case("01")
     context = context.model_copy(
         update={
-            "delivery_instructions": "Deliver the complete order on 16 Nov 2026 in cartons of 10 bottles. "
+            "delivery_instructions": "Deliver the complete order on 17 Nov 2026 in cartons of 10 bottles. "
             "Line price is INR 700 per bottle. This replaces the PO issued on 12 Nov 2026."
         }
     )
@@ -162,12 +174,14 @@ def test_incidental_pack_size_and_price_are_not_exact_allocation_amounts():
 
 def test_exact_quantity_for_a_unit_shared_by_several_lines_requires_a_line_reference():
     context, proposal = _case("01")
-    context = context.model_copy(update={"delivery_instructions": "Deliver 20 bottles on 16 Nov 2026."})
-    assert customer_constraint_issues(context, proposal) == ["Clarify the PO quantity in bottles for 2026-11-16."]
+    context = context.model_copy(update={"delivery_instructions": "Deliver 20 bottles on 17 Nov 2026."})
+    assert customer_constraint_issues(context, proposal) == ["Clarify the PO quantity in bottles for 2026-11-17."]
 
 
 def test_source_window_is_kept_with_existing_notes_and_is_not_duplicated():
-    context, proposal = _case("01", deliveries=[{"date": "2026-11-16", "quantities": [20, 20], "notes": "Use gate 2."}])
+    context, proposal = _case(
+        "01", deliveries=[{"date": "2026-11-17", "quantities": [40, 20, 30, 100, 40], "notes": "Use gate 2."}]
+    )
     mapped = add_receiving_window_notes(context, proposal)
     assert mapped.deliveries[0].notes == "Use gate 2.\nReceiving window 09:00 to 12:00."
     assert proposal.deliveries[0].notes == "Use gate 2."
@@ -176,6 +190,6 @@ def test_source_window_is_kept_with_existing_notes_and_is_not_duplicated():
 
 def test_window_applies_to_the_date_in_its_clause():
     context, proposal = _case("02")
-    context = context.model_copy(update={"delivery_instructions": "Use gate 2 on 16 Nov 2026 between 09:00 and 12:00."})
+    context = context.model_copy(update={"delivery_instructions": "Use gate 2 on 17 Nov 2026 between 09:00 and 12:00."})
     mapped = add_receiving_window_notes(context, proposal)
     assert [delivery.notes for delivery in mapped.deliveries] == ["Receiving window 09:00 to 12:00.", None]
