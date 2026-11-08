@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     product_image_dir: Path = Path(__file__).resolve().parents[2] / "data/product-images"
     product_image_presets_dir: Path = Path(__file__).resolve().parents[3] / "assets/products"
     document_max_upload_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=100 * 1024 * 1024)
+    # Reset Demo Data has no login behind it; turn this off to accept resets only from the computer the backend runs on.
+    demo_reset_allow_remote: bool = True
     contact_enabled: bool = True
     contact_gateway_protected: bool = False
     contact_max_submissions_per_minute: int = Field(default=10, ge=1, le=100)

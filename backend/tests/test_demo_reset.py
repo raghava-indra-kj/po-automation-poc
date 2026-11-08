@@ -430,7 +430,7 @@ def test_reset_refuses_email_sync_lock(demo):
 def test_reset_endpoint_requires_local_request_and_explicit_confirmation(demo):
     _, factory, storage, service = demo
     seed_data(factory, storage)
-    app = app_module.create_app(Settings(processing_enabled=False))
+    app = app_module.create_app(Settings(processing_enabled=False, demo_reset_allow_remote=False))
     app.state.demo_reset_service = service
     with TestClient(app, client=("127.0.0.1", 50000)) as local:
         response = local.post("/api/v1/demo/reset", json={"scope": "all", "confirmation": "WRONG"})
@@ -450,6 +450,17 @@ def test_reset_endpoint_requires_local_request_and_explicit_confirmation(demo):
         assert response.status_code == 403
         assert response.json()["code"] == "demo.local_only"
     assert row_counts(factory)["po_requests"] == 1
+
+
+def test_reset_endpoint_accepts_a_remote_request_by_default(demo):
+    _, factory, storage, service = demo
+    seed_data(factory, storage)
+    app = app_module.create_app(Settings(processing_enabled=False))
+    app.state.demo_reset_service = service
+    with TestClient(app, client=("192.168.1.80", 50000)) as remote:
+        response = remote.post("/api/v1/demo/reset", json={"scope": "all", "confirmation": "RESET"})
+        assert response.status_code == 200, response.text
+    assert row_counts(factory)["po_requests"] == 0
 
 
 def test_api_reset_busy_is_not_a_server_failure(demo):

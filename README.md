@@ -40,6 +40,24 @@ cd backend; uv run uvicorn po_automation.main:app --host 127.0.0.1 --port 8000 -
 cd frontend; pnpm dev
 ```
 
+## Drop and create a new database
+
+This deletes all data. The database name is `po_automation`, as in `APP_DATABASE_URL` in `backend/env/.env`.
+
+Stop the backend first. Then drop and create the database:
+
+```powershell
+mysql -u YOUR_USER -p -e "DROP DATABASE IF EXISTS po_automation; CREATE DATABASE po_automation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+Create the tables:
+
+```powershell
+cd backend; uv run alembic -c alembic.ini upgrade head
+```
+
+Start the backend again. To load the product catalog, see "Product images" below.
+
 ## Product images
 
 Runtime product images are stored in `backend/data/product-images/`. The original demo files are in `assets/products/`.

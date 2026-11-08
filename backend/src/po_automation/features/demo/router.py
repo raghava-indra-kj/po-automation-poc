@@ -37,14 +37,14 @@ class DemoResetResponse(ApiSchema):
 
 
 def get_demo_reset_service(request: Request) -> DemoResetService:
-    # This application deliberately has no user authentication. A destructive
-    # local-demo operation must never be made accessible from other machines.
+    # This application deliberately has no user authentication. Unless APP_DEMO_RESET_ALLOW_REMOTE is
+    # turned off, any caller may reset the demo data, as on the hosted demo server.
     host = request.client.host if request.client is not None else ""
     try:
         local = ip_address(host).is_loopback
     except ValueError:
         local = False
-    if not local:
+    if not local and not request.app.state.settings.demo_reset_allow_remote:
         raise ApiException(403, "Local access required", "Demo reset requires a local connection.", "demo.local_only")
     service: DemoResetService | None = getattr(request.app.state, "demo_reset_service", None)
     if service is None:
