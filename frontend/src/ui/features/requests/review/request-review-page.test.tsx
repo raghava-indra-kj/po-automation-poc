@@ -1327,23 +1327,20 @@ describe('line checks', () => {
             expect(screen.getByText('Unit differs')).toBeInTheDocument();
             await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
             const details = screen.getByRole('region', { name: 'Details for line 1' });
-            const comparison = within(details).getByRole('group', { name: 'Unit conversion' });
-            expect(comparison).toHaveTextContent(
-                'The PO says 2 cartons. We stock this product in tube, so the line becomes 40 tubes.',
-            );
-            // The reasoning stays out of the way until it is asked for.
-            expect(comparison).not.toHaveTextContent('Conversion rule');
-            const confirm = within(comparison).getByRole('button', { name: 'Convert to 40 tubes' });
-            await user.click(within(comparison).getByRole('button', { name: 'More details' }));
+            // Like every other issue: the checks list states the conversion, and a "Unit differs" row holds the actions.
+            expect(within(details).getByRole('heading', { name: 'Product checks' })).toBeInTheDocument();
+            expect(details).toHaveTextContent('PO says 2 cartons; 1 carton = 20 tubes, so 40 tubes at ₹420 each');
+            const row = within(details).getByRole('group', { name: 'Resolve Unit differs' });
+            expect(
+                within(row)
+                    .getAllByRole('button')
+                    .map((button) => button.textContent),
+            ).toEqual(['Convert to 40 tubes', 'Remove line']);
+            const confirm = within(row).getByRole('button', { name: 'Convert to 40 tubes' });
             if (requiresPriceBasisConfirmation) {
-                expect(comparison).toHaveTextContent('2 cartons · Quoted unit price ₹8,400');
                 expect(confirm).toBeDisabled();
-                await user.click(within(comparison).getByRole('checkbox', { name: 'The quoted price is per carton.' }));
+                await user.click(within(row).getByRole('checkbox', { name: 'The quoted price is per carton.' }));
             }
-            expect(comparison).toHaveTextContent('2 cartons · ₹8,400 each');
-            expect(comparison).toHaveTextContent('40 tubes · ₹420 each');
-            expect(comparison).toHaveTextContent('Conversion rule: 1 carton = 20 tubes.');
-            expect(within(comparison).queryByRole('button', { name: 'Keep as ordered' })).not.toBeInTheDocument();
             await user.click(confirm);
             expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 1, {
                 action: 'CONFIRM_CONVERSION',
@@ -1473,13 +1470,14 @@ describe('line checks', () => {
         const user = userEvent.setup();
         renderReview();
         await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
-        const conversion = screen.getByRole('group', { name: 'Unit conversion' });
-        expect(conversion).toHaveTextContent('No conversion is set from Box to Tube for this product.');
-        expect(within(conversion).getByRole('link', { name: 'View product conversions' })).toHaveAttribute(
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(details).toHaveTextContent('No conversion is set from Box to Tube for this product.');
+        const row = within(details).getByRole('group', { name: 'Resolve Unit differs' });
+        expect(within(row).getByRole('link', { name: 'View product conversions' })).toHaveAttribute(
             'href',
             '/products?edit=12',
         );
-        expect(within(conversion).queryByRole('button', { name: /^Convert to/ })).not.toBeInTheDocument();
+        expect(within(row).queryByRole('button', { name: /^Convert to/ })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
 
         vi.mocked(getRequest).mockResolvedValue(
@@ -1623,6 +1621,71 @@ describe('line checks', () => {
         ).toEqual(['Use our tax rate', 'Remove line']);
         // A line with an open tax issue is not verified.
         expect(screen.getAllByRole('img', { name: /^Verified\./ })).toHaveLength(1);
+    });
+
+    it('shows a kept quantity only in the expanded line, as kept rather than failed', async () => {
+        const request = fixture({
+            lineChecks: [
+                check(1, {
+                    quantityStatus: 'BELOW_ONE_SHIPPER',
+                    shipperSize: 50,
+                    issues: ['BELOW_ONE_SHIPPER'],
+                    keptIssues: ['BELOW_ONE_SHIPPER'],
+                }),
+                check(2),
+            ],
+        });
+        vi.mocked(getRequest).mockResolvedValue(request);
+        const user = userEvent.setup();
+        renderReview();
+        const row = (await screen.findByRole('button', { name: 'Show details for line 1' })).closest('tr')!;
+        expect(row).not.toHaveTextContent(/Kept/);
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        const quantity = within(details).getByText('Quantity', { selector: 'strong' }).closest('li')!;
+        expect(quantity).toHaveClass('is-kept');
+        expect(quantity).toHaveTextContent('Kept as ordered: 3, less than one shipper of 50');
+        expect(within(details).queryByRole('group', { name: /^Resolve/ })).not.toBeInTheDocument();
+    });
+
+    it('reports a line without a unit as Unit missing and offers our unit', async () => {
+        const request = fixture({
+            lineChecks: [
+                check(1, {
+                    unitStatus: 'MISSING',
+                    priceStatus: 'NOT_CHECKED',
+                    quantityStatus: 'NOT_CHECKED',
+                    taxStatus: 'NOT_CHECKED',
+                    expectedUnitPrice: null,
+                    issues: ['MISSING_UNIT'],
+                }),
+                check(2),
+            ],
+        });
+        request.po.items[0].uom = null;
+        vi.mocked(getRequest).mockResolvedValue(request);
+        vi.mocked(resolveLine).mockResolvedValue(fixture());
+        const user = userEvent.setup();
+        renderReview();
+        expect(await screen.findByText('Unit missing')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        const details = screen.getByRole('region', { name: 'Details for line 1' });
+        expect(details).toHaveTextContent('No unit on the PO. We stock this product in pieces.');
+        const actions = within(details).getByRole('group', { name: 'Resolve Unit missing' });
+        expect(
+            within(actions)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['Use pieces', 'Remove line']);
+        await user.click(within(actions).getByRole('button', { name: 'Use pieces' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Use pieces' });
+        await user.click(within(dialog).getByRole('button', { name: 'Use pieces' }));
+        await waitFor(() =>
+            expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 1, {
+                issue: 'MISSING_UNIT',
+                action: 'USE_OUR_UNIT',
+            }),
+        );
     });
 
     it('shows the totals as incomplete until every line has a tax rate, and notes a different printed total', async () => {
@@ -1887,7 +1950,7 @@ describe('line checks', () => {
         );
     });
 
-    it('locks the checked fields of a flagged line and offers removal only as an action', async () => {
+    it('locks the checked fields of a flagged line and removes it only through the recorded action', async () => {
         vi.mocked(getRequest).mockResolvedValue(
             fixture({
                 lineChecks: [
@@ -1903,7 +1966,6 @@ describe('line checks', () => {
             'Resolve the blocking issues before accepting this PO.',
         );
         expect(screen.getByRole('button', { name: 'Remove line 1' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Remove line 2' })).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 2' }));
         const details = screen.getByRole('region', { name: 'Details for line 2' });
@@ -1912,6 +1974,20 @@ describe('line checks', () => {
         }
         expect(within(details).getByRole('textbox', { name: 'Product Description' })).not.toHaveAttribute('readonly');
         expect(within(details).getByRole('button', { name: 'Remove line' })).toBeEnabled();
+
+        // The bin is on every line; on a flagged line it opens the recorded Remove line action with its note.
+        vi.mocked(resolveLine).mockResolvedValue(fixture());
+        await user.click(screen.getByRole('button', { name: 'Remove line 2' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Remove line' });
+        await user.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Not our product');
+        await user.click(within(dialog).getByRole('button', { name: 'Remove line' }));
+        await waitFor(() =>
+            expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 2, {
+                issue: 'NOT_SUPPLIED',
+                action: 'REMOVE_LINE',
+                note: 'Not our product',
+            }),
+        );
     });
 
     it('asks to save unsaved edits before a line can be resolved', async () => {

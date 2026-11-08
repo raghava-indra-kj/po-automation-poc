@@ -409,13 +409,12 @@
           "pricePaise": 125000,
           "unit": "",
           "flags": [
-            "UNIT_MISMATCH"
+            "MISSING_UNIT"
           ],
           "resolve": [
             {
-              "edit": {
-                "uom": "Cartridge"
-              }
+              "issue": "MISSING_UNIT",
+              "action": "USE_OUR_UNIT"
             }
           ],
           "accepted": {
@@ -425,7 +424,7 @@
         }
       ],
       "instructions": "Split the order into two deliveries in full cartons only: about half of each line on 18 Nov 2026 and the balance on 25 Nov 2026.",
-      "review": "Every line fails. Confirm 5 CS as 50 bottles at ₹700 and 200 Nos as 200 bottles. Round line 3 down from 56 to 50 bottles (cartons of 10) and line 4 up from 10 to one carton of 20 tubes. Box is not a unit we know for line 5: add the rule Box = 12 Cartridge, then confirm 36 cartridges at ₹400. Line 6 has no unit: enter Cartridge. Work top to bottom: entering a unit saves the lines, after which a conversion also asks you to confirm the price basis. Create the customer.",
+      "review": "Every line fails. Confirm 5 CS as 50 bottles at ₹700 and 200 Nos as 200 bottles. Round line 3 down from 56 to 50 bottles (cartons of 10) and line 4 up from 10 to one carton of 20 tubes. Box is not a unit we know for line 5: add the rule Box = 12 Cartridge, then confirm 36 cartridges at ₹400. Line 6 has no unit: use our unit, Cartridge. Create the customer.",
       "plan": {
         "label": "Two shipments",
         "reason": "Two deliveries in full cartons, about half of each line in each, planned in our units after conversion and rounding.",

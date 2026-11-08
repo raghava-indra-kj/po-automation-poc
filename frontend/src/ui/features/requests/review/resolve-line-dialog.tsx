@@ -15,6 +15,7 @@ import { ProductImage } from '../../products/components/product-image';
 import { DialogSubject } from '@/ui/components/dialog-subject';
 import { formatRequestQuantity } from '../requests-format';
 import { resolutionActionKey } from './resolution-history';
+import { conversionUnitLabel } from './unit-conversion-format';
 
 export type ResolveTarget = { lineNumber: number; issue: LineIssue; action: ResolutionAction };
 
@@ -37,7 +38,8 @@ export function ResolveLineDialog({
     const { t } = useTranslation(commonNamespace);
     const item = request?.po.items.find((line) => line.lineNumber === target?.lineNumber);
     const check = request?.lineChecks.find((line) => line.lineNumber === target?.lineNumber);
-    const title = target ? t(`review.resolutions.actions.${resolutionActionKey[target.action]}`) : '';
+    const unit = check?.productUom ? conversionUnitLabel(t, check.productUom, 2) : '—';
+    const title = target ? t(`review.resolutions.actions.${resolutionActionKey[target.action]}`, { unit }) : '';
     return (
         <Modal>
             <Modal.Backdrop
@@ -109,6 +111,10 @@ function lineChange(
                 from: item?.taxRate ? `${trimDecimal(item.taxRate)}%` : '—',
                 to: `${trimDecimal(check?.expectedTaxRate ?? '—')}%`,
             });
+        case 'USE_OUR_UNIT':
+            return t('review.resolutions.change.useOurUnit', {
+                unit: check?.productUom ? conversionUnitLabel(t, check.productUom, 2) : '—',
+            });
         case 'REMOVE_LINE':
             return t('review.resolutions.change.removeLine', { number: target.lineNumber });
         default:
@@ -143,6 +149,7 @@ function ResolveLineForm({
     const asksNote = ['KEEP_AS_ORDERED', 'REMOVE_LINE'].includes(target.action);
     const mapping = target.action === 'MAP_PRODUCT';
     const actionKey = resolutionActionKey[target.action];
+    const unit = check?.productUom ? conversionUnitLabel(t, check.productUom, 2) : '—';
     const change = lineChange(t, target, item, check);
     return (
         <>
@@ -202,7 +209,7 @@ function ResolveLineForm({
                     onPress={() => onConfirm(mapping ? productId : null, asksNote ? note.trim() || null : null)}
                 >
                     {isPending && <Spinner size="sm" />}
-                    {t(isPending ? 'review.resolutions.applying' : `review.resolutions.actions.${actionKey}`)}
+                    {t(isPending ? 'review.resolutions.applying' : `review.resolutions.actions.${actionKey}`, { unit })}
                 </Button>
             </Modal.Footer>
         </>
@@ -254,8 +261,11 @@ function ProductPicker({
                                     onChange={() => onSelect(product.id)}
                                 />
                                 <ProductImage size="sm" url={product.imageUrl} />
-                                <strong>{product.sku}</strong>
-                                <span>{product.name}</span>
+                                {/* Name first; the SKU is the quieter second line, like a customer's GSTIN. */}
+                                <span className="po-resolve-option-text">
+                                    <strong>{product.name}</strong>
+                                    <small>{product.sku}</small>
+                                </span>
                             </label>
                         </li>
                     ))}

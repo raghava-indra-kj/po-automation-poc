@@ -241,9 +241,6 @@ def _guide_entry(data: dict, order: dict) -> list[str]:
             if "addRule" in step:
                 rule = step["addRule"]
                 steps.append(f"- Line {number}: add the unit rule {rule['unit']} = {rule['factor']}")
-            elif "edit" in step:
-                fields = ", ".join(f"{field} {value}" for field, value in step["edit"].items())
-                steps.append(f"- Line {number}: enter {fields}")
             else:
                 action = step["action"].replace("_", " ").capitalize()
                 target = f" {step['mapTo']}" if step.get("mapTo") else ""

@@ -30,18 +30,3 @@ export function formatConversionValues(
 export function formatConversionAmount(t: TFunction<'common'>, quantity: string, unit: string) {
     return formatRequestQuantity(quantity, conversionUnitLabel(t, unit, Number(quantity)));
 }
-
-/** One short line: "2 BAG · ₹12,500 each". */
-export function formatConversionLine(
-    t: TFunction<'common'>,
-    quantity: string,
-    unit: string,
-    price: string | null,
-    confirmedBasis = true,
-) {
-    const amount = formatConversionAmount(t, quantity, unit);
-    if (price === null) return amount;
-    return confirmedBasis
-        ? t('review.conversion.eachLine', { quantity: amount, price: formatINRAmount(price, 4) })
-        : t('review.conversion.unverifiedQuote', { quantity: amount, price: formatINRAmount(price, 4) });
-}

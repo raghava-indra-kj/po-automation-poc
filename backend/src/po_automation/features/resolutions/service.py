@@ -74,6 +74,9 @@ def apply_resolution(
             old = decimal_text(item.unit_price)
             item.unit_price = check.expected_unit_price
             record |= {"field": "unit_price", "old_value": old, "new_value": decimal_text(item.unit_price)}
+        case "USE_OUR_UNIT":
+            item.uom = check.product_uom
+            record |= {"field": "uom", "old_value": None, "new_value": check.product_uom}
         case "USE_OUR_TAX_RATE":
             old = decimal_text(item.tax_rate)
             item.tax_rate = check.expected_tax_rate
@@ -129,7 +132,8 @@ def apply_resolution(
 def guard_flagged_edits(session: Session, request_id: int, items: list[dict[str, Any]]) -> None:
     """Flagged lines change only through resolution actions, so every change is recorded.
 
-    A line whose only flag is a different unit stays editable: the reviewer may correct its unit and quantity.
+    A line whose only flag is its unit (different or missing) stays editable: the reviewer may correct its unit
+    and quantity.
     """
     incoming = {item["line_number"]: item for item in items}
     current = {
@@ -137,7 +141,8 @@ def guard_flagged_edits(session: Session, request_id: int, items: list[dict[str,
         for item in session.scalars(select(PORequestItem).where(PORequestItem.request_id == request_id))
     }
     for check in load_line_checks(session, request_id):
-        if not [issue for issue in check.issues if issue != "UNIT_MISMATCH"] or check.line_number not in current:
+        unit_only = not [issue for issue in check.issues if issue not in ("UNIT_MISMATCH", "MISSING_UNIT")]
+        if unit_only or check.line_number not in current:
             continue
         saved = current[check.line_number]
         replacement = incoming.get(check.line_number)

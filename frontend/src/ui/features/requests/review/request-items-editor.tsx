@@ -79,6 +79,13 @@ export function RequestItemsEditor({
     const detailsId = useId();
     const checksByLine = new Map(lineChecks.map((check) => [check.lineNumber, check]));
     const isFlagged = (lineNumber: number) => isLineLocked(checksByLine.get(lineNumber));
+    // A line with an open or kept issue is removed through the recorded Remove line action (with its note).
+    const hasIssues = (lineNumber: number) => (checksByLine.get(lineNumber)?.issues.length ?? 0) > 0;
+    function remove(lineNumber: number, index: number) {
+        const issue = checksByLine.get(lineNumber)?.issues[0];
+        if (issue) onResolve?.(lineNumber, issue, 'REMOVE_LINE');
+        else removeItem(index);
+    }
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
     useEffect(() => {
         const match = warningTarget && /^items\[(\d+)\]\./.exec(warningTarget.path);
@@ -256,7 +263,7 @@ export function RequestItemsEditor({
                                                         <ChevronRight size={15} aria-hidden="true" />
                                                     )}
                                                 </Button>
-                                                {!isReadOnly && !isFlagged(item.lineNumber) && (
+                                                {!isReadOnly && (
                                                     <Button
                                                         isIconOnly
                                                         size="sm"
@@ -264,7 +271,11 @@ export function RequestItemsEditor({
                                                         aria-label={t('review.items.removeLine', {
                                                             number: item.lineNumber,
                                                         })}
-                                                        onPress={() => removeItem(index)}
+                                                        isDisabled={
+                                                            hasIssues(item.lineNumber) &&
+                                                            (!onResolve || Boolean(resolveDisabledReason))
+                                                        }
+                                                        onPress={() => remove(item.lineNumber, index)}
                                                     >
                                                         <Trash2 size={15} aria-hidden="true" />
                                                     </Button>

@@ -9,6 +9,7 @@ export const lineIssueSchema = z.enum([
     'NOT_FULL_SHIPPERS',
     'BELOW_ONE_SHIPPER',
     'UNIT_MISMATCH',
+    'MISSING_UNIT',
     'TAX_MISMATCH',
     'MISSING_PO_TAX',
 ]);
@@ -21,6 +22,7 @@ export const resolutionActionSchema = z.enum([
     'KEEP_AS_ORDERED',
     'CONFIRM_CONVERSION',
     'USE_OUR_TAX_RATE',
+    'USE_OUR_UNIT',
 ]);
 
 export const unitConversionSchema = z.strictObject({
@@ -59,6 +61,7 @@ export const allowedActions: Record<LineIssue, ResolutionAction[]> = {
     NOT_FULL_SHIPPERS: ['APPLY_ROUNDED_QTY', 'KEEP_AS_ORDERED', 'REMOVE_LINE'],
     BELOW_ONE_SHIPPER: ['ROUND_UP_TO_ONE_SHIPPER', 'KEEP_AS_ORDERED', 'REMOVE_LINE'],
     UNIT_MISMATCH: ['CONFIRM_CONVERSION', 'REMOVE_LINE'],
+    MISSING_UNIT: ['USE_OUR_UNIT', 'REMOVE_LINE'],
     TAX_MISMATCH: ['USE_OUR_TAX_RATE', 'REMOVE_LINE'],
     MISSING_PO_TAX: ['USE_OUR_TAX_RATE', 'REMOVE_LINE'],
 };
@@ -69,7 +72,9 @@ export const lineResolutionSchema = z.strictObject({
     lineNumber: z.number().int().min(1).nullable(),
     issue: z.union([lineIssueSchema, customerIssueSchema]),
     action: z.union([resolutionActionSchema, customerActionSchema]),
-    field: z.enum(['unit_price', 'quantity', 'product_code', 'tax_rate', 'customer', 'ship_to_address']).nullable(),
+    field: z
+        .enum(['unit_price', 'quantity', 'product_code', 'tax_rate', 'uom', 'customer', 'ship_to_address'])
+        .nullable(),
     oldValue: z.string().nullable(),
     newValue: z.string().nullable(),
     note: z.string().nullable(),

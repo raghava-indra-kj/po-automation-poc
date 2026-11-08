@@ -10,16 +10,17 @@ export const lineIssueKey = {
     NOT_FULL_SHIPPERS: 'notFullShippers',
     BELOW_ONE_SHIPPER: 'belowOneShipper',
     UNIT_MISMATCH: 'unitMismatch',
+    MISSING_UNIT: 'missingUnit',
     TAX_MISMATCH: 'taxMismatch',
     MISSING_PO_TAX: 'missingPoTax',
 } as const satisfies Record<LineIssue, string>;
 
 /**
  * Whether the line's product code, quantity and price change only through resolution actions.
- * A line flagged only for its unit stays editable, so the reviewer can correct its unit and quantity.
+ * A line flagged only for its unit (different or missing) stays editable, so the reviewer can correct its unit.
  */
 export function isLineLocked(check: LineCheck | undefined): boolean {
-    return (check?.issues ?? []).some((issue) => issue !== 'UNIT_MISMATCH');
+    return (check?.issues ?? []).some((issue) => issue !== 'UNIT_MISMATCH' && issue !== 'MISSING_UNIT');
 }
 
 /** Issues still waiting for a reviewer decision. */

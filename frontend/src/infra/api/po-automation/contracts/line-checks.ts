@@ -5,7 +5,7 @@ import { lineIssueSchema, unitConversionSchema } from './resolutions';
 export const productMatchStatusSchema = z.enum(['MATCHED', 'NOT_SUPPLIED', 'MISSING_CODE']);
 export const priceStatusSchema = z.enum(['MATCH', 'MISMATCH', 'MISSING_PO_PRICE', 'NOT_CHECKED']);
 export const quantityStatusSchema = z.enum(['FULL_SHIPPERS', 'NOT_FULL_SHIPPERS', 'BELOW_ONE_SHIPPER', 'NOT_CHECKED']);
-export const unitStatusSchema = z.enum(['MATCH', 'MISMATCH', 'NOT_CHECKED']);
+export const unitStatusSchema = z.enum(['MATCH', 'MISMATCH', 'MISSING', 'NOT_CHECKED']);
 export const taxStatusSchema = z.enum(['MATCH', 'MISMATCH', 'MISSING_PO_TAX', 'NOT_CHECKED']);
 
 /** Result of comparing one saved request line with the product master. */

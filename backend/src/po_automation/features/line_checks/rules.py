@@ -63,6 +63,8 @@ def line_issues(
         issues.append(quantity_status)
     if unit_status == "MISMATCH":
         issues.append("UNIT_MISMATCH")
+    elif unit_status == "MISSING":
+        issues.append("MISSING_UNIT")
     if tax_status == "MISMATCH":
         issues.append("TAX_MISMATCH")
     elif tax_status == "MISSING_PO_TAX":
@@ -75,7 +77,11 @@ def unit_status_for(order_unit: str | None, product_unit: str) -> str:
     ours = normalize_unit(product_unit)
     if not ours:
         return "NOT_CHECKED"
-    return "MATCH" if normalize_unit(order_unit or "") == ours else "MISMATCH"
+    ordered = normalize_unit(order_unit or "")
+    if not ordered:
+        # No unit on the PO is its own issue: nothing to convert, our unit is the likely answer.
+        return "MISSING"
+    return "MATCH" if ordered == ours else "MISMATCH"
 
 
 def preview_unit_conversion(
@@ -165,8 +171,9 @@ def check_line(
 
     unit_status = unit_status_for(uom, product.uom)
     # Tax does not depend on the quantity, but it waits for the unit like the other checks.
-    tax_status = "NOT_CHECKED" if unit_status == "MISMATCH" else tax_status_for(tax_rate, product)
-    if quantity is None or quantity <= 0 or unit_status == "MISMATCH":
+    unit_open = unit_status in ("MISMATCH", "MISSING")
+    tax_status = "NOT_CHECKED" if unit_open else tax_status_for(tax_rate, product)
+    if quantity is None or quantity <= 0 or unit_open:
         # Discounts and packing need a quantity expressed in the product's standard unit.
         return LineCheckResult(
             product.id,

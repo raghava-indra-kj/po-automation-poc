@@ -25,6 +25,7 @@ export const resolutionActionKey = {
     KEEP_AS_ORDERED: 'keepAsOrdered',
     CONFIRM_CONVERSION: 'confirmConversion',
     USE_OUR_TAX_RATE: 'useOurTaxRate',
+    USE_OUR_UNIT: 'useOurUnit',
     LINK_CUSTOMER: 'linkCustomer',
     CREATE_CUSTOMER: 'createCustomer',
     LINK_ADDRESS: 'linkAddress',

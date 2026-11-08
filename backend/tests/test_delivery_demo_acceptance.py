@@ -24,7 +24,6 @@ application = review_application
 REFERENCE = date(2026, 11, 9)
 DATA, ORDERS_LIST = purchase_orders(REFERENCE)
 ORDERS = {order["id"]: order for order in ORDERS_LIST}
-REVIEW_ITEM_FIELDS = ("lineNumber", "productCode", "description", "hsnCode", "quantity", "uom", "unitPrice", "taxRate")
 
 
 def extracted(order: dict) -> dict:
@@ -91,16 +90,6 @@ def checks(client, request_id: int) -> dict[int, dict]:
     return {check["lineNumber"]: check for check in details["lineChecks"]}
 
 
-def edit_line(client, request_id: int, line_number: int, changes: dict) -> None:
-    items = client.get(f"/api/v1/requests/{request_id}").json()["po"]["items"]
-    body = [
-        {field: item[field] for field in REVIEW_ITEM_FIELDS} | (changes if item["lineNumber"] == line_number else {})
-        for item in items
-    ]
-    response = client.patch(f"/api/v1/requests/{request_id}", json={"items": body})
-    assert response.status_code == 200, response.text
-
-
 def review(client, request_id: int, order: dict, product_ids: dict[str, int]) -> None:
     """Check every printed line raises its promised flags, then resolve them as the guide says."""
     found = checks(client, request_id)
@@ -111,9 +100,6 @@ def review(client, request_id: int, order: dict, product_ids: dict[str, int]) ->
         assert client.patch(f"/api/v1/requests/{request_id}", json=order["edits"]).status_code == 200
     for number, row in enumerate(order["lines"], 1):
         for step in row["resolve"]:
-            if "edit" in step:
-                edit_line(client, request_id, number, step["edit"])
-                continue
             if "addRule" in step:
                 sku = row["accepted"]["sku"]
                 add_unit_rule(client, product_ids[sku], sku, step["addRule"]["unit"], step["addRule"]["factor"])

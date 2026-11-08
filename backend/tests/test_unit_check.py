@@ -33,8 +33,8 @@ PIECES = ProductTerms(1, Decimal("245"), 1, (), "pieces")
         ("  Pieces ", "MATCH"),
         ("CS", "MISMATCH"),
         ("Pcs", "MISMATCH"),
-        (None, "MISMATCH"),
-        ("   ", "MISMATCH"),
+        (None, "MISSING"),
+        ("   ", "MISSING"),
     ],
 )
 def test_unit_is_compared_ignoring_case_and_spaces(order_unit, expected) -> None:
@@ -144,21 +144,46 @@ def test_rule_and_source_changes_make_a_conversion_preview_stale(application) ->
     )
 
 
-@pytest.mark.parametrize(("uom", "problem"), [(None, "MISSING_UNIT"), ("Box", "MISSING_RULE")])
-def test_blank_and_unmapped_units_block_acceptance(application, uom, problem) -> None:
+def test_an_unmapped_unit_blocks_acceptance(application) -> None:
     client, *_ = application
     create_product(client, EXACT_HAIR_COLOR)
     create_product(client, EXACT_DEVELOPER)
     request_id, _ = create_request(application)
     items = request_details(client, request_id)["po"]["items"]
-    items[0]["uom"] = uom
+    items[0]["uom"] = "Box"
     saved = client.patch(f"/api/v1/requests/{request_id}", json={"items": items})
     assert saved.status_code == 200, saved.text
     check = checks_by_line(saved.json())[1]
-    assert check["unitConversionProblem"] == problem and check["unitConversion"] is None
-    # A missing unit is a missing required field; an unmapped unit is an open issue.
-    expected = "requests.invalid_po" if uom is None else "requests.unresolved_issues"
-    assert_problem(client.post(f"/api/v1/requests/{request_id}/accept"), expected, 422)
+    assert check["issues"] == ["UNIT_MISMATCH"]
+    assert check["unitConversionProblem"] == "MISSING_RULE" and check["unitConversion"] is None
+    assert_problem(client.post(f"/api/v1/requests/{request_id}/accept"), "requests.unresolved_issues", 422)
+
+
+def test_a_line_without_a_unit_is_its_own_issue_and_takes_our_unit(application) -> None:
+    client, *_ = application
+    create_product(client, EXACT_HAIR_COLOR)
+    create_product(client, EXACT_DEVELOPER)
+    po = sample_po()
+    po["items"][0]["uom"] = None
+    request_id, _ = create_request(application, data=po)
+    check = checks_by_line(request_details(client, request_id))[1]
+    # Not a unit difference: there is nothing to convert, and the other checks wait for a unit.
+    assert check["issues"] == ["MISSING_UNIT"]
+    assert check["unitStatus"] == "MISSING"
+    assert (check["priceStatus"], check["quantityStatus"], check["taxStatus"]) == ("NOT_CHECKED",) * 3
+    assert check["unitConversion"] is None and check["unitConversionProblem"] is None
+
+    details = resolved(client, request_id, 1, issue="MISSING_UNIT", action="USE_OUR_UNIT")
+    assert details["po"]["items"][0]["uom"] == EXACT_HAIR_COLOR["uom"]
+    assert checks_by_line(details)[1]["issues"] == []
+    entry = details["resolutions"][-1]
+    assert (entry["action"], entry["field"], entry["oldValue"], entry["newValue"]) == (
+        "USE_OUR_UNIT",
+        "uom",
+        None,
+        EXACT_HAIR_COLOR["uom"],
+    )
+    assert client.post(f"/api/v1/requests/{request_id}/accept").status_code == 200
 
 
 def test_conversion_without_a_source_amount_requires_explicit_price_basis_confirmation(application) -> None:

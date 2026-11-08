@@ -225,6 +225,7 @@ def test_accepted_email_lists_changes_but_not_kept_quantities_or_internal_notes(
             resolution("MAP_PRODUCT", "DEV-20", "DEV-20L", line=4),
             resolution("REMOVE_LINE", "Developer", None, line=5),
             resolution("KEEP_AS_ORDERED", "7", "7", line=6),
+            resolution("USE_OUR_UNIT", None, "Cartridge", line=7),
         ],
     )
     assert content.subject == "RE: Order 9"  # An existing reply prefix is not doubled.
@@ -232,6 +233,7 @@ def test_accepted_email_lists_changes_but_not_kept_quantities_or_internal_notes(
     assert "- Line 3: quantity changed from 25 to 24." in content.body
     assert "- Line 4: product code changed from DEV-20 to DEV-20L." in content.body
     assert "- Line 5 (Developer): removed from the order." in content.body
+    assert "- Line 7: unit set to Cartridge, as no unit was given." in content.body
     assert "Line 6" not in content.body  # A quantity kept as ordered is not a change.
     assert "Internal" not in content.body
     assert templates.accepted(PORequest(reference="REQ-1", po_number=None), []).subject == (

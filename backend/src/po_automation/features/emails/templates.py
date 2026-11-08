@@ -179,10 +179,9 @@ def _discrepancy_line(check: LineCheck, item: PORequestItem | None, issue: str) 
                 f"the nearest full quantity is {decimal_text(check.suggested_quantity)}."
             )
         case "UNIT_MISMATCH":
-            unit = item.uom if item is not None else None
-            if not unit:
-                return f"{line}: no unit was given; our unit is {check.product_uom}."
-            return f"{line}: ordered in {unit}, but we sell this product per {check.product_uom}."
+            return f"{line}: ordered in {item.uom if item else None}, but we sell this product per {check.product_uom}."
+        case "MISSING_UNIT":
+            return f"{line}: no unit was given; our unit is {check.product_uom}."
         case "TAX_MISMATCH" | "MISSING_PO_TAX":
             rate = decimal_text(item.tax_rate) if item else None
             return (
@@ -219,6 +218,8 @@ def _issue_row(check: LineCheck, item: PORequestItem | None, issue: str) -> tupl
             )
         case "UNIT_MISMATCH":
             return product, f"Unit: {unit}", f"Standard unit: {check.product_uom or 'Not available'}"
+        case "MISSING_UNIT":
+            return product, "Unit not provided", f"Standard unit: {check.product_uom or 'Not available'}"
         case "TAX_MISMATCH" | "MISSING_PO_TAX":
             rate = decimal_text(item.tax_rate) if item else None
             return (
@@ -244,6 +245,8 @@ def _change_row(value: LineResolution, item: PORequestItem | None) -> tuple[str,
             return f"{product} · Product code", old, new
         case "USE_OUR_TAX_RATE":
             return f"{product} · Tax rate", f"{old}%", f"{new}%"
+        case "USE_OUR_UNIT":
+            return f"{product} · Unit", old, new
         case "CONFIRM_CONVERSION" if value.unit_conversion is not None:
             conversion = value.unit_conversion
             original = f"{decimal_text(conversion.source_quantity)} {conversion.alternate_unit}"
@@ -301,6 +304,8 @@ def _change(resolution: LineResolution) -> str | None:
             return f"{line}: quantity changed from {resolution.old_value} to {resolution.new_value}."
         case "USE_OUR_TAX_RATE":
             return f"{line}: tax rate changed from {resolution.old_value or 'not provided'} to {resolution.new_value}%."
+        case "USE_OUR_UNIT":
+            return f"{line}: unit set to {resolution.new_value}, as no unit was given."
         case "CONFIRM_CONVERSION" if resolution.unit_conversion is not None:
             conversion = resolution.unit_conversion
             return (

@@ -101,11 +101,6 @@
     font-size: 13px;
     font-weight: 600;
 }
-.po-line-check-actions.is-unit-fix {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-}
 .po-line-check-actions {
     display: flex;
     flex-direction: column;
@@ -122,53 +117,6 @@
     flex-wrap: wrap;
     gap: 6px;
 }
-.po-line-conversion {
-    display: grid;
-    gap: 10px;
-    min-width: 0;
-}
-.po-line-conversion p {
-    margin: 0;
-}
-.po-line-conversion-message {
-    font-size: 13px;
-    line-height: 1.5;
-}
-.po-line-more {
-    margin-left: auto;
-    padding: 4px 2px;
-    color: var(--accent);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-}
-.po-line-conversion-more {
-    display: grid;
-    gap: 10px;
-    padding-top: 12px;
-    border-top: 1px solid var(--separator);
-}
-.po-line-conversion-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    padding: 8px 10px;
-    border: 1px solid var(--separator);
-    border-radius: 8px;
-    background: var(--surface);
-}
-.po-line-conversion-rule {
-    color: var(--muted);
-}
-.po-line-conversion-rule a {
-    color: var(--accent);
-    text-decoration: underline;
-}
-.po-line-conversion-actions {
-    align-items: center;
-    column-gap: 10px;
-}
 .po-line-conversion-error {
     color: var(--danger);
 }
@@ -176,6 +124,30 @@
     display: flex;
     align-items: center;
     gap: 6px;
+}
+/* The unit row's extra steps (price basis, add rule, errors) stack under its buttons, in the actions column. */
+.po-line-check-unit-fix {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+/* A taller unit row (with the add-rule form) keeps its label level with the first row of buttons. */
+.po-line-check-action-row:has(.po-add-rule) {
+    align-items: start;
+}
+.po-line-check-action-row:has(.po-add-rule) > span {
+    padding-top: 7px;
+}
+.po-line-check-link {
+    align-self: center;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+/* A check the reviewer chose to keep as ordered: decided, so not a failure, but not a match either. */
+.po-check-list li.is-kept svg {
+    color: var(--warning);
 }
 .po-line-check-hint {
     margin: 8px 0 0;
@@ -289,6 +261,24 @@
     color: var(--muted);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+/* A two-line option: the name, then a muted identifier (SKU) below it. */
+.po-resolve-products label span.po-resolve-option-text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    color: inherit;
+    white-space: normal;
+}
+.po-resolve-option-text strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.po-resolve-option-text small {
+    color: var(--muted);
+    font-size: 11px;
 }
 /* Action dialogs: the line the action applies to, the change it makes, and what will be created. */
 .po-resolve-context {

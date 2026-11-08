@@ -447,11 +447,11 @@
                 "notFullShippers": "Not full shippers",
                 "belowOneShipper": "Below one shipper",
                 "unitMismatch": "Unit differs",
-                "kept": "Kept: {{issue}}",
                 "newCustomer": "New customer",
                 "newAddress": "New delivery address",
                 "taxMismatch": "Tax mismatch",
-                "missingPoTax": "Missing tax rate"
+                "missingPoTax": "Missing tax rate",
+                "missingUnit": "Unit missing"
             },
             "product": {
                 "label": "Product",
@@ -473,13 +473,17 @@
                 "notChecked": "Not checked: the line has no quantity",
                 "notFull": "{{quantity}} doesn't fill shippers of {{size}} · nearest full: {{suggested}}",
                 "belowOne": "{{quantity}} is less than one shipper of {{size}}",
-                "pass": "{{quantity}} fills shippers of {{size}}"
+                "pass": "{{quantity}} fills shippers of {{size}}",
+                "keptNotFull": "Kept as ordered: {{quantity}}, not full shippers of {{size}}",
+                "keptBelowOne": "Kept as ordered: {{quantity}}, less than one shipper of {{size}}"
             },
             "unit": {
                 "label": "Unit",
-                "mismatch": "Ordered in {{ordered}}, we stock in {{unit}}",
                 "pass": "Same unit as the product ({{unit}})",
-                "notChecked": "Not checked: no unit on the PO"
+                "notChecked": "Not checked: no unit on the PO",
+                "convert": "PO says {{ordered}}; 1 {{from}} = {{factor}} {{to}}, so {{target}}",
+                "convertedPrice": "{{target}} at {{price}} each",
+                "missing": "No unit on the PO. We stock this product in {{unit}}."
             },
             "summary": {
                 "issues_one": "{{count}} line needs attention.",
@@ -493,7 +497,7 @@
                 "unsaved": "Save your changes to check the edited lines again."
             },
             "waitingForProduct": "Not checked until the product is matched",
-            "state": { "pass": "Passed", "fail": "Failed", "skip": "Not checked" },
+            "state": { "pass": "Passed", "fail": "Failed", "skip": "Not checked", "kept": "Kept" },
             "tax": {
                 "label": "Tax",
                 "pass": "PO {{rate}} matches our rate",
@@ -503,13 +507,9 @@
             }
         },
         "conversion": {
-            "title": "Unit conversion",
             "quotedValues": "{{quantity}} at {{price}} per {{unit}}",
-            "eachLine": "{{quantity}} · {{price}} each",
             "unverifiedQuote": "{{quantity}} · Quoted unit price {{price}}",
-            "message": "The PO says {{ordered}}. We stock this product in {{unit}}, so the line becomes {{target}}.",
             "convertTo": "Convert to {{target}}",
-            "moreDetails": "More details",
             "addRule": {
                 "title": "Add the conversion rule",
                 "label": "Number of {{to}} in one {{from}}",
@@ -519,8 +519,6 @@
                 "note": "This rule is saved on {{product}} and applies to all orders.",
                 "failed": "The rule could not be saved. Try again."
             },
-            "lessDetails": "Less details",
-            "rule": "Conversion rule: 1 {{from}} = {{factor}} {{to}}.",
             "confirmPriceBasis": "The quoted price is per {{unit}}.",
             "viewProduct": "View product conversions",
             "confirmed": "Conversion confirmed",
@@ -593,7 +591,8 @@
                 "createCustomer": "Create new customer",
                 "linkAddress": "Link to existing address",
                 "addAddress": "Add new address",
-                "useOurTaxRate": "Use our tax rate"
+                "useOurTaxRate": "Use our tax rate",
+                "useOurUnit": "Use {{unit}}"
             },
             "history": {
                 "useOurPrice": "Used our price: {{old}} → {{new}}",
@@ -608,7 +607,8 @@
                 "createCustomer": "Created customer {{new}} from the PO",
                 "linkAddress": "Linked to delivery address {{new}}",
                 "addAddress": "Added delivery address {{new}}",
-                "useOurTaxRate": "Used our tax rate: {{old}} → {{new}}"
+                "useOurTaxRate": "Used our tax rate: {{old}} → {{new}}",
+                "useOurUnit": "Set the unit to {{new}}"
             },
             "context": "Line {{number}}",
             "change": {
@@ -616,7 +616,8 @@
                 "quantity": "Quantity {{from}} → {{to}}",
                 "keepAsOrdered": "Keeps {{quantity}}",
                 "removeLine": "Removes line {{number}} from the PO",
-                "useOurTaxRate": "Tax rate {{from}} → {{to}}"
+                "useOurTaxRate": "Tax rate {{from}} → {{to}}",
+                "useOurUnit": "Sets the unit to {{unit}}"
             },
             "summary": {
                 "customer": "Customer",
