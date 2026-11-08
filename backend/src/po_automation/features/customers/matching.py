@@ -15,12 +15,14 @@ def normalize_text(value: str | None) -> str:
 
 
 def find_customer(session: Session, request: PORequest) -> Customer | None:
-    """GSTIN first, then the sender's email, then a name only one customer has."""
+    """GSTIN first, then the sender's email, then a name only one customer has.
+
+    A GSTIN identifies one company, so a PO whose GSTIN matches no customer is a new customer: it is never
+    linked by email or name, which several companies can share (for example one person sending all orders).
+    """
     gstin = (request.buyer_gstin or "").strip().upper()
     if gstin:
-        customer = session.scalar(select(Customer).where(Customer.gstin == gstin))
-        if customer is not None:
-            return customer
+        return session.scalar(select(Customer).where(Customer.gstin == gstin))
     email = (request.sender_email or "").strip().lower()
     if email:
         customer = session.scalar(select(Customer).where(Customer.contact_email == email))

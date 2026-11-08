@@ -117,6 +117,22 @@ def test_matching_prefers_gstin_then_sender_email_then_a_unique_name(application
     assert details(client, request_id)["customer"]["name"] == "Someone Else"
 
 
+def test_an_unknown_gstin_is_a_new_customer_even_from_a_known_sender(application) -> None:
+    """One person may send every company's orders; a different GSTIN is still a different company."""
+    client, factory, _app, _ai = application
+    create_customer(client, name="Velvet Roots", gstin="27VELVET", contactEmail="buyer@velvet.example")
+
+    data = velvet_po(buyer={"name": "Velvet Roots", "address": None, "gstin": "27OTHER"})
+    request_id, _ = create_request(application, data=data, link_customer_master=False)
+    with factory.begin() as session:
+        session.get(PORequest, request_id).sender_email = "buyer@velvet.example"
+    with factory.begin() as session:
+        assert link_pending_requests(session) == 0
+    unlinked = details(client, request_id)
+    assert unlinked["customer"] is None
+    assert unlinked["customerIssues"] == ["NEW_CUSTOMER"]
+
+
 def test_address_matching_ignores_spacing_and_uses_the_default_without_a_ship_to(application) -> None:
     client, _factory, _app, _ai = application
     create_customer(
