@@ -101,6 +101,7 @@
         "orderSummary": "Delivery details",
         "destination": "Deliver to",
         "requestedDate": "Requested delivery date",
+        "instructions": "Delivery instructions",
         "deliveries": "Shipment plan",
         "allocations": "Line allocations",
         "arrangement": "Delivery arrangement",

@@ -269,6 +269,19 @@ function Planner({
                             isReadOnly
                             displayValue
                         />
+                        {/* The customer's own words about the delivery, kept in view while planning. */}
+                        {instructions?.trim() && (
+                            <ReviewField
+                                label={t('deliveryPlanning.instructions')}
+                                path="deliveryInstructions"
+                                kind="multiline"
+                                value={instructions.trim()}
+                                onChange={() => undefined}
+                                isReadOnly
+                                displayValue
+                                className="po-delivery-instructions"
+                            />
+                        )}
                     </div>
                 </PlanningSection>
                 <PlanningSection title={t('deliveryPlanning.deliveries')} icon={CalendarClock}>
