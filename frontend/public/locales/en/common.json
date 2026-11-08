@@ -583,7 +583,6 @@
             "pickProduct": "Product",
             "actions": {
                 "useOurPrice": "Use our price",
-                "keepCustomerPrice": "Keep customer price",
                 "mapProduct": "Map to existing product",
                 "removeLine": "Remove line",
                 "applyRoundedQty": "Apply rounded quantity",
@@ -594,12 +593,10 @@
                 "createCustomer": "Create new customer",
                 "linkAddress": "Link to existing address",
                 "addAddress": "Add new address",
-                "useOurTaxRate": "Use our tax rate",
-                "keepCustomerTaxRate": "Keep customer tax rate"
+                "useOurTaxRate": "Use our tax rate"
             },
             "history": {
                 "useOurPrice": "Used our price: {{old}} → {{new}}",
-                "keepCustomerPrice": "Kept the customer price {{new}}",
                 "mapProduct": "Mapped to product {{new}} (was {{old}})",
                 "removeLine": "Removed the line: {{old}}",
                 "applyRoundedQty": "Rounded down to full shippers: {{old}} → {{new}}",
@@ -611,18 +608,15 @@
                 "createCustomer": "Created customer {{new}} from the PO",
                 "linkAddress": "Linked to delivery address {{new}}",
                 "addAddress": "Added delivery address {{new}}",
-                "useOurTaxRate": "Used our tax rate: {{old}} → {{new}}",
-                "keepCustomerTaxRate": "Kept the customer tax rate {{new}}"
+                "useOurTaxRate": "Used our tax rate: {{old}} → {{new}}"
             },
             "context": "Line {{number}}",
             "change": {
                 "useOurPrice": "Unit price {{from}} → {{to}}",
-                "keepCustomerPrice": "Keeps {{price}} (ours {{ours}})",
                 "quantity": "Quantity {{from}} → {{to}}",
                 "keepAsOrdered": "Keeps {{quantity}}",
                 "removeLine": "Removes line {{number}} from the PO",
-                "useOurTaxRate": "Tax rate {{from}} → {{to}}",
-                "keepCustomerTaxRate": "Keeps {{rate}} (ours {{ours}})"
+                "useOurTaxRate": "Tax rate {{from}} → {{to}}"
             },
             "summary": {
                 "customer": "Customer",

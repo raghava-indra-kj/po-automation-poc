@@ -519,7 +519,7 @@ describe('request review workspace', () => {
         const user = userEvent.setup();
         renderReview();
         // 735.37 + 600.00, plus 18% on each line (132.37 + 108.00).
-        expect(await screen.findByText('₹1,575.74')).toBeInTheDocument();
+        expect(await screen.findByLabelText('Order totals')).toHaveTextContent('Calculated total₹1,575.74');
         await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
         expect(within(details).getByText('₹245.1234')).toBeInTheDocument();
@@ -1541,16 +1541,23 @@ describe('line checks', () => {
         expect(within(ours).queryByRole('textbox')).not.toBeInTheDocument();
         await user.click(within(ours).getByRole('button', { name: 'Cancel' }));
 
-        await user.click(within(actions).getByRole('button', { name: 'Keep customer price' }));
-        const keep = await screen.findByRole('dialog', { name: 'Keep customer price' });
-        await user.type(within(keep).getByRole('textbox', { name: 'Note' }), 'Agreed by phone');
-        await user.click(within(keep).getByRole('button', { name: 'Keep customer price' }));
+        // A price can only be resolved to ours or the line removed; the customer's price is never kept.
+        expect(
+            within(actions)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['Use our price', 'Remove line']);
+
+        await user.click(within(actions).getByRole('button', { name: 'Remove line' }));
+        const remove = await screen.findByRole('dialog', { name: 'Remove line' });
+        await user.type(within(remove).getByRole('textbox', { name: 'Note' }), 'Not agreed');
+        await user.click(within(remove).getByRole('button', { name: 'Remove line' }));
 
         await waitFor(() =>
             expect(resolveLine).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', 1, {
                 issue: 'PRICE_MISMATCH',
-                action: 'KEEP_CUSTOMER_PRICE',
-                note: 'Agreed by phone',
+                action: 'REMOVE_LINE',
+                note: 'Not agreed',
             }),
         );
     });
@@ -1613,7 +1620,7 @@ describe('line checks', () => {
             within(actions)
                 .getAllByRole('button')
                 .map((button) => button.textContent),
-        ).toEqual(['Use our tax rate', 'Keep customer tax rate', 'Remove line']);
+        ).toEqual(['Use our tax rate', 'Remove line']);
         // A line with an open tax issue is not verified.
         expect(screen.getAllByRole('img', { name: /^Verified\./ })).toHaveLength(1);
     });

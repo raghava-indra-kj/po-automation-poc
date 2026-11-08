@@ -14,7 +14,6 @@ export const lineIssueSchema = z.enum([
 ]);
 export const resolutionActionSchema = z.enum([
     'USE_OUR_PRICE',
-    'KEEP_CUSTOMER_PRICE',
     'MAP_PRODUCT',
     'REMOVE_LINE',
     'APPLY_ROUNDED_QTY',
@@ -22,7 +21,6 @@ export const resolutionActionSchema = z.enum([
     'KEEP_AS_ORDERED',
     'CONFIRM_CONVERSION',
     'USE_OUR_TAX_RATE',
-    'KEEP_CUSTOMER_TAX_RATE',
 ]);
 
 export const unitConversionSchema = z.strictObject({
@@ -54,14 +52,14 @@ export const allowedCustomerActions: Record<CustomerIssue, CustomerAction[]> = {
 
 /** Which actions resolve which issue, matching the backend rules. */
 export const allowedActions: Record<LineIssue, ResolutionAction[]> = {
-    PRICE_MISMATCH: ['USE_OUR_PRICE', 'KEEP_CUSTOMER_PRICE', 'REMOVE_LINE'],
+    PRICE_MISMATCH: ['USE_OUR_PRICE', 'REMOVE_LINE'],
     MISSING_PO_PRICE: ['USE_OUR_PRICE', 'REMOVE_LINE'],
     NOT_SUPPLIED: ['MAP_PRODUCT', 'REMOVE_LINE'],
     MISSING_CODE: ['MAP_PRODUCT', 'REMOVE_LINE'],
-    NOT_FULL_SHIPPERS: ['APPLY_ROUNDED_QTY', 'KEEP_AS_ORDERED'],
+    NOT_FULL_SHIPPERS: ['APPLY_ROUNDED_QTY', 'KEEP_AS_ORDERED', 'REMOVE_LINE'],
     BELOW_ONE_SHIPPER: ['ROUND_UP_TO_ONE_SHIPPER', 'KEEP_AS_ORDERED', 'REMOVE_LINE'],
     UNIT_MISMATCH: ['CONFIRM_CONVERSION', 'REMOVE_LINE'],
-    TAX_MISMATCH: ['USE_OUR_TAX_RATE', 'KEEP_CUSTOMER_TAX_RATE', 'REMOVE_LINE'],
+    TAX_MISMATCH: ['USE_OUR_TAX_RATE', 'REMOVE_LINE'],
     MISSING_PO_TAX: ['USE_OUR_TAX_RATE', 'REMOVE_LINE'],
 };
 

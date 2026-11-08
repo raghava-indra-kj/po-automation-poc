@@ -18,7 +18,6 @@ import './line-checks.css';
 /** Translation keys under `review.resolutions.actions` and `review.resolutions.history`. */
 export const resolutionActionKey = {
     USE_OUR_PRICE: 'useOurPrice',
-    KEEP_CUSTOMER_PRICE: 'keepCustomerPrice',
     MAP_PRODUCT: 'mapProduct',
     REMOVE_LINE: 'removeLine',
     APPLY_ROUNDED_QTY: 'applyRoundedQty',
@@ -26,7 +25,6 @@ export const resolutionActionKey = {
     KEEP_AS_ORDERED: 'keepAsOrdered',
     CONFIRM_CONVERSION: 'confirmConversion',
     USE_OUR_TAX_RATE: 'useOurTaxRate',
-    KEEP_CUSTOMER_TAX_RATE: 'keepCustomerTaxRate',
     LINK_CUSTOMER: 'linkCustomer',
     CREATE_CUSTOMER: 'createCustomer',
     LINK_ADDRESS: 'linkAddress',

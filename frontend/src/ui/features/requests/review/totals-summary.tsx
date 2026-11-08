@@ -1,7 +1,7 @@
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { formatINRAmount } from '@/core/formatting/currency';
 import { commonNamespace } from '@/infra/i18n/namespaces';
+import { Money } from '@/ui/components/money';
 import { absoluteAmountDifference, type CalculatedTotals } from './amounts';
 
 /** Read-only totals and a comparison with the amount printed on the PO. */
@@ -31,12 +31,12 @@ export function TotalsSummary({
                         tabIndex={-1}
                     >
                         <dt>{row.label}</dt>
-                        <dd>{row.value != null ? formatINRAmount(row.value) : t('review.totals.incomplete')}</dd>
+                        <dd>{row.value != null ? <Money value={row.value} /> : t('review.totals.incomplete')}</dd>
                     </div>
                 ))}
                 <div className="po-review-totals-row is-grand" data-review-path="totals.grandTotal" tabIndex={-1}>
                     <dt>{t('review.totals.calculatedTotal')}</dt>
-                    <dd>{totals ? formatINRAmount(totals.grandTotal) : t('review.totals.incomplete')}</dd>
+                    <dd>{totals ? <Money value={totals.grandTotal} /> : t('review.totals.incomplete')}</dd>
                 </div>
             </dl>
             {printedDiffers && (
@@ -48,11 +48,15 @@ export function TotalsSummary({
                     <dl className="po-review-totals-values">
                         <div className="po-review-totals-row">
                             <dt>{t('review.totals.poTotal')}</dt>
-                            <dd>{formatINRAmount(printedGrandTotal ?? null)}</dd>
+                            <dd>
+                                <Money value={printedGrandTotal ?? null} />
+                            </dd>
                         </div>
                         <div className="po-review-totals-row">
                             <dt>{t('review.totals.difference')}</dt>
-                            <dd>{formatINRAmount(difference)}</dd>
+                            <dd>
+                                <Money value={difference} />
+                            </dd>
                         </div>
                     </dl>
                 </div>

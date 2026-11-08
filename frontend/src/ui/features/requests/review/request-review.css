@@ -1351,6 +1351,8 @@
     gap: 6px;
     width: min(100%, 360px);
     margin: 0 0 0 auto;
+    /* End where the item rows' content ends: the table's 5px inset plus its 16px cell padding. */
+    padding-inline-end: 21px;
     font-size: 13px;
 }
 .po-review-totals-row {

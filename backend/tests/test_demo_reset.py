@@ -239,7 +239,7 @@ def test_reset_clears_customer_and_request_data_and_restores_catalog(demo):
                     request_id=item.request_id,
                     line_number=item.line_number,
                     issue="PRICE_MISMATCH",
-                    action="KEEP_CUSTOMER_PRICE",
+                    action="USE_OUR_PRICE",
                     created_at=datetime(2026, 10, 9, 12),
                 )
             )

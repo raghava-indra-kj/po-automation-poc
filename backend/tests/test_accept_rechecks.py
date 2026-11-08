@@ -109,7 +109,7 @@ def test_kept_decisions_stay_resolved_after_the_accept_recheck(application) -> N
     )  # Line 1: price mismatch, not full shippers.
     create_product(client, EXACT_DEVELOPER)
     request_id, _ = create_request(application)
-    resolved(client, request_id, 1, issue="PRICE_MISMATCH", action="KEEP_CUSTOMER_PRICE")
+    resolved(client, request_id, 1, issue="PRICE_MISMATCH", action="USE_OUR_PRICE")
     resolved(client, request_id, 1, issue="NOT_FULL_SHIPPERS", action="KEEP_AS_ORDERED", note="Agreed by phone")
 
     accepted = accept(client, request_id)
@@ -118,6 +118,6 @@ def test_kept_decisions_stay_resolved_after_the_accept_recheck(application) -> N
     order = client.get(f"/api/v1/purchase-orders/{accepted.json()['purchaseOrderId']}").json()
     # The reviewer's own decisions are the only records; nothing was re-flagged or logged twice.
     assert [(entry["action"], entry["note"]) for entry in order["resolutions"]] == [
-        ("KEEP_CUSTOMER_PRICE", None),
+        ("USE_OUR_PRICE", None),
         ("KEEP_AS_ORDERED", "Agreed by phone"),
     ]

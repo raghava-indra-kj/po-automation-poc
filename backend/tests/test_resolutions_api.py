@@ -107,16 +107,24 @@ def test_use_our_price_updates_the_price_and_line_amount(application) -> None:
     assert details["resolutions"][-1]["newValue"] == "254.8"
 
 
-def test_keep_and_remove_actions_let_the_po_be_accepted_as_sent(application) -> None:
+def test_price_and_tax_cannot_be_kept_as_the_customer_sent_them(application) -> None:
+    client, _factory, _app, _ai = application
+    create_product(client, {**HAIR_COLOR, "listPrice": "260", "taxRate": "18"})
+    request_id, _ = create_request(application)
+    for issue, action in (("PRICE_MISMATCH", "KEEP_CUSTOMER_PRICE"), ("TAX_MISMATCH", "KEEP_CUSTOMER_TAX_RATE")):
+        assert resolve(client, request_id, 1, issue=issue, action=action).status_code == 422
+
+
+def test_our_price_keep_quantity_and_remove_actions_let_the_po_be_accepted(application) -> None:
     client, _factory, _app, _ai = application
     create_product(client, {**HAIR_COLOR, "listPrice": "260", "taxRate": "18"})
     request_id, _ = create_request(application)
 
-    details = resolved(client, request_id, 1, issue="PRICE_MISMATCH", action="KEEP_CUSTOMER_PRICE")
+    details = resolved(client, request_id, 1, issue="PRICE_MISMATCH", action="USE_OUR_PRICE")
     check = checks_by_line(details)[1]
-    assert check["priceStatus"] == "MISMATCH"  # Still different, but a recorded decision.
-    assert check["keptIssues"] == ["PRICE_MISMATCH"]
-    assert Decimal(item(details, 1)["unitPrice"]) == Decimal("245")
+    assert check["priceStatus"] == "MATCH"
+    assert check["keptIssues"] == []
+    assert Decimal(item(details, 1)["unitPrice"]) == Decimal("254.8")
 
     details = resolved(client, request_id, 2, issue="NOT_SUPPLIED", action="REMOVE_LINE", note="Not our product")
     assert [entry["lineNumber"] for entry in details["po"]["items"]] == [1]
@@ -129,12 +137,23 @@ def test_keep_and_remove_actions_let_the_po_be_accepted_as_sent(application) -> 
     assert accepted.status_code == 200, accepted.text
     order = client.get(f"/api/v1/purchase-orders/{accepted.json()['purchaseOrderId']}").json()
     assert len(order["po"]["items"]) == 1
-    assert Decimal(order["po"]["items"][0]["unitPrice"]) == Decimal("245")
+    assert Decimal(order["po"]["items"][0]["unitPrice"]) == Decimal("254.8")
     assert [entry["action"] for entry in order["resolutions"]] == [
-        "KEEP_CUSTOMER_PRICE",
+        "USE_OUR_PRICE",
         "REMOVE_LINE",
         "KEEP_AS_ORDERED",
     ]
+
+
+def test_a_line_not_in_full_cartons_can_be_removed(application) -> None:
+    client, _factory, _app, _ai = application
+    create_product(client, HAIR_COLOR)
+    request_id, _ = create_request(application)
+    assert checks_by_line(request_details(client, request_id))[1]["quantityStatus"] == "NOT_FULL_SHIPPERS"
+    details = resolved(
+        client, request_id, 1, issue="NOT_FULL_SHIPPERS", action="REMOVE_LINE", note="Only full cartons agreed"
+    )
+    assert [entry["lineNumber"] for entry in details["po"]["items"]] == [2]
 
 
 def test_quantity_actions_round_to_shippers_and_recheck_the_discount(application) -> None:

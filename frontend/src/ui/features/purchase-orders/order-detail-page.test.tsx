@@ -164,7 +164,10 @@ describe('accepted Purchase Order detail', () => {
         expect(screen.getByText('Deliver to loading bay')).toBeInTheDocument();
         expect(screen.getByText('Call before arrival')).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Items & Totals' })).toBeInTheDocument();
-        expect(screen.getAllByText(/8,901\.15/).length).toBeGreaterThan(0);
+        // Totals show the paise in a smaller span; the whole amount still reads as one value.
+        const grandTotal = document.querySelector('[data-review-path="totals.grandTotal"] .po-review-field-value');
+        expect(grandTotal).toHaveTextContent('₹8,901.15');
+        expect(grandTotal?.querySelector('.po-money-paise')).toHaveTextContent('.15');
         expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
             'Order Details',
             'Customer & Supplier',

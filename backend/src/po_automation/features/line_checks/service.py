@@ -16,14 +16,11 @@ from ..products.contracts import normalize_unit
 from .contracts import LineCheck
 from .rules import DiscountSlabTerms, ProductTerms, check_line, line_issues, preview_unit_conversion, unit_status_for
 
-# A "keep" decision applies to one value: changing the kept field makes the issue open again.
+# Only a quantity can be kept as the customer sent it; price and tax always use our values.
+# A "keep" decision applies to one value: changing the kept quantity makes the issue open again.
 KEEP_ACTIONS = {
-    "PRICE_MISMATCH": ("KEEP_CUSTOMER_PRICE", "unit_price"),
     "NOT_FULL_SHIPPERS": ("KEEP_AS_ORDERED", "quantity"),
     "BELOW_ONE_SHIPPER": ("KEEP_AS_ORDERED", "quantity"),
-    # Preserve old decisions when reading decided requests. Pending requests require conversion.
-    "UNIT_MISMATCH": ("KEEP_AS_ORDERED", "quantity"),
-    "TAX_MISMATCH": ("KEEP_CUSTOMER_TAX_RATE", "tax_rate"),
 }
 
 

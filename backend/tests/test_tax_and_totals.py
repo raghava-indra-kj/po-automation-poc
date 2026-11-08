@@ -85,24 +85,6 @@ def test_a_different_line_rate_is_flagged_and_our_rate_restores_the_totals(appli
     assert client.post(f"/api/v1/requests/{request_id}/accept").status_code == 200
 
 
-def test_keeping_the_customer_rate_allows_acceptance_but_locks_the_rate(application) -> None:
-    client, *_ = application
-    request_id = tax_request(application, "12")
-    kept = resolved(
-        client, request_id, 2, issue="TAX_MISMATCH", action="KEEP_CUSTOMER_TAX_RATE", note="Agreed concession"
-    )
-    assert checks_by_line(kept)[2]["keptIssues"] == ["TAX_MISMATCH"]
-    items = kept["po"]["items"]
-    items[1]["taxRate"] = "5"
-    assert_problem(
-        client.patch(f"/api/v1/requests/{request_id}", json={"items": items}), "requests.flagged_line_edit", 422
-    )
-    accepted = client.post(f"/api/v1/requests/{request_id}/accept")
-    assert accepted.status_code == 200, accepted.text
-    order = client.get(f"/api/v1/purchase-orders/{accepted.json()['purchaseOrderId']}").json()
-    assert order["po"]["totals"]["grandTotal"] == "8907.50"
-
-
 def test_a_line_without_a_rate_blocks_acceptance_until_our_rate_is_used(application) -> None:
     client, *_ = application
     request_id = tax_request(application, None)

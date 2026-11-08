@@ -74,16 +74,10 @@ def apply_resolution(
             old = decimal_text(item.unit_price)
             item.unit_price = check.expected_unit_price
             record |= {"field": "unit_price", "old_value": old, "new_value": decimal_text(item.unit_price)}
-        case "KEEP_CUSTOMER_PRICE":
-            kept = decimal_text(item.unit_price)
-            record |= {"field": "unit_price", "old_value": kept, "new_value": kept}
         case "USE_OUR_TAX_RATE":
             old = decimal_text(item.tax_rate)
             item.tax_rate = check.expected_tax_rate
             record |= {"field": "tax_rate", "old_value": old, "new_value": decimal_text(item.tax_rate)}
-        case "KEEP_CUSTOMER_TAX_RATE":
-            kept = decimal_text(item.tax_rate)
-            record |= {"field": "tax_rate", "old_value": kept, "new_value": kept}
         case "MAP_PRODUCT":
             product = session.get(Product, body.product_id)
             if product is None:

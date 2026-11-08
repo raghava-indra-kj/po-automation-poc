@@ -301,3 +301,12 @@
 .po-query-refresh-notice > span {
     flex: 1 1 220px;
 }
+/* Money totals: the paise are smaller and muted, so the rupee amount reads first. */
+.po-money {
+    font-variant-numeric: tabular-nums;
+}
+.po-money-paise {
+    font-size: 0.78em;
+    font-weight: 500;
+    color: var(--muted);
+}

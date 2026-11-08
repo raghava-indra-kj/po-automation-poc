@@ -204,8 +204,7 @@
           "resolve": [
             {
               "issue": "PRICE_MISMATCH",
-              "action": "KEEP_CUSTOMER_PRICE",
-              "note": "Promotional price agreed with the buyer."
+              "action": "USE_OUR_PRICE"
             }
           ],
           "accepted": {
@@ -271,7 +270,7 @@
         }
       ],
       "instructions": "Two receiving slots are booked at the Chakan plant. On 17 Nov 2026 deliver 30 bottles of line 1, 20 bottles of line 2 and 24 cartridges of line 4. On 24 Nov 2026 deliver 30 bottles of line 1, 120 bottles of line 3, 24 cartridges of line 4 and 24 cartridges of line 5.",
-      "review": "Line 2 is priced below our list price: keep the customer's promotional price. Line 3 misses the 2% discount for 120 bottles: use our price of ₹2,156. Line 4 is printed at 12% GST and line 5 has no GST: use our 18% on both. Create the customer.",
+      "review": "Line 2 is priced below our list price and line 3 misses the 2% discount for 120 bottles: use our prices (₹2,550 and ₹2,156). Line 4 is printed at 12% GST and line 5 has no GST: use our 18% on both. Create the customer.",
       "plan": {
         "label": "Two shipments",
         "reason": "The customer booked two receiving slots and gave the quantities for each.",

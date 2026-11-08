@@ -215,13 +215,12 @@ def resolution(action: str, old: str | None, new: str | None, line: int = 1) -> 
     )
 
 
-def test_accepted_email_lists_changes_but_not_kept_values_or_internal_notes() -> None:
+def test_accepted_email_lists_changes_but_not_kept_quantities_or_internal_notes() -> None:
     request = PORequest(reference="REQ-7K9M2X8P4Q6D", po_number="PO-9", email_subject="RE: Order 9")
     content = templates.accepted(
         request,
         [
             resolution("USE_OUR_PRICE", "245", "254.8"),
-            resolution("KEEP_CUSTOMER_PRICE", "300", "300", line=2),
             resolution("APPLY_ROUNDED_QTY", "25", "24", line=3),
             resolution("MAP_PRODUCT", "DEV-20", "DEV-20L", line=4),
             resolution("REMOVE_LINE", "Developer", None, line=5),
@@ -233,7 +232,7 @@ def test_accepted_email_lists_changes_but_not_kept_values_or_internal_notes() ->
     assert "- Line 3: quantity changed from 25 to 24." in content.body
     assert "- Line 4: product code changed from DEV-20 to DEV-20L." in content.body
     assert "- Line 5 (Developer): removed from the order." in content.body
-    assert "Line 2" not in content.body and "Line 6" not in content.body
+    assert "Line 6" not in content.body  # A quantity kept as ordered is not a change.
     assert "Internal" not in content.body
     assert templates.accepted(PORequest(reference="REQ-1", po_number=None), []).subject == (
         "Purchase order accepted (REQ-1)"

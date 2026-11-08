@@ -92,11 +92,6 @@ function lineChange(
                 from: formatINRAmount(item?.unitPrice ?? null, 4),
                 to: formatINRAmount(check?.expectedUnitPrice ?? null),
             });
-        case 'KEEP_CUSTOMER_PRICE':
-            return t('review.resolutions.change.keepCustomerPrice', {
-                price: formatINRAmount(item?.unitPrice ?? null, 4),
-                ours: formatINRAmount(check?.expectedUnitPrice ?? null),
-            });
         case 'APPLY_ROUNDED_QTY':
             return t('review.resolutions.change.quantity', {
                 from: quantity,
@@ -113,11 +108,6 @@ function lineChange(
             return t('review.resolutions.change.useOurTaxRate', {
                 from: item?.taxRate ? `${trimDecimal(item.taxRate)}%` : '—',
                 to: `${trimDecimal(check?.expectedTaxRate ?? '—')}%`,
-            });
-        case 'KEEP_CUSTOMER_TAX_RATE':
-            return t('review.resolutions.change.keepCustomerTaxRate', {
-                rate: `${trimDecimal(item?.taxRate ?? '—')}%`,
-                ours: `${trimDecimal(check?.expectedTaxRate ?? '—')}%`,
             });
         case 'REMOVE_LINE':
             return t('review.resolutions.change.removeLine', { number: target.lineNumber });
@@ -149,10 +139,8 @@ function ResolveLineForm({
     const noteId = useId();
     const [note, setNote] = useState('');
     const [productId, setProductId] = useState<number | null>(null);
-    // Only decisions that go against our data or remove a line need a recorded reason.
-    const asksNote = ['KEEP_CUSTOMER_PRICE', 'KEEP_CUSTOMER_TAX_RATE', 'KEEP_AS_ORDERED', 'REMOVE_LINE'].includes(
-        target.action,
-    );
+    // Only keeping a quantity as ordered or removing a line needs a recorded reason.
+    const asksNote = ['KEEP_AS_ORDERED', 'REMOVE_LINE'].includes(target.action);
     const mapping = target.action === 'MAP_PRODUCT';
     const actionKey = resolutionActionKey[target.action];
     const change = lineChange(t, target, item, check);

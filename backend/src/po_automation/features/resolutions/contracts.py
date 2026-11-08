@@ -10,7 +10,6 @@ from ..line_checks.contracts import Issue, UnitConversion
 
 Action = Literal[
     "USE_OUR_PRICE",
-    "KEEP_CUSTOMER_PRICE",
     "MAP_PRODUCT",
     "REMOVE_LINE",
     "APPLY_ROUNDED_QTY",
@@ -18,7 +17,6 @@ Action = Literal[
     "KEEP_AS_ORDERED",
     "CONFIRM_CONVERSION",
     "USE_OUR_TAX_RATE",
-    "KEEP_CUSTOMER_TAX_RATE",
 ]
 CustomerIssue = Literal["NEW_CUSTOMER", "NEW_ADDRESS"]
 CustomerAction = Literal["LINK_CUSTOMER", "CREATE_CUSTOMER", "LINK_ADDRESS", "ADD_ADDRESS"]
@@ -29,14 +27,14 @@ CUSTOMER_ACTIONS: dict[str, frozenset[str]] = {
 }
 
 ALLOWED_ACTIONS: dict[str, frozenset[str]] = {
-    "PRICE_MISMATCH": frozenset({"USE_OUR_PRICE", "KEEP_CUSTOMER_PRICE", "REMOVE_LINE"}),
+    "PRICE_MISMATCH": frozenset({"USE_OUR_PRICE", "REMOVE_LINE"}),
     "MISSING_PO_PRICE": frozenset({"USE_OUR_PRICE", "REMOVE_LINE"}),
     "NOT_SUPPLIED": frozenset({"MAP_PRODUCT", "REMOVE_LINE"}),
     "MISSING_CODE": frozenset({"MAP_PRODUCT", "REMOVE_LINE"}),
-    "NOT_FULL_SHIPPERS": frozenset({"APPLY_ROUNDED_QTY", "KEEP_AS_ORDERED"}),
+    "NOT_FULL_SHIPPERS": frozenset({"APPLY_ROUNDED_QTY", "KEEP_AS_ORDERED", "REMOVE_LINE"}),
     "BELOW_ONE_SHIPPER": frozenset({"ROUND_UP_TO_ONE_SHIPPER", "KEEP_AS_ORDERED", "REMOVE_LINE"}),
     "UNIT_MISMATCH": frozenset({"CONFIRM_CONVERSION", "REMOVE_LINE"}),
-    "TAX_MISMATCH": frozenset({"USE_OUR_TAX_RATE", "KEEP_CUSTOMER_TAX_RATE", "REMOVE_LINE"}),
+    "TAX_MISMATCH": frozenset({"USE_OUR_TAX_RATE", "REMOVE_LINE"}),
     "MISSING_PO_TAX": frozenset({"USE_OUR_TAX_RATE", "REMOVE_LINE"}),
 }
 

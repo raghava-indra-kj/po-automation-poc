@@ -7,6 +7,7 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { formatCalendarDate } from '@/core/date-time/format';
 import { calendarDateSchema } from '@/core/date-time/schemas';
 import { formatINRAmount } from '@/core/formatting/currency';
+import { Money } from '@/ui/components/money';
 import { trimDecimal } from '@/core/formatting/decimal';
 import { cn } from '@/ui/core/cn';
 import { nullableInput } from './review-draft';
@@ -53,7 +54,8 @@ type ReviewFieldProps = {
     onChange: (next: string | null) => void;
     isReadOnly: boolean;
     displayValue?: boolean;
-    kind?: 'text' | 'date' | 'decimal' | 'money' | 'multiline';
+    /** `total` is a read-only money total shown with smaller paise. */
+    kind?: 'text' | 'date' | 'decimal' | 'money' | 'total' | 'multiline';
     maximumFractionDigits?: 2 | 4;
     placeholder?: string;
     maxLength?: number;
@@ -97,15 +99,21 @@ export function ReviewField({
                     {label}
                 </span>
                 <div className="po-review-field-value" aria-labelledby={inputId}>
-                    {value
-                        ? kind === 'date'
-                            ? formatCalendarDate(calendarDateSchema.parse(value))
-                            : kind === 'money'
-                              ? formatINRAmount(value, maximumFractionDigits)
-                              : kind === 'decimal'
-                                ? trimDecimal(value)
-                                : value
-                        : t('review.validation.notProvided')}
+                    {value ? (
+                        kind === 'date' ? (
+                            formatCalendarDate(calendarDateSchema.parse(value))
+                        ) : kind === 'total' ? (
+                            <Money value={value} />
+                        ) : kind === 'money' ? (
+                            formatINRAmount(value, maximumFractionDigits)
+                        ) : kind === 'decimal' ? (
+                            trimDecimal(value)
+                        ) : (
+                            value
+                        )
+                    ) : (
+                        t('review.validation.notProvided')
+                    )}
                 </div>
             </div>
         );

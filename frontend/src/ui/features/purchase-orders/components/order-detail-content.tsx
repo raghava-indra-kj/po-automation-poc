@@ -29,7 +29,7 @@ type Field = {
         | 'orders.detail.createdAt'
         | `orders.detail.customer.${keyof typeof commonMessages.orders.detail.customer}`;
     value: string | null;
-    kind?: 'date' | 'money' | 'multiline';
+    kind?: 'date' | 'money' | 'total' | 'multiline';
     wide?: boolean;
 };
 const ignoreChange = () => undefined;
@@ -271,19 +271,19 @@ export function OrderDetailContent({
                                     path: 'totals.subtotal',
                                     label: 'review.fields.subtotal',
                                     value: po.totals.subtotal,
-                                    kind: 'money',
+                                    kind: 'total',
                                 },
                                 {
                                     path: 'totals.taxAmount',
                                     label: 'review.fields.taxAmount',
                                     value: po.totals.taxAmount,
-                                    kind: 'money',
+                                    kind: 'total',
                                 },
                                 {
                                     path: 'totals.grandTotal',
                                     label: 'review.fields.grandTotal',
                                     value: po.totals.grandTotal,
-                                    kind: 'money',
+                                    kind: 'total',
                                 },
                             ]}
                         />
