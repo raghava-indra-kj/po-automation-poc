@@ -438,15 +438,15 @@
         },
         "checks": {
             "title": "Product checks",
-            "verified": "Verified. Product, price, quantity and unit match our master data.",
+            "verified": "Verified: product, price, quantity, unit and GST match our records",
             "flags": {
                 "notChecked": "Not fully checked",
                 "notSupplied": "Not supplied",
                 "missingCode": "Missing product code",
                 "priceMismatch": "Price mismatch",
                 "missingPoPrice": "No price on PO",
-                "notFullShippers": "Not full shippers",
-                "belowOneShipper": "Below one shipper",
+                "notFullShippers": "Not full cartons",
+                "belowOneShipper": "Less than one carton",
                 "unitMismatch": "Unit differs",
                 "newCustomer": "New customer",
                 "newAddress": "New delivery address",
@@ -456,35 +456,46 @@
             },
             "product": {
                 "label": "Product",
-                "missingCode": "No product code on the PO",
-                "notSupplied": "{{code}} is not in our products",
-                "removed": "The matched product has since been deleted"
+                "missingCode": "No product code on the PO. Choose the matching product.",
+                "notSupplied": "{{code}} isn't one of our product codes",
+                "removed": "The matched product has since been deleted",
+                "pass": "Matched: {{name}}",
+                "mapped": "Matched by reviewer: {{name}}"
             },
             "price": {
                 "label": "Price",
-                "notChecked": "Not checked: the line has no quantity",
-                "missing": "No price on the PO · ours {{ours}}",
-                "higher": "PO {{price}} · ours {{ours}}{{slab}} · {{difference}} higher",
-                "lower": "PO {{price}} · ours {{ours}}{{slab}} · {{difference}} lower",
-                "slab": "({{discount}} slab)",
-                "pass": "PO {{price}} matches our price{{slab}}"
+                "notChecked": "Checked once the line has a quantity",
+                "pass": "{{price}} matches our price",
+                "passDiscount": "{{price}} matches our price, after the {{discount}} volume discount",
+                "higher": "PO {{price}} is {{difference}} above our price of {{ours}}{{slab}}",
+                "lower": "PO {{price}} is {{difference}} below our price of {{ours}}{{slab}}",
+                "slab": " ({{discount}} volume discount)",
+                "missing": "No price on the PO. Our price is {{ours}}.",
+                "resolved": "Our price {{price}} used (PO said {{old}})",
+                "resolvedMissing": "Our price {{price}} used (no price on the PO)"
             },
             "quantity": {
                 "label": "Quantity",
-                "notChecked": "Not checked: the line has no quantity",
-                "notFull": "{{quantity}} doesn't fill shippers of {{size}} · nearest full: {{suggested}}",
-                "belowOne": "{{quantity}} is less than one shipper of {{size}}",
-                "pass": "{{quantity}} fills shippers of {{size}}",
-                "keptNotFull": "Kept as ordered: {{quantity}}, not full shippers of {{size}}",
-                "keptBelowOne": "Kept as ordered: {{quantity}}, less than one shipper of {{size}}"
+                "notChecked": "Checked once the line has a quantity",
+                "pass_one": "{{quantity}} is 1 full carton of {{size}}",
+                "pass_other": "{{quantity}} is {{count}} full cartons of {{size}}",
+                "notFull_one": "{{quantity}} isn't full cartons of {{size}}. Nearest: {{suggested}} (1 carton).",
+                "notFull_other": "{{quantity}} isn't full cartons of {{size}}. Nearest: {{suggested}} ({{count}} cartons).",
+                "belowOne": "{{quantity}} is less than one carton of {{size}}",
+                "keptNotFull": "Kept as ordered: {{quantity}}, not full cartons of {{size}}",
+                "keptBelowOne": "Kept as ordered: {{quantity}}, less than one carton of {{size}}",
+                "rounded_one": "Rounded to {{quantity}} (1 carton of {{size}}) from {{old}}",
+                "rounded_other": "Rounded to {{quantity}} ({{count}} cartons of {{size}}) from {{old}}"
             },
             "unit": {
                 "label": "Unit",
-                "pass": "Same unit as the product ({{unit}})",
+                "pass": "{{unit}}, our unit for this product",
                 "notChecked": "Not checked: no unit on the PO",
-                "convert": "PO says {{ordered}}; 1 {{from}} = {{factor}} {{to}}, so {{target}}",
+                "convert": "PO orders {{ordered}}. 1 {{from}} = {{factor}} {{to}}, so {{target}}.",
                 "convertedPrice": "{{target}} at {{price}} each",
-                "missing": "No unit on the PO. We stock this product in {{unit}}."
+                "missing": "No unit on the PO. We sell this product in {{unit}}.",
+                "converted": "Converted from {{ordered}} to {{target}}",
+                "setToOurs": "Unit set to {{unit}} (no unit on the PO)"
             },
             "summary": {
                 "issues_one": "{{count}} line needs attention.",
@@ -501,16 +512,18 @@
             "state": { "pass": "Passed", "fail": "Failed", "skip": "Not checked", "kept": "Kept" },
             "tax": {
                 "label": "Tax",
-                "pass": "PO {{rate}} matches our rate",
-                "mismatch": "PO {{rate}} · ours {{ours}}",
-                "missing": "No tax rate on the PO · ours {{ours}}",
-                "notChecked": "Not checked: the product has no tax rate"
+                "pass": "{{rate}} GST matches our rate",
+                "mismatch": "PO shows {{rate}} GST. Our rate is {{ours}}.",
+                "missing": "No GST on the PO. Our rate is {{ours}}.",
+                "notChecked": "Not checked: the product has no tax rate",
+                "resolved": "Our rate {{rate}} used (PO said {{old}})",
+                "resolvedMissing": "Our rate {{rate}} used (no GST on the PO)"
             },
             "status": {
                 "blocking_one": "{{count}} issue to resolve",
                 "blocking_other": "{{count}} issues to resolve",
-                "kept": "Resolved: a quantity was kept as ordered",
-                "notChecked": "Not fully checked"
+                "kept": "Resolved: quantity kept as ordered",
+                "notChecked": "Some checks are waiting for missing details"
             }
         },
         "conversion": {
@@ -524,7 +537,7 @@
             "problems": {
                 "MISSING_UNIT": "Verify the order unit and enter it on this line.",
                 "MISSING_QUANTITY": "Enter a quantity greater than zero before converting.",
-                "MISSING_RULE": "{{from}} isn't one of our units for this product.",
+                "MISSING_RULE": "PO orders in {{from}}, which isn't one of our units. Convert it to our unit.",
                 "PRICE_BASIS_UNCLEAR": "Verify which unit the quoted price applies to.",
                 "UNSUPPORTED_PRECISION": "Verify the quantity and unit price. The conversion cannot be saved at the supported precision."
             },
@@ -580,8 +593,8 @@
                 "useOurPrice": "Use our price",
                 "mapProduct": "Map to existing product",
                 "removeLine": "Remove line",
-                "applyRoundedQty": "Apply rounded quantity",
-                "roundUpToOneShipper": "Round up to one shipper",
+                "applyRoundedQty": "Round to full cartons",
+                "roundUpToOneShipper": "Round up to one carton",
                 "keepAsOrdered": "Keep as ordered",
                 "confirmConversion": "Confirm conversion",
                 "linkCustomer": "Link to existing customer",
@@ -596,8 +609,8 @@
                 "useOurPrice": "Used our price: {{old}} → {{new}}",
                 "mapProduct": "Mapped to product {{new}} (was {{old}})",
                 "removeLine": "Removed the line: {{old}}",
-                "applyRoundedQty": "Rounded down to full shippers: {{old}} → {{new}}",
-                "roundUpToOneShipper": "Rounded up to one shipper: {{old}} → {{new}}",
+                "applyRoundedQty": "Rounded down to full cartons: {{old}} → {{new}}",
+                "roundUpToOneShipper": "Rounded up to one carton: {{old}} → {{new}}",
                 "keepAsOrdered": "Kept the quantity as ordered: {{new}}",
                 "confirmConversion": "Conversion confirmed",
                 "conversionValues": "Converted {{old}} to {{new}}.",

@@ -381,7 +381,7 @@ describe('accepted Purchase Order detail', () => {
         expect(entries[0]).toHaveTextContent('Line 2 · Not supplied');
         expect(entries[0]).toHaveTextContent('Mapped to product DEV-20L (was DEV-20)');
         expect(entries[0]).toHaveTextContent('Note: Customer still uses the old code');
-        expect(entries[1]).toHaveTextContent('Line 1 · Not full shippers');
+        expect(entries[1]).toHaveTextContent('Line 1 · Not full cartons');
         expect(entries[1]).toHaveTextContent('Kept the quantity as ordered: 25');
     });
 

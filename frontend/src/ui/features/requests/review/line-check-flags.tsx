@@ -214,12 +214,14 @@ export function LineCheckDetails({
     const matched = check.productMatchStatus === 'MATCHED';
     const open = openIssues(check);
     const needsConversion = open.includes('UNIT_MISMATCH') || open.includes('MISSING_UNIT');
-    const conversionConfirmed = resolutions.some(
-        ({ unitConversion }) =>
-            unitConversion?.productId === check.productId &&
-            formatRequestQuantity(unitConversion.quantity, unitConversion.standardUnit) ===
-                formatRequestQuantity(item.quantity, item.uom),
-    );
+    const confirmedConversion = [...resolutions]
+        .reverse()
+        .find(
+            ({ unitConversion }) =>
+                unitConversion?.productId === check.productId &&
+                formatRequestQuantity(unitConversion.quantity, unitConversion.standardUnit) ===
+                    formatRequestQuantity(item.quantity, item.uom),
+        )?.unitConversion;
     // Every check is a point: passed, failed, or not checked (for example when the line has no quantity).
     const points: { key: string; label: string; text: string; state: CheckState }[] = [];
     const labels = {
@@ -232,6 +234,19 @@ export function LineCheckDetails({
     const point = (key: keyof typeof labels, text: string, state: CheckState) =>
         points.push({ key, label: labels[key], text, state });
     const waiting = t('review.checks.waitingForProduct');
+    // A check that passes because of a recorded decision says what was done; a later edit makes it a plain check.
+    const decided = (actions: readonly string[], current: string | null) =>
+        [...resolutions]
+            .reverse()
+            .find(
+                (entry) =>
+                    actions.includes(entry.action) &&
+                    entry.newValue !== null &&
+                    current !== null &&
+                    (Number.isNaN(Number(current))
+                        ? entry.newValue.trim().toUpperCase() === current.trim().toUpperCase()
+                        : Number(entry.newValue) === Number(current)),
+            );
     const unitName = (unit: string | null) => (unit ? conversionUnitLabel(t, unit, 2) : '—');
 
     if (check.productMatchStatus === 'MISSING_CODE') {
@@ -241,13 +256,18 @@ export function LineCheckDetails({
     } else if (check.productName === null) {
         point('product', t('review.checks.product.removed'), 'fail');
     } else {
-        point('product', check.productName, 'pass');
+        const mapped = decided(['MAP_PRODUCT'], item.productCode);
+        point(
+            'product',
+            t(mapped ? 'review.checks.product.mapped' : 'review.checks.product.pass', { name: check.productName }),
+            'pass',
+        );
     }
 
     const ours = formatINRAmount(check.expectedUnitPrice);
     const price = formatINRAmount(item.unitPrice, 4);
     const slab = Number(check.discountPct ?? 0);
-    const slabText = slab > 0 ? ` ${t('review.checks.price.slab', { discount: `${slab}%` })}` : '';
+    const slabText = slab > 0 ? t('review.checks.price.slab', { discount: `${slab}%` }) : '';
     if (!matched) point('price', waiting, 'skip');
     else if (check.priceStatus === 'NOT_CHECKED')
         point(
@@ -255,9 +275,20 @@ export function LineCheckDetails({
             t(needsConversion ? 'review.conversion.checkAfterConversion' : 'review.checks.price.notChecked'),
             'skip',
         );
-    else if (check.priceStatus === 'MATCH')
-        point('price', t('review.checks.price.pass', { price, slab: slabText }), 'pass');
-    else if (check.priceStatus === 'MISSING_PO_PRICE')
+    else if (check.priceStatus === 'MATCH') {
+        const used = decided(['USE_OUR_PRICE'], item.unitPrice);
+        point(
+            'price',
+            used
+                ? used.oldValue
+                    ? t('review.checks.price.resolved', { price, old: formatINRAmount(used.oldValue, 4) })
+                    : t('review.checks.price.resolvedMissing', { price })
+                : slab > 0
+                  ? t('review.checks.price.passDiscount', { price, discount: `${slab}%` })
+                  : t('review.checks.price.pass', { price }),
+            'pass',
+        );
+    } else if (check.priceStatus === 'MISSING_PO_PRICE')
         point('price', t('review.checks.price.missing', { ours }), 'fail');
     else {
         const difference = Number(item.unitPrice) - Number(check.expectedUnitPrice);
@@ -295,9 +326,20 @@ export function LineCheckDetails({
             t(needsConversion ? 'review.conversion.checkAfterConversion' : 'review.checks.quantity.notChecked'),
             'skip',
         );
-    else if (check.quantityStatus === 'FULL_SHIPPERS')
-        point('quantity', t('review.checks.quantity.pass', { quantity, size: check.shipperSize }), 'pass');
-    else if (check.quantityStatus === 'BELOW_ONE_SHIPPER')
+    else if (check.quantityStatus === 'FULL_SHIPPERS') {
+        const cartons = check.shipperSize ? Number(item.quantity) / check.shipperSize : 0;
+        const rounded = decided(['APPLY_ROUNDED_QTY', 'ROUND_UP_TO_ONE_SHIPPER'], item.quantity);
+        point(
+            'quantity',
+            t(rounded ? 'review.checks.quantity.rounded' : 'review.checks.quantity.pass', {
+                quantity,
+                count: cartons,
+                size: check.shipperSize,
+                old: rounded ? formatRequestQuantity(rounded.oldValue, null) : '',
+            }),
+            'pass',
+        );
+    } else if (check.quantityStatus === 'BELOW_ONE_SHIPPER')
         point('quantity', t('review.checks.quantity.belowOne', { quantity, size: check.shipperSize }), 'fail');
     else
         point(
@@ -306,6 +348,7 @@ export function LineCheckDetails({
                 quantity,
                 size: check.shipperSize,
                 suggested: formatRequestQuantity(check.suggestedQuantity, null),
+                count: check.shipperSize ? Number(check.suggestedQuantity) / check.shipperSize : 0,
             }),
             'fail',
         );
@@ -314,9 +357,20 @@ export function LineCheckDetails({
     else if (check.unitStatus === 'MATCH')
         point(
             'unit',
-            conversionConfirmed
-                ? t('review.conversion.confirmed')
-                : t('review.checks.unit.pass', { unit: check.productUom }),
+            confirmedConversion
+                ? t('review.checks.unit.converted', {
+                      ordered: confirmedConversion.alternateUnit
+                          ? formatConversionAmount(
+                                t,
+                                confirmedConversion.sourceQuantity,
+                                confirmedConversion.alternateUnit,
+                            )
+                          : formatRequestQuantity(confirmedConversion.sourceQuantity, null),
+                      target: formatConversionAmount(t, confirmedConversion.quantity, confirmedConversion.standardUnit),
+                  })
+                : decided(['USE_OUR_UNIT'], item.uom)
+                  ? t('review.checks.unit.setToOurs', { unit: check.productUom })
+                  : t('review.checks.unit.pass', { unit: check.productUom }),
             'pass',
         );
     else if (check.unitStatus === 'MISSING')
@@ -349,9 +403,18 @@ export function LineCheckDetails({
     const percent = (value: string | null) => (value === null ? '—' : `${trimDecimal(value)}%`);
     const ourRate = percent(check.expectedTaxRate);
     if (!matched) point('tax', waiting, 'skip');
-    else if (check.taxStatus === 'MATCH')
-        point('tax', t('review.checks.tax.pass', { rate: percent(item.taxRate) }), 'pass');
-    else if (check.taxStatus === 'MISMATCH')
+    else if (check.taxStatus === 'MATCH') {
+        const used = decided(['USE_OUR_TAX_RATE'], item.taxRate);
+        point(
+            'tax',
+            used
+                ? used.oldValue
+                    ? t('review.checks.tax.resolved', { rate: percent(item.taxRate), old: percent(used.oldValue) })
+                    : t('review.checks.tax.resolvedMissing', { rate: percent(item.taxRate) })
+                : t('review.checks.tax.pass', { rate: percent(item.taxRate) }),
+            'pass',
+        );
+    } else if (check.taxStatus === 'MISMATCH')
         point('tax', t('review.checks.tax.mismatch', { rate: percent(item.taxRate), ours: ourRate }), 'fail');
     else if (check.taxStatus === 'MISSING_PO_TAX')
         point('tax', t('review.checks.tax.missing', { ours: ourRate }), 'fail');
