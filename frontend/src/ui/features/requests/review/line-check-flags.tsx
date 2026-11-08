@@ -55,7 +55,13 @@ export function LineStatusIcon({ check }: { check: LineCheck | undefined }) {
           : {
                 tone: 'is-warning',
                 Icon: TriangleAlert,
-                label: t(check.keptIssues.length > 0 ? 'review.checks.status.kept' : 'review.checks.status.notChecked'),
+                label: t(
+                    check.keptIssues.includes('BELOW_ONE_SHIPPER')
+                        ? 'review.checks.status.keptBelowOne'
+                        : check.keptIssues.length > 0
+                          ? 'review.checks.status.kept'
+                          : 'review.checks.status.notChecked',
+                ),
             };
     return (
         <Tooltip delay={200}>
@@ -259,7 +265,10 @@ export function LineCheckDetails({
         const mapped = decided(['MAP_PRODUCT'], item.productCode);
         point(
             'product',
-            t(mapped ? 'review.checks.product.mapped' : 'review.checks.product.pass', { name: check.productName }),
+            t(mapped ? 'review.checks.product.mapped' : 'review.checks.product.pass', {
+                name: check.productName,
+                code: item.productCode ?? '',
+            }),
             'pass',
         );
     }
@@ -268,6 +277,7 @@ export function LineCheckDetails({
     const price = formatINRAmount(item.unitPrice, 4);
     const slab = Number(check.discountPct ?? 0);
     const slabText = slab > 0 ? t('review.checks.price.slab', { discount: `${slab}%` }) : '';
+    const productUnit = check.productUom ?? '';
     if (!matched) point('price', waiting, 'skip');
     else if (check.priceStatus === 'NOT_CHECKED')
         point(
@@ -281,15 +291,19 @@ export function LineCheckDetails({
             'price',
             used
                 ? used.oldValue
-                    ? t('review.checks.price.resolved', { price, old: formatINRAmount(used.oldValue, 4) })
-                    : t('review.checks.price.resolvedMissing', { price })
+                    ? t('review.checks.price.resolved', {
+                          price,
+                          unit: productUnit,
+                          old: formatINRAmount(used.oldValue, 4),
+                      })
+                    : t('review.checks.price.resolvedMissing', { price, unit: productUnit })
                 : slab > 0
-                  ? t('review.checks.price.passDiscount', { price, discount: `${slab}%` })
-                  : t('review.checks.price.pass', { price }),
+                  ? t('review.checks.price.passDiscount', { price, unit: productUnit, discount: `${slab}%` })
+                  : t('review.checks.price.pass', { price, unit: productUnit }),
             'pass',
         );
     } else if (check.priceStatus === 'MISSING_PO_PRICE')
-        point('price', t('review.checks.price.missing', { ours }), 'fail');
+        point('price', t('review.checks.price.missing', { ours, unit: productUnit }), 'fail');
     else {
         const difference = Number(item.unitPrice) - Number(check.expectedUnitPrice);
         point(
@@ -297,6 +311,7 @@ export function LineCheckDetails({
             t(difference > 0 ? 'review.checks.price.higher' : 'review.checks.price.lower', {
                 price,
                 ours,
+                unit: productUnit,
                 slab: slabText,
                 difference: formatINRAmount(Math.abs(difference).toFixed(2)),
             }),
@@ -316,7 +331,7 @@ export function LineCheckDetails({
                 keptQuantity === 'BELOW_ONE_SHIPPER'
                     ? 'review.checks.quantity.keptBelowOne'
                     : 'review.checks.quantity.keptNotFull',
-                { quantity, size: check.shipperSize },
+                { quantity, unit: productUnit, size: check.shipperSize },
             ),
             'kept',
         );
@@ -329,10 +344,12 @@ export function LineCheckDetails({
     else if (check.quantityStatus === 'FULL_SHIPPERS') {
         const cartons = check.shipperSize ? Number(item.quantity) / check.shipperSize : 0;
         const rounded = decided(['APPLY_ROUNDED_QTY', 'ROUND_UP_TO_ONE_SHIPPER'], item.quantity);
+        const roundedKey = rounded?.action === 'ROUND_UP_TO_ONE_SHIPPER' ? 'roundedUp' : rounded ? 'rounded' : 'pass';
         point(
             'quantity',
-            t(rounded ? 'review.checks.quantity.rounded' : 'review.checks.quantity.pass', {
+            t(`review.checks.quantity.${roundedKey}`, {
                 quantity,
+                unit: productUnit,
                 count: cartons,
                 size: check.shipperSize,
                 old: rounded ? formatRequestQuantity(rounded.oldValue, null) : '',
@@ -340,12 +357,17 @@ export function LineCheckDetails({
             'pass',
         );
     } else if (check.quantityStatus === 'BELOW_ONE_SHIPPER')
-        point('quantity', t('review.checks.quantity.belowOne', { quantity, size: check.shipperSize }), 'fail');
+        point(
+            'quantity',
+            t('review.checks.quantity.belowOne', { quantity, unit: productUnit, size: check.shipperSize }),
+            'fail',
+        );
     else
         point(
             'quantity',
             t('review.checks.quantity.notFull', {
                 quantity,
+                unit: productUnit,
                 size: check.shipperSize,
                 suggested: formatRequestQuantity(check.suggestedQuantity, null),
                 count: check.shipperSize ? Number(check.suggestedQuantity) / check.shipperSize : 0,

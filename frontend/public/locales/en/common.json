@@ -438,7 +438,7 @@
         },
         "checks": {
             "title": "Product checks",
-            "verified": "Verified: product, price, quantity, unit and GST match our records",
+            "verified": "All checks passed: product, price, quantity, unit and GST match our records",
             "flags": {
                 "notChecked": "Not fully checked",
                 "notSupplied": "Not supplied",
@@ -456,46 +456,48 @@
             },
             "product": {
                 "label": "Product",
-                "missingCode": "No product code on the PO. Choose the matching product.",
-                "notSupplied": "{{code}} isn't one of our product codes",
+                "missingCode": "The PO has no product code. Choose the product this line is for.",
+                "notSupplied": "Code {{code}} isn't in our catalogue. Map it to one of our products or remove the line.",
                 "removed": "The matched product has since been deleted",
-                "pass": "Matched: {{name}}",
-                "mapped": "Matched by reviewer: {{name}}"
+                "pass": "Code {{code}} matches {{name}}",
+                "mapped": "Mapped by you to {{name}}"
             },
             "price": {
                 "label": "Price",
-                "notChecked": "Checked once the line has a quantity",
-                "pass": "{{price}} matches our price",
-                "passDiscount": "{{price}} matches our price, after the {{discount}} volume discount",
-                "higher": "PO {{price}} is {{difference}} above our price of {{ours}}{{slab}}",
-                "lower": "PO {{price}} is {{difference}} below our price of {{ours}}{{slab}}",
-                "slab": " ({{discount}} volume discount)",
-                "missing": "No price on the PO. Our price is {{ours}}.",
-                "resolved": "Our price {{price}} used (PO said {{old}})",
-                "resolvedMissing": "Our price {{price}} used (no price on the PO)"
+                "notChecked": "Waiting for a quantity and unit",
+                "pass": "{{price}} per {{unit}} matches our price",
+                "passDiscount": "{{price}} per {{unit}} matches our price with the {{discount}} volume discount",
+                "higher": "PO says {{price}}, {{difference}} above our price of {{ours}} per {{unit}}.{{slab}} Use our price or remove the line.",
+                "lower": "PO says {{price}}, {{difference}} below our price of {{ours}} per {{unit}}.{{slab}} Use our price or remove the line.",
+                "slab": " Our price includes the {{discount}} volume discount.",
+                "missing": "The PO has no price. Our price is {{ours}} per {{unit}}. Use it or remove the line.",
+                "resolved": "Changed to our price {{price}} per {{unit}} (PO said {{old}})",
+                "resolvedMissing": "Set to our price {{price}} per {{unit}} (the PO had none)"
             },
             "quantity": {
                 "label": "Quantity",
-                "notChecked": "Checked once the line has a quantity",
-                "pass_one": "{{quantity}} is 1 full carton of {{size}}",
-                "pass_other": "{{quantity}} is {{count}} full cartons of {{size}}",
-                "notFull_one": "{{quantity}} isn't full cartons of {{size}}. Nearest: {{suggested}} (1 carton).",
-                "notFull_other": "{{quantity}} isn't full cartons of {{size}}. Nearest: {{suggested}} ({{count}} cartons).",
-                "belowOne": "{{quantity}} is less than one carton of {{size}}",
-                "keptNotFull": "Kept as ordered: {{quantity}}, not full cartons of {{size}}",
-                "keptBelowOne": "Kept as ordered: {{quantity}}, less than one carton of {{size}}",
-                "rounded_one": "Rounded to {{quantity}} (1 carton of {{size}}) from {{old}}",
-                "rounded_other": "Rounded to {{quantity}} ({{count}} cartons of {{size}}) from {{old}}"
+                "notChecked": "Waiting for a quantity and unit",
+                "pass_one": "{{quantity}} {{unit}} is 1 full carton ({{size}} per carton)",
+                "pass_other": "{{quantity}} {{unit}} is {{count}} full cartons ({{size}} per carton)",
+                "notFull_one": "{{quantity}} {{unit}} isn't full cartons ({{size}} per carton). Nearest is {{suggested}} (1 carton). Round it, keep it as ordered or remove the line.",
+                "notFull_other": "{{quantity}} {{unit}} isn't full cartons ({{size}} per carton). Nearest is {{suggested}} ({{count}} cartons). Round it, keep it as ordered or remove the line.",
+                "belowOne": "{{quantity}} {{unit}} is less than one carton ({{size}} per carton). Round up to {{size}}, keep it as ordered or remove the line.",
+                "keptNotFull": "Kept as ordered: {{quantity}} {{unit}}, not full cartons ({{size}} per carton)",
+                "keptBelowOne": "Kept as ordered: {{quantity}} {{unit}}, less than one carton ({{size}} per carton)",
+                "rounded_one": "Rounded from {{old}} to {{quantity}} {{unit}} (1 carton, {{size}} per carton)",
+                "rounded_other": "Rounded from {{old}} to {{quantity}} {{unit}} ({{count}} cartons, {{size}} per carton)",
+                "roundedUp_one": "Rounded up from {{old}} to {{quantity}} {{unit}} (1 carton, {{size}} per carton)",
+                "roundedUp_other": "Rounded up from {{old}} to {{quantity}} {{unit}} ({{count}} cartons, {{size}} per carton)"
             },
             "unit": {
                 "label": "Unit",
-                "pass": "{{unit}}, our unit for this product",
-                "notChecked": "Not checked: no unit on the PO",
-                "convert": "PO orders {{ordered}}. 1 {{from}} = {{factor}} {{to}}, so {{target}}.",
+                "pass": "{{unit}} matches our unit for this product",
+                "notChecked": "Waiting for the unit",
+                "convert": "PO orders {{ordered}}. 1 {{from}} = {{factor}} {{to}}, so that is {{target}}. Confirm the conversion, convert it yourself or remove the line.",
                 "convertedPrice": "{{target}} at {{price}} each",
-                "missing": "No unit on the PO. We sell this product in {{unit}}.",
+                "missing": "The PO has no unit. We sell this product in {{unit}}. Use {{unit}}, convert it or remove the line.",
                 "converted": "Converted from {{ordered}} to {{target}}",
-                "setToOurs": "Unit set to {{unit}} (no unit on the PO)"
+                "setToOurs": "Set to {{unit}} (the PO had no unit)"
             },
             "summary": {
                 "issues_one": "{{count}} line needs attention.",
@@ -508,22 +510,23 @@
                 "resolveBeforeAccept": "Resolve the blocking issues before accepting this PO.",
                 "unsaved": "Save your changes to check the edited lines again."
             },
-            "waitingForProduct": "Not checked until the product is matched",
+            "waitingForProduct": "Waiting for a product match",
             "state": { "pass": "Passed", "fail": "Failed", "skip": "Not checked", "kept": "Kept" },
             "tax": {
                 "label": "Tax",
                 "pass": "{{rate}} GST matches our rate",
-                "mismatch": "PO shows {{rate}} GST. Our rate is {{ours}}.",
-                "missing": "No GST on the PO. Our rate is {{ours}}.",
+                "mismatch": "PO says {{rate}} GST. Our rate is {{ours}}. Use our rate or remove the line.",
+                "missing": "The PO has no GST rate. Our rate is {{ours}}. Use it or remove the line.",
                 "notChecked": "Not checked: the product has no tax rate",
-                "resolved": "Our rate {{rate}} used (PO said {{old}})",
-                "resolvedMissing": "Our rate {{rate}} used (no GST on the PO)"
+                "resolved": "Changed to our rate {{rate}} (PO said {{old}})",
+                "resolvedMissing": "Set to our rate {{rate}} (the PO had none)"
             },
             "status": {
                 "blocking_one": "{{count}} issue to resolve",
                 "blocking_other": "{{count}} issues to resolve",
-                "kept": "Resolved: quantity kept as ordered",
-                "notChecked": "Some checks are waiting for missing details"
+                "kept": "Resolved: quantity kept as ordered, not full cartons",
+                "notChecked": "Some checks haven't run yet. See the details below.",
+                "keptBelowOne": "Resolved: quantity kept as ordered, less than one carton"
             }
         },
         "conversion": {
@@ -533,11 +536,11 @@
             "confirmPriceBasis": "The quoted price is per {{unit}}.",
             "confirmed": "Conversion confirmed",
             "unitDiffers": "Unit differs",
-            "checkAfterConversion": "Checked once the unit is fixed",
+            "checkAfterConversion": "Waiting for the unit",
             "problems": {
                 "MISSING_UNIT": "Verify the order unit and enter it on this line.",
                 "MISSING_QUANTITY": "Enter a quantity greater than zero before converting.",
-                "MISSING_RULE": "PO orders in {{from}}, which isn't one of our units. Convert it to our unit.",
+                "MISSING_RULE": "PO orders in {{from}}, which isn't one of our units. Convert it to {{to}} or remove the line.",
                 "PRICE_BASIS_UNCLEAR": "Verify which unit the quoted price applies to.",
                 "UNSUPPORTED_PRECISION": "Verify the quantity and unit price. The conversion cannot be saved at the supported precision."
             },

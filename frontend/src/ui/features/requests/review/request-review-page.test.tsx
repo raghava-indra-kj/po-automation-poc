@@ -1329,7 +1329,9 @@ describe('line checks', () => {
             const details = screen.getByRole('region', { name: 'Details for line 1' });
             // Like every other issue: the checks list states the conversion, and a "Unit differs" row holds the actions.
             expect(within(details).getByRole('heading', { name: 'Product checks' })).toBeInTheDocument();
-            expect(details).toHaveTextContent('PO orders 2 cartons. 1 carton = 20 tubes, so 40 tubes at ₹420 each.');
+            expect(details).toHaveTextContent(
+                'PO orders 2 cartons. 1 carton = 20 tubes, so that is 40 tubes at ₹420 each. Confirm the conversion, convert it yourself or remove the line.',
+            );
             const row = within(details).getByRole('group', { name: 'Resolve Unit differs' });
             expect(
                 within(row)
@@ -1445,7 +1447,9 @@ describe('line checks', () => {
         renderReview();
         await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
-        expect(details).toHaveTextContent("PO orders in Box, which isn't one of our units. Convert it to our unit.");
+        expect(details).toHaveTextContent(
+            "PO orders in Box, which isn't one of our units. Convert it to Tube or remove the line.",
+        );
         const row = within(details).getByRole('group', { name: 'Resolve Unit differs' });
         expect(within(row).queryByRole('link')).not.toBeInTheDocument();
         expect(within(row).queryByRole('button', { name: /^Convert to \d/ })).not.toBeInTheDocument();
@@ -1543,7 +1547,9 @@ describe('line checks', () => {
         renderReview();
         await screen.findByRole('button', { name: 'Show details for line 1' });
 
-        const badges = screen.getAllByRole('img', { name: /^Verified: product, price, quantity, unit and GST/ });
+        const badges = screen.getAllByRole('img', {
+            name: /^All checks passed: product, price, quantity, unit and GST/,
+        });
         expect(badges).toHaveLength(1);
         const first = screen.getByRole('button', { name: 'Show details for line 1' }).closest('tr, [role="row"]');
         expect(first).toContainElement(badges[0]);
@@ -1583,7 +1589,9 @@ describe('line checks', () => {
         await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
 
         const details = screen.getByRole('region', { name: 'Details for line 1' });
-        expect(within(details).getByText('PO shows 12% GST. Our rate is 18%.')).toBeInTheDocument();
+        expect(
+            within(details).getByText('PO says 12% GST. Our rate is 18%. Use our rate or remove the line.'),
+        ).toBeInTheDocument();
         const actions = within(details).getByRole('group', { name: 'Resolve Tax mismatch' });
         expect(
             within(actions)
@@ -1591,7 +1599,7 @@ describe('line checks', () => {
                 .map((button) => button.textContent),
         ).toEqual(['Use our tax rate', 'Remove line']);
         // A line with an open tax issue is not verified.
-        expect(screen.getAllByRole('img', { name: /^Verified:/ })).toHaveLength(1);
+        expect(screen.getAllByRole('img', { name: /^All checks passed:/ })).toHaveLength(1);
     });
 
     it('says what a resolved check was changed to and what the PO said', async () => {
@@ -1628,10 +1636,10 @@ describe('line checks', () => {
         renderReview();
         await user.click(await screen.findByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
-        expect(details).toHaveTextContent('Matched by reviewer: Hair Color 1N');
-        expect(details).toHaveTextContent('Our price ₹245 used (PO said ₹260)');
-        expect(details).toHaveTextContent('Rounded to 3 (1 carton of 3) from 4');
-        expect(details).toHaveTextContent('Our rate 18% used (PO said 12%)');
+        expect(details).toHaveTextContent('Mapped by you to Hair Color 1N');
+        expect(details).toHaveTextContent('Changed to our price ₹245 per pieces (PO said ₹260)');
+        expect(details).toHaveTextContent('Rounded from 4 to 3 pieces (1 carton, 3 per carton)');
+        expect(details).toHaveTextContent('Changed to our rate 18% (PO said 12%)');
     });
 
     it('shows a kept quantity only in the expanded line, as kept rather than failed', async () => {
@@ -1652,13 +1660,15 @@ describe('line checks', () => {
         const row = (await screen.findByRole('button', { name: 'Show details for line 1' })).closest('tr')!;
         expect(row).not.toHaveTextContent(/Kept/);
         // Every line carries one status icon: here a warning for the kept quantity, a tick for the clean line.
-        expect(within(row).getByRole('img', { name: 'Resolved: quantity kept as ordered' })).toBeInTheDocument();
-        expect(screen.getAllByRole('img', { name: /^Verified:/ })).toHaveLength(1);
+        expect(
+            within(row).getByRole('img', { name: 'Resolved: quantity kept as ordered, less than one carton' }),
+        ).toBeInTheDocument();
+        expect(screen.getAllByRole('img', { name: /^All checks passed:/ })).toHaveLength(1);
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
         const quantity = within(details).getByText('Quantity', { selector: 'strong' }).closest('li')!;
         expect(quantity).toHaveClass('is-kept');
-        expect(quantity).toHaveTextContent('Kept as ordered: 3, less than one carton of 50');
+        expect(quantity).toHaveTextContent('Kept as ordered: 3 pieces, less than one carton (50 per carton)');
         expect(within(details).queryByRole('group', { name: /^Resolve/ })).not.toBeInTheDocument();
     });
 
@@ -1685,7 +1695,9 @@ describe('line checks', () => {
         expect(screen.getByRole('img', { name: '1 issue to resolve' })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         const details = screen.getByRole('region', { name: 'Details for line 1' });
-        expect(details).toHaveTextContent('No unit on the PO. We sell this product in pieces.');
+        expect(details).toHaveTextContent(
+            'The PO has no unit. We sell this product in pieces. Use pieces, convert it or remove the line.',
+        );
         const actions = within(details).getByRole('group', { name: 'Resolve Unit missing' });
         expect(
             within(actions)
@@ -1773,8 +1785,12 @@ describe('line checks', () => {
             name: 'Product checks',
         });
         // Only the checks that failed are listed, each with what the PO says and what we expect.
-        expect(first).toHaveTextContent('PO ₹245 is ₹12.25 above our price of ₹232.75 (5% volume discount)');
-        expect(first).toHaveTextContent('3 is less than one carton of 24');
+        expect(first).toHaveTextContent(
+            'PO says ₹245, ₹12.25 above our price of ₹232.75 per pieces. Our price includes the 5% volume discount. Use our price or remove the line.',
+        );
+        expect(first).toHaveTextContent(
+            '3 pieces is less than one carton (24 per carton). Round up to 24, keep it as ordered or remove the line.',
+        );
         // Every check is listed: the unit passed, so it is a point with a tick rather than missing.
         expect(within(first).getByText('Unit').closest('li')).toHaveClass('is-pass');
         expect(within(first).getByText('Price').closest('li')).toHaveClass('is-fail');
@@ -1783,11 +1799,13 @@ describe('line checks', () => {
         const second = within(screen.getByRole('region', { name: 'Details for line 2' })).getByRole('region', {
             name: 'Product checks',
         });
-        expect(second).toHaveTextContent("DEV-1 isn't one of our product codes");
+        expect(second).toHaveTextContent(
+            "Code DEV-1 isn't in our catalogue. Map it to one of our products or remove the line.",
+        );
         // With no product, the checks that need it are listed as not checked.
         expect(within(second).getByText('Product').closest('li')).toHaveClass('is-fail');
         expect(within(second).getByText('Price').closest('li')).toHaveClass('is-skip');
-        expect(second).toHaveTextContent('Not checked until the product is matched');
+        expect(second).toHaveTextContent('Waiting for a product match');
     });
 
     it('suggests the rounded-down quantity for a line that is not in full shippers', async () => {
@@ -1817,7 +1835,7 @@ describe('line checks', () => {
 
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
         expect(screen.getByRole('region', { name: 'Product checks' })).toHaveTextContent(
-            "3 isn't full cartons of 2. Nearest: 2 (1 carton).",
+            "3 pieces isn't full cartons (2 per carton). Nearest is 2 (1 carton). Round it, keep it as ordered or remove the line.",
         );
     });
 

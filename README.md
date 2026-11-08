@@ -1,13 +1,44 @@
-# Start the Application
+# Start Everything in One Go
 
-Run from the project folder:
+Run from the project folder. It builds the frontend and serves everything from one port, with no hot reload.
 
 ```powershell
 .\start.ps1
 ```
 
-Open http://localhost:5003.
-Press Ctrl+C to stop.
+Open http://localhost:5003. Press Ctrl+C to stop.
+
+# Start For First Time Backend
+
+Run in its own terminal. Configure `backend/env/.env` first (copy `backend/env/.env.example`).
+
+```powershell
+cd backend; uv sync; uv run alembic -c alembic.ini upgrade head; uv run uvicorn po_automation.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+# Start For First Time Frontend
+
+Run in a second terminal.
+
+```powershell
+cd frontend; pnpm install; pnpm dev
+```
+
+Open http://localhost:5173. The frontend proxies `/api` to the backend on port 8000.
+
+# Start Backend
+
+Run the migration only after pulling new migrations.
+
+```powershell
+cd backend; uv run uvicorn po_automation.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+# Start Frontend
+
+```powershell
+cd frontend; pnpm dev
+```
 
 ## Product images
 
