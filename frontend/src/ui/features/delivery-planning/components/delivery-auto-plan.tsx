@@ -1,4 +1,4 @@
-import { Button, Modal, ProgressBar, TextArea, Tooltip } from '@heroui/react';
+import { Button, Label, Modal, ProgressBar, Radio, RadioGroup, TextArea, Tooltip } from '@heroui/react';
 import { Check, Copy, Sparkles } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,9 @@ import { ProductImage } from '../../products/components/product-image';
 import { planDraftFromSuggestion, validatePlan, type PlanDraft } from '../delivery-plan-draft';
 
 type PlanFailure = { message: string; report: string };
+
+/** The radio value for "write my own answer"; every other value is one of the model's suggested answers. */
+const OWN_ANSWER = '__own__';
 
 /** Everything the backend said about the failure, as plain text a developer can paste into a ticket. */
 function failureReport(failure: unknown, orderId: number): string {
@@ -54,6 +57,8 @@ export function DeliveryAutoPlan({
     const [proposal, setProposal] = useState<DeliveryPlanSuggestion | null>(null);
     const [failure, setFailure] = useState<PlanFailure | null>(null);
     const [copied, setCopied] = useState(false);
+    // Per question: the chosen suggestion (or OWN_ANSWER) and the text typed as the reviewer's own answer.
+    const [choices, setChoices] = useState<string[]>([]);
     const [answers, setAnswers] = useState<string[]>([]);
     // Questions the reviewer chose to settle by planning the shipments by hand.
     const [manualIssues, setManualIssues] = useState<string[]>([]);
@@ -115,6 +120,7 @@ export function DeliveryAutoPlan({
                 throw new Error('stale');
             }
             if (result.status === 'ready') mapped(result);
+            setChoices([]);
             setAnswers([]);
             setProposal(result);
         } catch (caught) {
@@ -154,11 +160,14 @@ export function DeliveryAutoPlan({
         }
     }
 
+    // A question with suggestions is answered by the chosen one, or by the reviewer's own text.
+    const ownText = (index: number, options: string[]) => options.length === 0 || choices[index] === OWN_ANSWER;
     const answered: ReviewerAnswer[] =
         proposal?.status === 'needs_clarification'
-            ? proposal.issues.flatMap(({ question }, index) =>
-                  answers[index]?.trim() ? [{ question, answer: answers[index].trim() }] : [],
-              )
+            ? proposal.issues.flatMap(({ question, options }, index) => {
+                  const answer = (ownText(index, options) ? answers[index] : choices[index])?.trim();
+                  return answer ? [{ question, answer }] : [];
+              })
             : [];
 
     function planAgain() {
@@ -304,54 +313,78 @@ export function DeliveryAutoPlan({
                                                 <p className="po-delivery-auto-notes">{instructions}</p>
                                             </section>
                                         )}
-                                        <p>{t('deliveryPlanning.autoPlan.clarificationHelp')}</p>
-                                        <ul className="po-delivery-auto-issues">
+                                        <p className="po-delivery-auto-intro">
+                                            {t('deliveryPlanning.autoPlan.clarificationHelp', {
+                                                count: proposal.issues.length,
+                                            })}
+                                        </p>
+                                        <ol className="po-delivery-auto-issues">
                                             {proposal.issues.map(({ question, options }, index) => (
                                                 <li key={index}>
-                                                    <span>{question}</span>
+                                                    <div className="po-delivery-auto-question">
+                                                        <span className="po-delivery-auto-number" aria-hidden="true">
+                                                            {index + 1}
+                                                        </span>
+                                                        <p>{question}</p>
+                                                    </div>
                                                     {options.length > 0 && (
-                                                        <div
-                                                            className="po-delivery-auto-options"
-                                                            role="group"
+                                                        <RadioGroup
                                                             aria-label={t('deliveryPlanning.autoPlan.suggestedAnswers')}
+                                                            className="po-delivery-auto-choices"
+                                                            value={choices[index] ?? ''}
+                                                            onChange={(value) =>
+                                                                setChoices((current) => {
+                                                                    const next = [...current];
+                                                                    next[index] = value;
+                                                                    return next;
+                                                                })
+                                                            }
                                                         >
-                                                            {options.map((option) => (
-                                                                <Button
+                                                            {[...options, OWN_ANSWER].map((option) => (
+                                                                <Radio
                                                                     key={option}
-                                                                    size="sm"
-                                                                    variant="secondary"
-                                                                    onPress={() =>
-                                                                        setAnswers((current) => {
-                                                                            const next = [...current];
-                                                                            next[index] = option;
-                                                                            return next;
-                                                                        })
-                                                                    }
+                                                                    value={option}
+                                                                    className="po-delivery-auto-choice"
                                                                 >
-                                                                    {option}
-                                                                </Button>
+                                                                    <Radio.Content>
+                                                                        <Radio.Control className="po-delivery-radio-control">
+                                                                            <Radio.Indicator className="po-delivery-radio-indicator" />
+                                                                        </Radio.Control>
+                                                                        <Label>
+                                                                            {option === OWN_ANSWER
+                                                                                ? t(
+                                                                                      'deliveryPlanning.autoPlan.ownAnswer',
+                                                                                  )
+                                                                                : option}
+                                                                        </Label>
+                                                                    </Radio.Content>
+                                                                </Radio>
                                                             ))}
-                                                        </div>
+                                                        </RadioGroup>
                                                     )}
-                                                    <TextArea
-                                                        aria-label={t('deliveryPlanning.autoPlan.answerFor', {
-                                                            issue: question,
-                                                        })}
-                                                        placeholder={t('deliveryPlanning.autoPlan.answerPlaceholder')}
-                                                        rows={2}
-                                                        maxLength={500}
-                                                        value={answers[index] ?? ''}
-                                                        onChange={(event) =>
-                                                            setAnswers((current) => {
-                                                                const next = [...current];
-                                                                next[index] = event.target.value;
-                                                                return next;
-                                                            })
-                                                        }
-                                                    />
+                                                    {ownText(index, options) && (
+                                                        <TextArea
+                                                            aria-label={t('deliveryPlanning.autoPlan.answerFor', {
+                                                                issue: question,
+                                                            })}
+                                                            placeholder={t(
+                                                                'deliveryPlanning.autoPlan.answerPlaceholder',
+                                                            )}
+                                                            rows={2}
+                                                            maxLength={500}
+                                                            value={answers[index] ?? ''}
+                                                            onChange={(event) =>
+                                                                setAnswers((current) => {
+                                                                    const next = [...current];
+                                                                    next[index] = event.target.value;
+                                                                    return next;
+                                                                })
+                                                            }
+                                                        />
+                                                    )}
                                                 </li>
                                             ))}
-                                        </ul>
+                                        </ol>
                                     </>
                                 ) : (
                                     proposal?.status === 'ready' && (
@@ -459,7 +492,10 @@ export function DeliveryAutoPlan({
                                                 isDisabled={answered.length === 0}
                                                 onPress={planAgain}
                                             >
-                                                {t('deliveryPlanning.autoPlan.planAgain')}
+                                                {t('deliveryPlanning.autoPlan.planAgain', {
+                                                    answered: answered.length,
+                                                    total: proposal.issues.length,
+                                                })}
                                             </Button>
                                         </>
                                     )}
