@@ -7,7 +7,6 @@
         "node": ">=24.21.0 <25"
     },
     "scripts": {
-        "setup:project": "node scripts/setup-project.mjs",
         "dev": "vite",
         "build": "tsc -b && vite build",
         "typecheck": "tsc -b",

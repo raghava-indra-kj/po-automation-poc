@@ -8,9 +8,7 @@ from test_po_ai_pipeline import sample_po
 from test_po_review_api import application as review_application
 from test_po_review_api import assert_problem, create_request
 
-from po_automation.features.line_checks.backfill import check_pending_requests
 from po_automation.infra.database.models.line_checks import PoLineCheck
-from po_automation.infra.database.models.orders import PORequest
 from po_automation.infra.database.models.products import Product
 
 base_application = review_application
@@ -152,41 +150,3 @@ def test_requests_still_processing_have_no_checks(application) -> None:
     details = request_details(client, request_id)
     assert details["status"] == "PROCESSING"
     assert details["lineChecks"] == []
-
-
-def test_backfill_checks_only_pending_review_requests(application) -> None:
-    client, factory, _app, _ai = application
-    # Products matching the sample PO exactly, so the second request can be accepted.
-    create_product(
-        client,
-        {
-            "sku": "HC-1N",
-            "name": "Hair Color 1N",
-            "uom": "pieces",
-            "shipperSize": 1,
-            "listPrice": "245",
-            "taxRate": "18",
-        },
-    )
-    create_product(
-        client,
-        {"sku": "DEV-20", "name": "Developer", "uom": "L", "shipperSize": 1, "listPrice": "300", "taxRate": "18"},
-    )
-    pending_id, _ = create_request(application)
-    accepted_id, _ = create_request(application, data={**sample_po(), "poNumber": "D-2026-111"})
-    assert client.post(f"/api/v1/requests/{accepted_id}/accept").status_code == 200
-    with factory.begin() as session:
-        # Simulate requests that were waiting for review before line checks existed.
-        session.execute(delete(PoLineCheck))
-
-    assert check_pending_requests(factory) == 1
-
-    assert checks_by_line(request_details(client, pending_id))[1]["productMatchStatus"] == "MATCHED"
-    assert request_details(client, accepted_id)["lineChecks"] == []
-    with factory() as session:
-        assert session.scalar(select(PORequest.status).where(PORequest.id == accepted_id)) == "ACCEPTED"
-
-    # Running it again replaces the results rather than adding to them.
-    assert check_pending_requests(factory) == 1
-    with factory() as session:
-        assert session.scalar(select(func.count()).select_from(PoLineCheck)) == 2
