@@ -76,6 +76,11 @@ The storage directory can be changed with `APP_PRODUCT_IMAGE_DIR`. Keep it along
 ## Sample purchase orders
 
 Download Sample PDFs generates a fresh ZIP through `/api/v1/demo/purchase-orders.zip`.
+It contains exactly two PDFs: PO 01 is a clean five-line order; PO 02 is a seven-line review walkthrough
+with one clean line, a price/discount mismatch, case-to-bottle conversion, a packing quantity issue,
+a tax mismatch, a missing product code, and an unsupported product. Both use the same customer.
+Process PO 01 first to create the customer once, then use PO 02 for the review demonstration.
+The included `purchase-orders.md` gives the actions and expected totals without annotating the customer PDFs.
 The single source is `backend/src/po_automation/features/demo/sample-orders.json`.
 Its PO date is the template anchor. All dates use today's date in Asia/Kolkata as the reference when downloaded. Delivery dates move to weekdays, preserving the sequence of separate drops. The same resolved dates appear in headers, instructions, and the review guide.
 PO dates and illustrative buyer/supplier GST numbers appear on every PDF. The review guide in the ZIP describes the deliberate remaining discrepancies.

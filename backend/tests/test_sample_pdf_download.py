@@ -16,13 +16,16 @@ from po_automation.features.demo.sample_pdfs import file_name, generate_archive,
 
 
 @pytest.mark.parametrize("reference", [date(2026, 11, 7), date(2026, 11, 8), date(2026, 12, 31), date(2028, 2, 28)])
-def test_all_five_documents_have_current_dates_gst_and_clean_presentation(reference):
+def test_both_documents_have_current_dates_gst_and_clean_presentation(reference):
     data, orders = purchase_orders(reference)
     with ZipFile(BytesIO(generate_archive(reference))) as archive:
         names = [name for name in archive.namelist() if name.endswith(".pdf")]
         assert names == [file_name(data, order) for order in orders]
-        assert [name[:5] for name in names] == ["PO-01", "PO-02", "PO-03", "PO-04", "PO-05"]
+        assert [name[:5] for name in names] == ["PO-01", "PO-02"]
         assert "purchase-orders.md" in archive.namelist()
+        guide = archive.read("purchase-orders.md").decode()
+        assert "PO 01 first" in guide
+        assert "Expected planning result" not in guide
         for name, order in zip(names, orders, strict=True):
             reader = PdfReader(BytesIO(archive.read(name)))
             assert len(reader.pages) == 1
@@ -31,6 +34,12 @@ def test_all_five_documents_have_current_dates_gst_and_clean_presentation(refere
             assert reference.strftime("%d %b %Y") in text
             assert order.get("gstin", data["buyers"][order["buyer"]]["gstin"]) in text
             assert data["supplier"]["gstin"] in text
+            if order["id"] == "01":
+                assert "155,460.00" in text and "183,442.80" in text
+            else:
+                assert "193,650.00" in text and "225,627.00" in text
+                assert "Industrial cleaning cloths" in text
+                assert "Product code 2789092" not in text
             assert " ".join(order["instructions"].split()) in text
             dates = re.findall(r"\b\d{1,2} [A-Z][a-z]{2} \d{4}\b", order["instructions"])
             assert dates

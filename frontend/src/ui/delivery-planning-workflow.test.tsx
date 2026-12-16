@@ -18,7 +18,7 @@ import {
 import { getOrder, listOrders } from '@/infra/api/po-automation/orders';
 import { getRequest } from '@/infra/api/po-automation/requests';
 import translations from '../../public/locales/en/common.json';
-import demoSamples from '../../../backend/src/po_automation/features/demo/sample-orders.json';
+import demoSamples from '../../../backend/tests/fixtures/delivery-orders.json';
 import { appRouteObjects } from './app-routes';
 import { poQueryKeys } from './query/po-query-keys';
 

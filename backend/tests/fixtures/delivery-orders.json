@@ -1,0 +1,709 @@
+{
+  "poDate": "2026-11-09",
+  "currency": "INR",
+  "taxRate": 18,
+  "paymentTerms": "Net 30 days from invoice date.",
+  "notes": "Quote the PO reference on the delivery challan and invoice.",
+  "supplier": {
+    "name": "Henkel Adhesives Technologies India Private Limited",
+    "address": "401, B Wing, 4th Floor, Tower 1\nL&T Seawoods Grand Central, Seawoods\nNavi Mumbai, Maharashtra 400706",
+    "gstin": "27ABCDE6789L1ZT"
+  },
+  "buyers": {
+    "deccan": {
+      "id": "C10001",
+      "name": "Deccan Fastening Solutions Pvt Ltd",
+      "shipTo": "Deccan Fastening - Peenya Warehouse",
+      "address": "No. 14, 3rd Phase, Peenya Industrial Area\nBengaluru, Karnataka 560058",
+      "gstin": "29ABCDE1234F1ZW"
+    },
+    "konkan": {
+      "id": "C10002",
+      "name": "Konkan Auto Components Ltd",
+      "shipTo": "Konkan Auto Components - Chakan Plant",
+      "address": "Plot B-9, Chakan MIDC Phase I\nPune district, Maharashtra 410501",
+      "gstin": "27ABCDE2345G1ZS"
+    },
+    "coromandel": {
+      "id": "C10005",
+      "name": "Coromandel Modern Trade LLP",
+      "shipTo": "Coromandel Modern Trade - Sriperumbudur DC",
+      "address": "Plot 88, SIPCOT Industrial Park\nSriperumbudur, Kancheepuram district, Tamil Nadu 602105",
+      "gstin": "33ABCDE4567J1ZG"
+    }
+  },
+  "products": {
+    "1335884": {
+      "name": "LOCTITE 243 medium-strength threadlocker",
+      "size": "50 mL",
+      "unit": "Bottle",
+      "perShipper": 10
+    },
+    "848742": {
+      "name": "LOCTITE 577 pipe thread sealant",
+      "size": "50 mL",
+      "unit": "Bottle",
+      "perShipper": 10
+    },
+    "135462": {
+      "name": "LOCTITE 454 instant adhesive gel",
+      "size": "20 g",
+      "unit": "Tube",
+      "perShipper": 20
+    },
+    "1669715": {
+      "name": "LOCTITE 401 general-purpose instant adhesive",
+      "size": "20 g",
+      "unit": "Bottle",
+      "perShipper": 20
+    },
+    "1367281": {
+      "name": "LOCTITE 263 red high-strength threadlocker",
+      "size": "50 mL",
+      "unit": "Bottle",
+      "perShipper": 10
+    },
+    "271857": {
+      "name": "LOCTITE 460 low-odour instant adhesive",
+      "size": "20 g",
+      "unit": "Bottle",
+      "perShipper": 20
+    },
+    "2789092": {
+      "name": "TEROSON BOND 180 TRUE PRIMERLESS windscreen adhesive",
+      "size": "310 mL",
+      "unit": "Cartridge",
+      "perShipper": 12
+    },
+    "2969712": {
+      "name": "TEROSON MS 934 clear polymer sealant",
+      "size": "310 mL",
+      "unit": "Cartridge",
+      "perShipper": 12
+    },
+    "1511183": {
+      "name": "LOCTITE 263 red high-strength threadlocker",
+      "size": "250 mL",
+      "unit": "Bottle",
+      "perShipper": 10
+    },
+    "446180": {
+      "name": "TECHNOMELT SUPRA 100 hot-melt adhesive",
+      "size": "25 kg bag-in-box",
+      "unit": "KG",
+      "perShipper": 25
+    }
+  },
+  "orders": [
+    {
+      "id": "01",
+      "buyer": "deccan",
+      "scenario": "Clean order, single shipment",
+      "deliveryDate": "2026-11-17",
+      "lines": [
+        {
+          "sku": "1335884",
+          "qty": 40,
+          "pricePaise": 70000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "1335884",
+            "qty": 40
+          }
+        },
+        {
+          "sku": "1367281",
+          "qty": 20,
+          "pricePaise": 85000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "1367281",
+            "qty": 20
+          }
+        },
+        {
+          "sku": "848742",
+          "qty": 30,
+          "pricePaise": 71000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "848742",
+            "qty": 30
+          }
+        },
+        {
+          "sku": "1669715",
+          "qty": 100,
+          "pricePaise": 41160,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "1669715",
+            "qty": 100
+          }
+        },
+        {
+          "sku": "135462",
+          "qty": 40,
+          "pricePaise": 120000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "135462",
+            "qty": 40
+          }
+        }
+      ],
+      "instructions": "Deliver the complete order to the Peenya warehouse on 17 Nov 2026 between 09:00 and 12:00. All lines must arrive together. Partial deliveries are not accepted.",
+      "review": "Every line matches the product master, including the 2% quantity discount on line 4. Create the customer, then accept the PO as sent.",
+      "plan": {
+        "label": "Single shipment",
+        "reason": "The customer requires all lines in the same delivery.",
+        "deliveries": [
+          {
+            "date": "2026-11-17",
+            "window": "09:00–12:00",
+            "quantities": [
+              40,
+              20,
+              30,
+              100,
+              40
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "02",
+      "buyer": "konkan",
+      "scenario": "Price and tax checks, two shipments",
+      "deliveryDate": "2026-11-24",
+      "lines": [
+        {
+          "sku": "1367281",
+          "qty": 60,
+          "pricePaise": 85000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "1367281",
+            "qty": 60
+          }
+        },
+        {
+          "sku": "1511183",
+          "qty": 20,
+          "pricePaise": 245000,
+          "flags": [
+            "PRICE_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "PRICE_MISMATCH",
+              "action": "USE_OUR_PRICE"
+            }
+          ],
+          "accepted": {
+            "sku": "1511183",
+            "qty": 20
+          }
+        },
+        {
+          "sku": "271857",
+          "qty": 120,
+          "pricePaise": 220000,
+          "flags": [
+            "PRICE_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "PRICE_MISMATCH",
+              "action": "USE_OUR_PRICE"
+            }
+          ],
+          "accepted": {
+            "sku": "271857",
+            "qty": 120
+          }
+        },
+        {
+          "sku": "2789092",
+          "qty": 48,
+          "pricePaise": 40000,
+          "taxRate": 12,
+          "flags": [
+            "TAX_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "TAX_MISMATCH",
+              "action": "USE_OUR_TAX_RATE"
+            }
+          ],
+          "accepted": {
+            "sku": "2789092",
+            "qty": 48
+          }
+        },
+        {
+          "sku": "2969712",
+          "qty": 24,
+          "pricePaise": 125000,
+          "taxRate": null,
+          "flags": [
+            "MISSING_PO_TAX"
+          ],
+          "resolve": [
+            {
+              "issue": "MISSING_PO_TAX",
+              "action": "USE_OUR_TAX_RATE"
+            }
+          ],
+          "accepted": {
+            "sku": "2969712",
+            "qty": 24
+          }
+        }
+      ],
+      "instructions": "Two receiving slots are booked at the Chakan plant. On 17 Nov 2026 deliver 30 bottles of line 1, 20 bottles of line 2 and 24 cartridges of line 4. On 24 Nov 2026 deliver 30 bottles of line 1, 120 bottles of line 3, 24 cartridges of line 4 and 24 cartridges of line 5.",
+      "review": "Line 2 is priced below our list price and line 3 misses the 2% discount for 120 bottles: use our prices (₹2,550 and ₹2,156). Line 4 is printed at 12% GST and line 5 has no GST: use our 18% on both. Create the customer.",
+      "plan": {
+        "label": "Two shipments",
+        "reason": "The customer booked two receiving slots and gave the quantities for each.",
+        "deliveries": [
+          {
+            "date": "2026-11-17",
+            "quantities": [
+              30,
+              20,
+              0,
+              24,
+              0
+            ]
+          },
+          {
+            "date": "2026-11-24",
+            "quantities": [
+              30,
+              0,
+              120,
+              24,
+              24
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "03",
+      "buyer": "coromandel",
+      "scenario": "Units and quantities, two shipments",
+      "deliveryDate": "2026-11-25",
+      "lines": [
+        {
+          "sku": "1335884",
+          "qty": 5,
+          "pricePaise": 700000,
+          "unit": "CS",
+          "flags": [
+            "UNIT_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "UNIT_MISMATCH",
+              "action": "CONFIRM_CONVERSION"
+            }
+          ],
+          "accepted": {
+            "sku": "1335884",
+            "qty": 50
+          }
+        },
+        {
+          "sku": "1669715",
+          "qty": 200,
+          "pricePaise": 41160,
+          "unit": "Nos",
+          "flags": [
+            "UNIT_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "UNIT_MISMATCH",
+              "action": "CONFIRM_CONVERSION"
+            }
+          ],
+          "accepted": {
+            "sku": "1669715",
+            "qty": 200
+          }
+        },
+        {
+          "sku": "848742",
+          "qty": 56,
+          "pricePaise": 71000,
+          "flags": [
+            "NOT_FULL_SHIPPERS"
+          ],
+          "resolve": [
+            {
+              "issue": "NOT_FULL_SHIPPERS",
+              "action": "APPLY_ROUNDED_QTY"
+            }
+          ],
+          "accepted": {
+            "sku": "848742",
+            "qty": 50
+          }
+        },
+        {
+          "sku": "135462",
+          "qty": 10,
+          "pricePaise": 120000,
+          "flags": [
+            "BELOW_ONE_SHIPPER"
+          ],
+          "resolve": [
+            {
+              "issue": "BELOW_ONE_SHIPPER",
+              "action": "ROUND_UP_TO_ONE_SHIPPER"
+            }
+          ],
+          "accepted": {
+            "sku": "135462",
+            "qty": 20
+          }
+        },
+        {
+          "sku": "2789092",
+          "qty": 3,
+          "pricePaise": 480000,
+          "unit": "Box",
+          "flags": [
+            "UNIT_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "UNIT_MISMATCH",
+              "action": "CONVERT_TO_OUR_UNIT",
+              "targetUnit": "Cartridge",
+              "targetQuantity": "36",
+              "note": "Customer box = 12 cartridges."
+            }
+          ],
+          "accepted": {
+            "sku": "2789092",
+            "qty": 36
+          }
+        },
+        {
+          "sku": "2969712",
+          "qty": 36,
+          "pricePaise": 125000,
+          "unit": "",
+          "flags": [
+            "MISSING_UNIT"
+          ],
+          "resolve": [
+            {
+              "issue": "MISSING_UNIT",
+              "action": "USE_OUR_UNIT"
+            }
+          ],
+          "accepted": {
+            "sku": "2969712",
+            "qty": 36
+          }
+        }
+      ],
+      "instructions": "Split the order into two deliveries in full cartons only: about half of each line on 18 Nov 2026 and the balance on 25 Nov 2026.",
+      "review": "Every line fails. Confirm 5 CS as 50 bottles at ₹700 and 200 Nos as 200 bottles. Round line 3 down from 56 to 50 bottles (cartons of 10) and line 4 up from 10 to one carton of 20 tubes. Box is not one of our units for line 5: convert it to 36 cartridges (₹400 each). Line 6 has no unit: use our unit, Cartridge. Create the customer.",
+      "plan": {
+        "label": "Two shipments",
+        "reason": "Two deliveries in full cartons, about half of each line in each, planned in our units after conversion and rounding.",
+        "deliveries": [
+          {
+            "date": "2026-11-18",
+            "quantities": [
+              30,
+              100,
+              30,
+              20,
+              24,
+              24
+            ]
+          },
+          {
+            "date": "2026-11-25",
+            "quantities": [
+              20,
+              100,
+              20,
+              0,
+              12,
+              12
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "04",
+      "buyer": "konkan",
+      "scenario": "Returning customer, new address, three shipments",
+      "deliveryDate": "2026-11-30",
+      "shipTo": {
+        "name": "Konkan Auto Components - Ranjangaon Plant",
+        "address": "Plot D-4, Ranjangaon MIDC\nShirur, Pune district, Maharashtra 412220"
+      },
+      "lines": [
+        {
+          "sku": "446180",
+          "qty": 20,
+          "pricePaise": 1225000,
+          "unit": "BAG",
+          "flags": [
+            "UNIT_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "UNIT_MISMATCH",
+              "action": "CONFIRM_CONVERSION"
+            }
+          ],
+          "accepted": {
+            "sku": "446180",
+            "qty": 500
+          }
+        },
+        {
+          "sku": "2789092",
+          "qty": 72,
+          "pricePaise": 40000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "2789092",
+            "qty": 72
+          }
+        },
+        {
+          "sku": "2969712",
+          "qty": 36,
+          "pricePaise": 125000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "2969712",
+            "qty": 36
+          }
+        },
+        {
+          "sku": "1669715",
+          "qty": 500,
+          "pricePaise": 40320,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "1669715",
+            "qty": 500
+          }
+        },
+        {
+          "sku": "1335884",
+          "qty": 30,
+          "pricePaise": 70000,
+          "unit": "Pcs",
+          "flags": [
+            "UNIT_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "UNIT_MISMATCH",
+              "action": "CONFIRM_CONVERSION"
+            }
+          ],
+          "accepted": {
+            "sku": "1335884",
+            "qty": 30
+          }
+        }
+      ],
+      "instructions": "Arrange three deliveries to the Ranjangaon plant. On 16 Nov 2026 deliver 200 kg of line 1, 24 cartridges of line 2, 12 cartridges of line 3, 200 bottles of line 4 and 10 bottles of line 5. On 23 Nov 2026 deliver 150 kg of line 1, 24 cartridges of line 2, 12 cartridges of line 3, 160 bottles of line 4 and 10 bottles of line 5. On 30 Nov 2026 deliver 150 kg of line 1, 24 cartridges of line 2, 12 cartridges of line 3, 140 bottles of line 4 and 10 bottles of line 5.",
+      "review": "Konkan links automatically by GSTIN once PO 02 has created it; add the new Ranjangaon address. Confirm 20 BAG as 500 kg at ₹490 (2% for 500 kg) and 30 Pcs as 30 bottles. Line 4 already has the 4% discount for 500 bottles.",
+      "plan": {
+        "label": "Three shipments",
+        "reason": "The buyer gave the quantities for three receiving dates at the new Ranjangaon plant.",
+        "deliveries": [
+          {
+            "date": "2026-11-16",
+            "quantities": [
+              200,
+              24,
+              12,
+              200,
+              10
+            ]
+          },
+          {
+            "date": "2026-11-23",
+            "quantities": [
+              150,
+              24,
+              12,
+              160,
+              10
+            ]
+          },
+          {
+            "date": "2026-11-30",
+            "quantities": [
+              150,
+              24,
+              12,
+              140,
+              10
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "05",
+      "buyer": "konkan",
+      "gstin": "27ABCDE2345G1ZX",
+      "scenario": "Manual customer and address linking, products and missing price, single shipment",
+      "deliveryDate": "2026-11-20",
+      "shipTo": {
+        "name": "Konkan Auto Components, Ranjangaon Plant",
+        "address": "Plot No. D4, MIDC Ranjangaon\nShirur Taluka, Pune 412220"
+      },
+      "customer": {
+        "link": "konkan",
+        "address": "Ranjangaon"
+      },
+      "lines": [
+        {
+          "sku": "1335884",
+          "qty": 30,
+          "pricePaise": 70000,
+          "code": null,
+          "name": "Loctite 243 threadlocker",
+          "flags": [
+            "MISSING_CODE"
+          ],
+          "resolve": [
+            {
+              "issue": "MISSING_CODE",
+              "action": "MAP_PRODUCT",
+              "mapTo": "1335884"
+            }
+          ],
+          "accepted": {
+            "sku": "1335884",
+            "qty": 30
+          }
+        },
+        {
+          "sku": "848742",
+          "qty": 20,
+          "pricePaise": 71000,
+          "code": "LT-5772",
+          "name": "Loctite 577 thread sealant",
+          "flags": [
+            "NOT_SUPPLIED"
+          ],
+          "resolve": [
+            {
+              "issue": "NOT_SUPPLIED",
+              "action": "MAP_PRODUCT",
+              "mapTo": "848742"
+            }
+          ],
+          "accepted": {
+            "sku": "848742",
+            "qty": 20
+          }
+        },
+        {
+          "sku": null,
+          "qty": 10,
+          "pricePaise": 65000,
+          "code": "HY-UB100",
+          "name": "Hylomar Universal Blue gasket compound",
+          "size": "100 g",
+          "unit": "Tube",
+          "flags": [
+            "NOT_SUPPLIED"
+          ],
+          "resolve": [
+            {
+              "issue": "NOT_SUPPLIED",
+              "action": "REMOVE_LINE",
+              "note": "Not a Henkel product."
+            }
+          ],
+          "accepted": null
+        },
+        {
+          "sku": "1367281",
+          "qty": 40,
+          "pricePaise": null,
+          "flags": [
+            "MISSING_PO_PRICE"
+          ],
+          "resolve": [
+            {
+              "issue": "MISSING_PO_PRICE",
+              "action": "USE_OUR_PRICE"
+            }
+          ],
+          "accepted": {
+            "sku": "1367281",
+            "qty": 40
+          }
+        },
+        {
+          "sku": "1511183",
+          "qty": 15,
+          "pricePaise": 255000,
+          "flags": [
+            "NOT_FULL_SHIPPERS"
+          ],
+          "resolve": [
+            {
+              "issue": "NOT_FULL_SHIPPERS",
+              "action": "KEEP_AS_ORDERED",
+              "note": "Buyer needs exactly 15 for a maintenance shutdown."
+            }
+          ],
+          "accepted": {
+            "sku": "1511183",
+            "qty": 15
+          }
+        }
+      ],
+      "instructions": "Deliver the complete order together to the Ranjangaon plant by 20 Nov 2026. Partial deliveries are not accepted.",
+      "review": "The GSTIN is mistyped (the last letter should be S), so link the PO to Konkan, then link the address to Ranjangaon, one of Konkan's two addresses. Map line 1 (no code) to LOCTITE 243 (1335884) and line 2 (the customer's code LT-5772) to LOCTITE 577 (848742). Remove line 3, which we do not supply. Line 4 has no price: use our price of ₹850. Keep 15 bottles on line 5 as ordered.",
+      "plan": {
+        "label": "Single shipment",
+        "reason": "The customer wants the complete order together. A line kept as ordered may ship in part cartons.",
+        "deliveries": [
+          {
+            "date": "2026-11-20",
+            "quantities": [
+              30,
+              20,
+              40,
+              15
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

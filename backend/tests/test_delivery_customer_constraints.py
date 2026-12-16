@@ -11,7 +11,7 @@ from po_automation.features.delivery_plans.customer_constraints import (
 )
 from po_automation.features.delivery_plans.suggestion_contracts import AIReadySuggestion, SuggestionContext
 
-_FIXTURE = Path(__file__).resolve().parents[1] / "src/po_automation/features/demo/sample-orders.json"
+_FIXTURE = Path(__file__).resolve().parent / "fixtures/delivery-orders.json"
 
 
 def _case(number: str, *, deliveries=None) -> tuple[SuggestionContext, AIReadySuggestion]:

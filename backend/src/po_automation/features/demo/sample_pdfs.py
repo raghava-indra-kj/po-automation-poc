@@ -248,15 +248,7 @@ def _guide_entry(data: dict, order: dict) -> list[str]:
     entry = [f"## PO {order['id']} - {order['scenario']}", order["review"], ""]
     if steps:
         entry += [*steps, ""]
-    entry += [f"Expected planning result: {order['plan']['label']}. {order['plan']['reason']}", ""]
-    lines = accepted_lines(order)
-    for delivery in order["plan"]["deliveries"]:
-        quantities = [
-            f"line {number}: {quantity} {data['products'][accepted['sku']]['unit']}"
-            for (number, accepted), quantity in zip(lines, delivery["quantities"], strict=True)
-            if quantity
-        ]
-        entry.append(f"- {delivery['date']}: {', '.join(quantities)}")
+    entry += ["After resolving the checks, review the recalculated totals and accept the order."]
     return [*entry, ""]
 
 
@@ -269,7 +261,16 @@ def generate_archive(reference: date) -> bytes:
         "",
         "GST numbers and business records in this sample set are illustrative and are not verified registrations.",
         "Reset Demo Data removes all customers, so the first PO from each customer asks to create it.",
-        "Process PO 02 before PO 05: PO 05 is the same customer ordering for a new address.",
+        "Process PO 01 first: create Deccan and its address, then accept the clean order.",
+        "PO 02 uses the same customer and address, so the walkthrough can focus on line review.",
+        "Quantity reductions and removal of unsupported products are demo decisions; confirm them with the buyer in real use.",
+        "Prices are illustrative INR per printed unit before GST. CS means case; line 3 of PO 02 has 20 bottles per case.",
+        "",
+        "## Totals to verify",
+        "| Order | Printed subtotal | Printed tax | Printed total | Total after the documented review |",
+        "|---|---:|---:|---:|---:|",
+        "| PO 01 | 155,460.00 | 27,982.80 | 183,442.80 | 183,442.80 |",
+        "| PO 02 | 193,650.00 | 31,977.00 | 225,627.00 | 219,362.00 |",
         "",
         "## Customer reference data",
         "| Customer | GSTIN | Default delivery address |",

@@ -4,9 +4,11 @@ Each PO is read as the AI would read its PDF, so the line checks raise exactly t
 promises. Provider responses are controlled so these acceptance tests remain deterministic.
 """
 
+import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
@@ -17,13 +19,22 @@ from test_po_review_api import create_request
 from test_resolutions_api import resolved
 
 import po_automation.features.delivery_plans.service as planning_module
+from po_automation.features.demo import sample_pdfs
 from po_automation.features.demo.catalog import _CATALOG
-from po_automation.features.demo.sample_pdfs import accepted_lines, file_name, generate_archive, purchase_orders
+from po_automation.features.demo.sample_pdfs import accepted_lines, file_name, generate_archive
 
 application = review_application
 REFERENCE = date(2026, 11, 9)
-DATA, ORDERS_LIST = purchase_orders(REFERENCE)
+LEGACY_SOURCE = Path(__file__).parent / "fixtures/delivery-orders.json"
+DATA = json.loads(LEGACY_SOURCE.read_text(encoding="utf-8"))
+ORDERS_LIST = DATA["orders"]
 ORDERS = {order["id"]: order for order in ORDERS_LIST}
+
+
+@pytest.fixture(autouse=True)
+def legacy_samples(monkeypatch):
+    """Keep shipment regression coverage independent of the public sample selection."""
+    monkeypatch.setattr(sample_pdfs, "SOURCE", LEGACY_SOURCE)
 
 
 def extracted(order: dict) -> dict:
