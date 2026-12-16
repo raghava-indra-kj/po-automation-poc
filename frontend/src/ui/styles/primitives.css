@@ -1,0 +1,18 @@
+:root {
+    --font-dm-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    /* Original WMN blue scale: all primary treatments share this source. */
+    --color-primary-50: oklch(0.949 0.024 278.41);
+    --color-primary-100: oklch(0.897 0.05 276.68);
+    --color-primary-200: oklch(0.805 0.098 273.81);
+    --color-primary-300: oklch(0.705 0.153 269.43);
+    --color-primary-400: oklch(0.604 0.215 262.83);
+    --color-primary-500: oklch(0.505 0.204 259.96);
+    --color-primary-600: oklch(0.43 0.174 260.01);
+    --color-primary-700: oklch(0.36 0.145 260);
+    --color-primary-800: oklch(0.29 0.117 259.84);
+    --color-primary-900: oklch(0.211 0.084 259.65);
+    --color-primary-950: oklch(0.167 0.067 259.84);
+    --color-primary: var(--color-primary-500);
+    --color-on-primary: #ffffff;
+}

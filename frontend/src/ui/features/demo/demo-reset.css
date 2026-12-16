@@ -1,0 +1,116 @@
+/* Reset uses independent modal header/body/footer padding, keeping dividers full width. */
+.po-demo-modal-dialog {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--po-list-card-radius, 12px);
+}
+.po-demo-modal-dialog .po-demo-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-direction: row;
+    min-height: 44px;
+    gap: 12px;
+    margin: 0;
+    padding: 8px 20px;
+    border-bottom: 1px solid var(--separator);
+}
+.po-demo-modal-header .modal__heading {
+    font-size: 16px;
+    font-weight: 600;
+}
+.po-demo-modal-header .modal__close-trigger {
+    position: static;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+    border-radius: var(--po-list-control-radius, 8px);
+}
+.po-demo-modal-dialog .po-demo-modal-body {
+    margin: 0;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.po-demo-modal-dialog .po-demo-modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 20px;
+    background: var(--surface-secondary);
+    border-top: 1px solid var(--separator);
+}
+.po-demo-modal-footer .button {
+    border-radius: var(--po-list-control-radius, 8px);
+}
+.po-demo-confirmation {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.po-demo-confirmation p {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 14px;
+    line-height: 1.55;
+}
+.po-demo-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 12px;
+    border: 1px solid color-mix(in oklch, var(--danger) 28%, var(--border));
+    border-radius: 9px;
+    background: color-mix(in oklch, var(--danger) 6%, var(--surface));
+}
+.po-demo-error > svg {
+    flex: 0 0 auto;
+    color: var(--danger);
+}
+.po-demo-error p {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 12px;
+    line-height: 1.55;
+}
+.po-demo-result {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.po-demo-result-heading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--foreground);
+}
+.po-demo-result-heading > svg {
+    flex: 0 0 auto;
+    color: var(--success);
+}
+.po-demo-result-heading.is-warning > svg {
+    color: var(--warning);
+}
+.po-demo-result-heading strong {
+    font-size: 14px;
+}
+.po-demo-result > p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+@media (max-width: 540px) {
+    .po-demo-modal-dialog .po-demo-modal-header,
+    .po-demo-modal-dialog .po-demo-modal-body,
+    .po-demo-modal-dialog .po-demo-modal-footer {
+        padding-inline: 16px;
+    }
+}

@@ -1,0 +1,312 @@
+/* Shared business surfaces. Outer cards have no padding: header/body/footer own it. */
+.po-feature-placeholder {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-height: 92px;
+    padding: 18px 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgb(22 30 63 / 3%);
+}
+.po-feature-placeholder-icon {
+    display: grid;
+    flex: 0 0 46px;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    color: var(--accent);
+    background: color-mix(in oklch, var(--accent) 9%, var(--surface));
+    border-radius: 13px;
+}
+.po-feature-placeholder-copy {
+    min-width: 0;
+}
+.po-feature-placeholder h2 {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+}
+.po-feature-placeholder p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+}
+@media (max-width: 480px) {
+    .po-feature-placeholder {
+        align-items: flex-start;
+        padding: 17px;
+    }
+}
+.po-section-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    color: var(--surface-foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    box-shadow: 0 2px 12px rgb(18 26 52 / 4%);
+}
+
+.po-section-card > .po-section-card-header {
+    --po-section-tone: var(--accent);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 15px 20px;
+    background: color-mix(in oklch, var(--po-section-tone) 5%, var(--surface));
+    border-bottom: 1px solid var(--separator);
+}
+
+.po-section-card-header--success {
+    --po-section-tone: var(--success);
+}
+.po-section-card-header--warning {
+    --po-section-tone: var(--warning);
+}
+.po-section-card-header--danger {
+    --po-section-tone: var(--danger);
+}
+.po-section-card-header--neutral {
+    --po-section-tone: var(--muted);
+}
+
+.po-section-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.po-section-card-icon {
+    display: grid;
+    flex: 0 0 34px;
+    place-items: center;
+    height: 34px;
+    color: color-mix(in oklch, var(--po-section-tone) 75%, var(--foreground));
+    background: color-mix(in oklch, var(--po-section-tone) 12%, var(--surface));
+    border-radius: 9px;
+}
+
+.po-section-card-heading-text {
+    min-width: 0;
+}
+.po-section-card .po-section-card-title {
+    margin: 0;
+    color: var(--surface-foreground);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+}
+.po-section-card .po-section-card-description {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+.po-section-card-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.po-section-card > .po-section-card-body {
+    display: block;
+    width: 100%;
+    padding: 18px 20px;
+}
+
+.po-section-card > .po-section-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    width: 100%;
+    padding: 14px 20px;
+    background: var(--surface);
+    border-top: 1px solid var(--separator);
+}
+
+.po-entity-avatar-frame {
+    display: inline-flex;
+    flex: 0 0 auto;
+    line-height: 1;
+}
+.po-entity-avatar .po-entity-avatar-fallback {
+    color: color-mix(in oklch, var(--accent) 70%, var(--foreground));
+    background: linear-gradient(
+        135deg,
+        color-mix(in oklch, var(--accent) 11%, var(--surface)),
+        color-mix(in oklch, var(--accent) 22%, var(--surface))
+    );
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.po-source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 550;
+}
+.po-status-chip {
+    white-space: nowrap;
+    font-weight: 600;
+}
+.po-status-chip svg {
+    flex: 0 0 auto;
+}
+.po-status-chip-spinner {
+    animation: po-status-chip-spin 1.2s linear infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+@keyframes po-status-chip-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .po-status-chip-spinner {
+        animation: none;
+    }
+}
+
+.po-detail-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+.po-detail-field-label {
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+.po-detail-field-value {
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 550;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.po-feedback-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 20px;
+    color: var(--foreground);
+    text-align: center;
+}
+.po-feedback-state-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    color: var(--muted);
+    background: var(--surface-secondary);
+    border-radius: 12px;
+}
+.po-feedback-state-error .po-feedback-state-icon {
+    color: var(--danger);
+    background: color-mix(in oklch, var(--danger) 9%, var(--surface));
+}
+.po-feedback-state-title {
+    margin: 12px 0 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+.po-feedback-state-description {
+    max-width: 42ch;
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+.po-feedback-state-action {
+    margin-top: 16px;
+}
+
+@media (max-width: 480px) {
+    .po-section-card > .po-section-card-header {
+        padding: 13px 15px;
+    }
+    .po-section-card > .po-section-card-body {
+        padding: 16px 15px;
+    }
+    .po-section-card > .po-section-card-footer {
+        padding: 12px 15px;
+    }
+}
+
+/* Page actions align to the title without making empty action regions on other screens. */
+.po-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+}
+.po-page-header-copy {
+    min-width: 0;
+}
+.po-page-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+}
+@media (max-width: 480px) {
+    .po-page-header-actions {
+        width: 100%;
+    }
+}
+
+/* Non-blocking background-refresh failure: cached server rows remain visible. */
+.po-query-refresh-notice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    color: var(--foreground);
+    background: color-mix(in oklch, var(--warning) 7%, var(--surface));
+    border: 1px solid color-mix(in oklch, var(--warning) 28%, var(--border));
+    border-radius: 10px;
+    font-size: 12.5px;
+}
+.po-query-refresh-notice > svg {
+    flex: 0 0 auto;
+    color: color-mix(in oklch, var(--warning) 82%, var(--foreground));
+}
+.po-query-refresh-notice > span {
+    flex: 1 1 220px;
+}
+/* Money totals: the paise are smaller and muted, so the rupee amount reads first. */
+.po-money {
+    font-variant-numeric: tabular-nums;
+}
+.po-money-paise {
+    font-size: 0.78em;
+    font-weight: 500;
+    color: var(--muted);
+}

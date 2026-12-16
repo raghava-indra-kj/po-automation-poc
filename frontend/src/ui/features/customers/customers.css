@@ -1,0 +1,35 @@
+/* Address rows in the customer form; everything else reuses the product master styles. */
+.po-customers-address {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--separator);
+    border-radius: 8px;
+}
+.po-customers-address-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.po-customers-address-header strong {
+    flex: 1;
+    font-size: 12.5px;
+    font-weight: 650;
+}
+/* Location name, then the full address as printed on purchase orders, each across the card. */
+.po-customers-address-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px 14px;
+}
+.po-customers-address-full {
+    grid-column: 1 / -1;
+}
+.po-customers-default {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    cursor: pointer;
+}

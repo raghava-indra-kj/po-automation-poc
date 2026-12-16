@@ -1,0 +1,280 @@
+.po-contact-page {
+    min-height: 100dvh;
+    background: #f6f8fb;
+    color: #17263c;
+}
+.po-contact-header {
+    min-height: var(--po-shell-topbar-height);
+    padding-right: 16px;
+}
+.po-contact-main {
+    max-width: 760px;
+    margin: 28px auto 36px;
+    padding: 0 20px;
+}
+.po-contact-intro {
+    margin-bottom: 20px;
+}
+.po-contact-intro h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    font-weight: 650;
+    letter-spacing: -0.5px;
+}
+.po-contact-intro p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #607086;
+}
+.po-contact-form {
+    border: 1px solid #dfe5ed;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+}
+.po-contact-form > fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+.po-contact-form-section {
+    padding: 20px 24px;
+    border-bottom: 1px solid #e8edf3;
+}
+.po-contact-form-section h2 {
+    margin: 0 0 16px;
+    font-size: 15px;
+    font-weight: 650;
+}
+.po-contact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+.po-contact-wide {
+    grid-column: 1 / -1;
+}
+.po-contact-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.po-contact-field > label {
+    font-size: 13px;
+    color: #33435a;
+    font-weight: 500;
+}
+.po-contact-required {
+    color: #dd4242;
+}
+.po-contact-field .po-contact-control {
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid #d9e0e9;
+    border-radius: 8px;
+    background: #fff;
+    color: #17263c;
+    box-shadow: none;
+    font-size: 14px;
+}
+.po-contact-field input.po-contact-control {
+    height: 42px;
+    padding: 9px 12px;
+}
+.po-contact-field textarea.po-contact-control {
+    padding: 10px 12px;
+    resize: vertical;
+}
+.po-contact-field .po-contact-control:focus-visible {
+    outline: 2px solid #005bd9;
+    outline-offset: 1px;
+}
+.po-contact-field .po-contact-control[aria-invalid='true'] {
+    border-color: #d74747;
+}
+.po-contact-field .po-contact-control:disabled {
+    background: #f7f8fa;
+    color: #758294;
+}
+.po-contact-field-error {
+    display: block;
+    font-size: 12px;
+    color: #c33434;
+    line-height: 1.5;
+    margin: 4px 0 0;
+}
+.po-contact-optional {
+    font-size: 12px;
+    font-weight: 400;
+    color: #7a8797;
+}
+.po-contact-upload {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 1px dashed #c4d2e4;
+    border-radius: 8px;
+    background: #f8fbff;
+}
+.po-contact-upload > svg {
+    color: #005bd9;
+    flex-shrink: 0;
+}
+.po-contact-upload > div {
+    flex: 1;
+    min-width: 0;
+}
+.po-contact-upload strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.po-contact-upload span {
+    display: block;
+    margin-top: 4px;
+    color: #66778f;
+    font-size: 12px;
+}
+.po-contact-upload.has-file {
+    border-style: solid;
+}
+.po-contact-upload.is-invalid {
+    border-color: #d74747;
+}
+.po-contact-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+.po-contact-upload:focus-within {
+    outline: 2px solid #005bd9;
+    outline-offset: 2px;
+}
+.po-contact-message {
+    margin-top: 18px;
+}
+.po-contact-submit-section {
+    padding: 20px 24px;
+}
+.po-contact-submit-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    margin-top: 0;
+}
+.po-contact-error + .po-contact-submit-row {
+    margin-top: 16px;
+}
+.po-contact-form .button,
+.po-contact-receipt .button,
+.po-contact-state .button {
+    border-radius: 8px;
+    font-size: 13px;
+    min-height: 38px;
+}
+.po-contact-error {
+    margin: 14px 0 0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: #fff5f5;
+    color: #a92828;
+    font-size: 13px;
+    line-height: 1.6;
+}
+.po-contact-state {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 14px;
+    padding: 40px 24px;
+    border: 1px solid #dfe5ed;
+    border-radius: 12px;
+    background: #fff;
+    font-size: 14px;
+    text-align: center;
+}
+.po-contact-state h2 {
+    font-size: 16px;
+}
+.po-contact-receipt {
+    padding: 36px 28px;
+    border: 1px solid #dfe5ed;
+    border-radius: 12px;
+    background: #fff;
+    text-align: center;
+}
+.po-contact-success-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #eaf8f0;
+    color: #158553;
+}
+.po-contact-receipt h1 {
+    margin: 18px 0 8px;
+    font-size: 25px;
+    font-weight: 650;
+}
+.po-contact-receipt p {
+    color: #607086;
+    font-size: 14px;
+}
+.po-contact-reference {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 24px auto;
+    padding: 14px 20px;
+    width: fit-content;
+    border: 1px solid #e3e8ef;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+.po-contact-reference span {
+    font-size: 12px;
+    color: #607086;
+}
+.po-contact-reference strong {
+    font-size: 16px;
+    letter-spacing: 0.4px;
+}
+@media (max-width: 540px) {
+    .po-contact-main {
+        margin-top: 22px;
+        padding: 0 14px;
+    }
+    .po-contact-intro h1 {
+        font-size: 24px;
+    }
+    .po-contact-form-section,
+    .po-contact-submit-section {
+        padding: 18px;
+    }
+    .po-contact-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+    .po-contact-upload {
+        flex-wrap: wrap;
+    }
+    .po-contact-upload > .button {
+        margin-left: 37px;
+    }
+    .po-contact-submit-row {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+    .po-contact-submit-row > .button {
+        width: 100%;
+    }
+}

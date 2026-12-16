@@ -1,0 +1,230 @@
+/* Purchase Orders list only. The shared semantic theme and app shell are unchanged. */
+.po-orders-heading .po-page-header {
+    align-items: center;
+    margin-bottom: 16px;
+}
+.po-orders-heading .po-page-header-actions {
+    flex: 0 1 430px;
+    max-width: 100%;
+}
+.po-orders-content {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+.po-orders-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    width: 100%;
+}
+.po-orders-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: 0 1 430px;
+    min-width: 0;
+    height: 39px;
+    padding: 0 12px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+.po-orders-search:focus-within {
+    border-color: var(--focus);
+    outline: 2px solid color-mix(in oklch, var(--focus) 15%, transparent);
+}
+.po-orders-search input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    color: var(--foreground);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    outline: none;
+    font-size: 12.5px;
+}
+.po-orders-search input:focus {
+    outline: 0;
+    box-shadow: none;
+}
+
+/* HeroUI v3 Table retains its own interaction semantics and layout composition. */
+.po-orders-table {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    box-shadow: 0 2px 12px rgb(18 26 52 / 3%);
+}
+.po-orders-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.po-orders-table .table__content {
+    width: 100%;
+    min-width: 795px;
+}
+.po-orders-table .table__column {
+    color: var(--muted);
+    background: var(--table-header-bg);
+    font-size: 11.5px;
+    font-weight: 650;
+    text-align: left;
+    white-space: nowrap;
+}
+.po-orders-table .table__row {
+    border-bottom: 1px solid var(--separator);
+}
+.po-orders-table .table__row:last-child {
+    border-bottom: 0;
+}
+.po-orders-table .table__cell {
+    padding-block: 13px;
+    color: var(--foreground);
+    font-size: 12.5px;
+    vertical-align: middle;
+}
+.po-order-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.po-order-identity-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.po-order-name {
+    display: block;
+    overflow: hidden;
+    max-width: 245px;
+    color: var(--foreground);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.po-order-name:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.po-order-name:focus-visible,
+.po-order-action:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+.po-order-reference {
+    display: block;
+    overflow: hidden;
+    max-width: 245px;
+    color: var(--muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.po-order-supplier {
+    display: block;
+    overflow: hidden;
+    max-width: 230px;
+    font-weight: 550;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.po-order-date,
+.po-order-amount {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.po-order-amount {
+    font-weight: 650;
+}
+.po-order-accepted {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.po-order-accepted small {
+    color: var(--muted);
+    font-size: 11px;
+}
+.po-order-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 68px;
+    min-height: 32px;
+    padding: 0 12px;
+    color: var(--accent-foreground);
+    background: var(--accent);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+}
+.po-order-action:hover {
+    background: color-mix(in oklch, var(--accent) 80%, var(--foreground));
+}
+.po-orders-table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 18px;
+    border-top: 1px solid var(--separator);
+    background: var(--surface);
+}
+.po-orders-results-count {
+    color: var(--muted);
+    font-size: 11.5px;
+}
+.po-orders-pagination {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.po-orders-pagination button {
+    min-width: 30px;
+    height: 30px;
+    font-size: 11.5px;
+}
+.po-orders-loading {
+    padding: 45px 18px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+.po-orders-error-card {
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+}
+
+@media (max-width: 610px) {
+    .po-orders-search {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .po-orders-table-footer {
+        padding: 12px;
+    }
+}

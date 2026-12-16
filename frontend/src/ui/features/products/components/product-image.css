@@ -1,0 +1,29 @@
+.po-product-image {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    overflow: hidden;
+}
+.po-product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.po-product-image[data-size='sm'] {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    border-radius: 6px;
+}
+.po-product-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}

@@ -1,0 +1,514 @@
+/* Line check flags, details and summary on the request review screen. */
+.po-line-check-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+}
+.po-line-checks-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 10px 13px;
+    color: var(--foreground);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.po-line-checks-summary.is-blocking {
+    background: color-mix(in oklch, var(--danger) 8%, var(--surface));
+    border-color: color-mix(in oklch, var(--danger) 26%, var(--border));
+}
+.po-line-checks-summary.is-clear {
+    background: color-mix(in oklch, var(--success) 10%, var(--surface));
+    border-color: color-mix(in oklch, var(--success) 28%, var(--border));
+}
+.po-line-checks-summary-icon {
+    display: inline-flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+}
+.po-line-checks-summary.is-blocking .po-line-checks-summary-icon {
+    background: color-mix(in oklch, var(--danger) 16%, var(--surface));
+    color: var(--danger);
+}
+.po-line-checks-summary.is-clear .po-line-checks-summary-icon {
+    background: color-mix(in oklch, var(--success) 18%, var(--surface));
+    color: var(--success);
+}
+.po-line-checks-summary-copy {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+/* The headline carries the weight; the guidance beneath it is quieter, and counts sit apart as badges. */
+.po-line-checks-summary-copy strong {
+    font-size: 13px;
+    font-weight: 650;
+}
+.po-line-checks-summary-copy span {
+    color: var(--muted);
+}
+.po-line-checks-summary-counts {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+.po-line-checks-summary-counts span {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--foreground) 7%, var(--surface));
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.po-line-checks-summary-counts .is-blocking {
+    background: color-mix(in oklch, var(--danger) 14%, var(--surface));
+    color: color-mix(in oklch, var(--danger) 80%, var(--foreground));
+}
+/* A flat band across the top of the line details: text aligns with the fields below it, and the left
+   accent shows the most serious open issue, like the flat sections around it. */
+.po-line-check-details {
+    margin: -16px -16px 16px;
+    padding: 12px 16px 14px;
+    background: var(--surface-secondary);
+    border-bottom: 1px solid var(--separator);
+    box-shadow: inset 3px 0 0 var(--po-check-accent, var(--separator));
+    font-size: 12px;
+}
+.po-line-check-details.is-blocking {
+    --po-check-accent: var(--danger);
+}
+.po-line-check-details.is-clear {
+    --po-check-accent: var(--success);
+}
+.po-line-check-details h4 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.po-line-check-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--separator);
+}
+.po-line-check-action-row > span {
+    font-weight: 600;
+}
+.po-line-check-action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.po-line-conversion-error {
+    color: var(--danger);
+}
+.po-line-conversion-basis {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+/* The unit row's extra steps (price basis, add rule, errors) stack under its buttons, in the actions column. */
+.po-line-check-unit-fix {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+/* A check the reviewer chose to keep as ordered: decided, so not a failure, but not a match either. */
+.po-check-list li.is-kept svg {
+    color: var(--warning);
+}
+.po-line-check-hint {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 11.5px;
+}
+.po-line-check-history {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--separator);
+}
+.po-resolution-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+.po-resolution-toggle svg {
+    color: var(--muted);
+    transition: transform 0.15s;
+}
+.po-resolution-toggle svg.is-open {
+    transform: rotate(90deg);
+}
+.po-resolution-count {
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+}
+.po-resolution-body {
+    margin-top: 8px;
+}
+.po-resolution-history {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+}
+.po-resolution-history li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--separator);
+    border-radius: 8px;
+}
+.po-resolution-history time,
+.po-resolution-note {
+    color: var(--muted);
+    font-size: 11.5px;
+}
+.po-resolve-products {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    /* A fieldset is as wide as its content by default; without this a long address widens the dialog. */
+    min-width: 0;
+}
+.po-resolve-subject {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+}
+.po-resolve-subject.is-mapping .po-dialog-subject {
+    align-items: flex-start;
+    padding: 12px;
+}
+.po-resolve-subject.is-mapping .po-dialog-subject-copy strong {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+.po-resolve-subject.is-mapping .po-dialog-subject-copy {
+    gap: 4px;
+}
+.po-resolve-subject > button {
+    align-self: flex-start;
+}
+.po-resolve-search-divider {
+    margin: 6px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--separator);
+    color: var(--muted);
+    font-size: 12px;
+}
+.po-product-suggestions {
+    display: grid;
+    gap: 8px;
+}
+.po-product-suggestions > p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+.po-resolve-products .po-product-suggestions ul {
+    max-height: 250px;
+}
+.po-resolve-products .po-product-suggestions label {
+    align-items: flex-start;
+    padding: 10px 12px;
+}
+.po-product-suggestions input[type='radio'] {
+    margin-top: 5px;
+}
+.po-resolve-products .po-product-suggestions label span.po-product-match-reason {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+    margin-top: 3px;
+}
+.po-resolve-products label:has(input:checked) {
+    border-color: var(--accent);
+    background: color-mix(in oklch, var(--accent) 5%, var(--surface));
+}
+.po-resolve-products label:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.po-resolve-products .po-product-suggestions .po-resolve-option-text strong {
+    white-space: normal;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.po-resolve-products legend {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.po-resolve-products input[type='radio'] {
+    flex: 0 0 auto;
+}
+.po-resolve-products ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 200px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+.po-resolve-products label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--separator);
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+}
+/* The code or name never wraps; the description takes the rest of the row and is shortened if needed. */
+.po-resolve-products label strong {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+.po-resolve-products label span:not(.po-product-image) {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* A two-line option: the name, then a muted identifier (SKU) below it. */
+.po-resolve-products label span.po-resolve-option-text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    color: inherit;
+    white-space: normal;
+}
+.po-resolve-option-text strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.po-resolve-option-text small {
+    color: var(--muted);
+    font-size: 11px;
+}
+/* Action dialogs: the line the action applies to, the change it makes, and what will be created. */
+.po-resolve-context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+.po-resolve-context strong {
+    color: var(--foreground);
+    font-weight: 600;
+}
+.po-resolve-context span + span::before,
+.po-resolve-context strong + span::before {
+    margin-right: 8px;
+    content: '·';
+}
+.po-resolve-change {
+    margin: 0;
+    padding: 8px 12px;
+    background: var(--surface-secondary);
+    border-left: 3px solid var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+}
+.po-resolve-summary {
+    margin: 0;
+    border: 1px solid var(--separator);
+    font-size: 12.5px;
+}
+.po-resolve-summary > div {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    border-top: 1px solid var(--separator);
+}
+.po-resolve-summary > div:first-child {
+    border-top: 0;
+}
+.po-resolve-summary dt {
+    padding: 8px 12px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-weight: 600;
+}
+.po-resolve-summary dd {
+    margin: 0;
+    padding: 8px 12px;
+    white-space: pre-line;
+}
+.po-resolve-empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+/* Customer statuses sit above their details; actions align beneath those details. */
+.po-customer-rows {
+    display: grid;
+    margin: 0;
+}
+.po-customer-row {
+    display: grid;
+    grid-template-columns: minmax(96px, 128px) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 16px;
+    padding-block: 12px;
+    border-top: 1px solid var(--separator);
+    font-size: 13px;
+}
+.po-customer-row:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+.po-customer-row dt {
+    padding-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+.po-customer-row dd {
+    margin: 0;
+    min-width: 0;
+}
+.po-customer-status {
+    display: flex;
+}
+.po-customer-details {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 1px;
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.po-customer-hint {
+    color: var(--muted);
+    font-size: 12px;
+}
+.po-customer-actions {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+/* Line checks as a list of points: a green tick for each check that passed, a red cross for each that failed. */
+.po-check-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.po-check-list li {
+    display: grid;
+    grid-template-columns: 16px 112px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 10px;
+}
+.po-check-list li > svg {
+    margin-top: 1px;
+}
+.po-check-list strong {
+    font-weight: 600;
+}
+.po-check-list .is-pass > svg {
+    color: var(--success);
+}
+.po-check-list .is-fail > svg {
+    color: var(--danger);
+}
+.po-check-list .is-fail > span {
+    color: var(--foreground);
+}
+.po-check-list .is-skip > svg,
+.po-check-list .is-skip > span {
+    color: var(--muted);
+}
+/* Action rows sit on the same two-column grid as the points above them. */
+.po-line-check-action-row {
+    display: grid;
+    grid-template-columns: 138px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+}
+
+.po-add-rule-row input {
+    width: 120px;
+}
+
+/* Convert to our unit: quantity and unit side by side, then a preview of the converted line. */
+.po-convert-unit {
+    display: grid;
+    gap: 10px;
+}
+.po-convert-unit-hint,
+.po-convert-unit-preview {
+    margin: 0;
+    font-size: 12.5px;
+}
+.po-convert-unit-hint {
+    color: var(--muted);
+}
+.po-convert-unit-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 10px;
+    align-items: end;
+}
+.po-convert-unit-preview {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: color-mix(in oklch, var(--accent) 7%, var(--surface));
+    font-weight: 600;
+}

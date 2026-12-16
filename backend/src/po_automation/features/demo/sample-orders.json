@@ -1,0 +1,330 @@
+{
+  "poDate": "2026-12-16",
+  "currency": "INR",
+  "taxRate": 18,
+  "paymentTerms": "Net 30 days from invoice date.",
+  "notes": "Quote the PO number on the delivery note and invoice.",
+  "supplier": {
+    "name": "Oakridge Office Supplies",
+    "address": "Unit 10, Industrial Area\nBengaluru, Karnataka 560058",
+    "gstin": "29ABCDE6789L1ZT"
+  },
+  "buyers": {
+    "deccan-fastening": {
+      "id": "CUST-001",
+      "name": "Deccan Fastening Solutions",
+      "shipTo": "Main Office",
+      "address": "No. 14, Peenya Industrial Area\nBengaluru, Karnataka 560058",
+      "gstin": "29ABCDE1234F1ZW"
+    }
+  },
+  "products": {
+    "OFF-PAPER-A4": {
+      "name": "A4 printing paper, 80 gsm, 500 sheets per ream",
+      "size": "",
+      "unit": "Ream",
+      "perShipper": 5
+    },
+    "OFF-PEN-BLUE": {
+      "name": "Ballpoint pen, blue ink",
+      "size": "",
+      "unit": "Piece",
+      "perShipper": 10
+    },
+    "OFF-NOTE-A5": {
+      "name": "Notebook, A5, ruled",
+      "size": "",
+      "unit": "Piece",
+      "perShipper": 10
+    },
+    "OFF-MARKER-BLK": {
+      "name": "Permanent marker, black",
+      "size": "",
+      "unit": "Piece",
+      "perShipper": 10
+    },
+    "OFF-STAPLER": {
+      "name": "Desktop stapler",
+      "size": "",
+      "unit": "Piece",
+      "perShipper": 10
+    },
+    "OFF-STAPLES-1000": {
+      "name": "Staple pins, box of 1,000",
+      "size": "",
+      "unit": "Box",
+      "perShipper": 10
+    },
+    "OFF-CLIPS-100": {
+      "name": "Paper clips, box of 100",
+      "size": "",
+      "unit": "Box",
+      "perShipper": 5
+    },
+    "OFF-FOLDER-A4": {
+      "name": "Document folder, A4",
+      "size": "",
+      "unit": "Piece",
+      "perShipper": 10
+    },
+    "OFF-TAPE-48": {
+      "name": "Packing tape, 48 mm wide",
+      "size": "",
+      "unit": "Roll",
+      "perShipper": 6
+    },
+    "OFF-BOX-MED": {
+      "name": "Cardboard box, medium",
+      "size": "",
+      "unit": "Piece",
+      "perShipper": 10
+    }
+  },
+  "orders": [
+    {
+      "id": "01",
+      "buyer": "deccan-fastening",
+      "deliveryDate": "2026-12-24",
+      "instructions": "Deliver the complete confirmed order to the main office on 24 Dec 2026 between 09:00 and 12:00. Deliver all confirmed lines together.",
+      "scenario": "Clean order - all five line checks pass",
+      "lines": [
+        {
+          "sku": "OFF-PAPER-A4",
+          "qty": 20,
+          "pricePaise": 28000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "OFF-PAPER-A4",
+            "qty": 20
+          }
+        },
+        {
+          "sku": "OFF-PEN-BLUE",
+          "qty": 100,
+          "pricePaise": 980,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "OFF-PEN-BLUE",
+            "qty": 100
+          }
+        },
+        {
+          "sku": "OFF-NOTE-A5",
+          "qty": 20,
+          "pricePaise": 6000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "OFF-NOTE-A5",
+            "qty": 20
+          }
+        },
+        {
+          "sku": "OFF-MARKER-BLK",
+          "qty": 20,
+          "pricePaise": 2500,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "OFF-MARKER-BLK",
+            "qty": 20
+          }
+        },
+        {
+          "sku": "OFF-STAPLER",
+          "qty": 10,
+          "pricePaise": 15000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "OFF-STAPLER",
+            "qty": 10
+          }
+        }
+      ],
+      "review": "Create or link Deccan Fastening Solutions and its delivery address, then accept without line changes. The pens already include the 2% discount for 100 pieces.",
+      "reviewedTotals": {
+        "subtotal": 9780,
+        "tax": 1760.4,
+        "total": 11540.4
+      },
+      "plan": {
+        "label": "Single shipment",
+        "reason": "All lines arrive together.",
+        "deliveries": [
+          {
+            "date": "2026-12-24",
+            "window": "09:00-12:00",
+            "quantities": [
+              20,
+              100,
+              20,
+              20,
+              10
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "02",
+      "buyer": "deccan-fastening",
+      "deliveryDate": "2026-12-24",
+      "instructions": "Deliver the complete confirmed order to the main office on 24 Dec 2026 between 09:00 and 12:00. Deliver all confirmed lines together.",
+      "scenario": "Review walkthrough - one clean line and six exceptions",
+      "lines": [
+        {
+          "sku": "OFF-PAPER-A4",
+          "qty": 20,
+          "pricePaise": 28000,
+          "flags": [],
+          "resolve": [],
+          "accepted": {
+            "sku": "OFF-PAPER-A4",
+            "qty": 20
+          }
+        },
+        {
+          "sku": "OFF-PEN-BLUE",
+          "qty": 100,
+          "pricePaise": 1000,
+          "flags": [
+            "PRICE_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "PRICE_MISMATCH",
+              "action": "USE_OUR_PRICE"
+            }
+          ],
+          "accepted": {
+            "sku": "OFF-PEN-BLUE",
+            "qty": 100
+          }
+        },
+        {
+          "sku": "OFF-NOTE-A5",
+          "qty": 2,
+          "pricePaise": 60000,
+          "flags": [
+            "UNIT_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "UNIT_MISMATCH",
+              "action": "CONFIRM_CONVERSION"
+            }
+          ],
+          "accepted": {
+            "sku": "OFF-NOTE-A5",
+            "qty": 20
+          },
+          "unit": "Box"
+        },
+        {
+          "sku": "OFF-MARKER-BLK",
+          "qty": 25,
+          "pricePaise": 2500,
+          "flags": [
+            "NOT_FULL_SHIPPERS"
+          ],
+          "resolve": [
+            {
+              "issue": "NOT_FULL_SHIPPERS",
+              "action": "APPLY_ROUNDED_QTY"
+            }
+          ],
+          "accepted": {
+            "sku": "OFF-MARKER-BLK",
+            "qty": 20
+          }
+        },
+        {
+          "sku": "OFF-STAPLER",
+          "qty": 10,
+          "pricePaise": 15000,
+          "flags": [
+            "TAX_MISMATCH"
+          ],
+          "resolve": [
+            {
+              "issue": "TAX_MISMATCH",
+              "action": "USE_OUR_TAX_RATE"
+            }
+          ],
+          "accepted": {
+            "sku": "OFF-STAPLER",
+            "qty": 10
+          },
+          "taxRate": 12
+        },
+        {
+          "sku": "OFF-CLIPS-100",
+          "qty": 10,
+          "pricePaise": 3000,
+          "flags": [
+            "MISSING_CODE"
+          ],
+          "resolve": [
+            {
+              "issue": "MISSING_CODE",
+              "action": "MAP_PRODUCT",
+              "mapTo": "OFF-CLIPS-100"
+            }
+          ],
+          "accepted": {
+            "sku": "OFF-CLIPS-100",
+            "qty": 10
+          },
+          "code": ""
+        },
+        {
+          "sku": null,
+          "qty": 5,
+          "pricePaise": 40000,
+          "flags": [
+            "NOT_SUPPLIED"
+          ],
+          "resolve": [
+            {
+              "issue": "NOT_SUPPLIED",
+              "action": "REMOVE_LINE",
+              "note": "Coffee beans are outside this product catalog; remove the line from the accepted order."
+            }
+          ],
+          "accepted": null,
+          "code": "COFFEE-BEANS",
+          "name": "Coffee beans",
+          "size": "1 kg bag",
+          "unit": "Bag"
+        }
+      ],
+      "review": "Process PO 01 first to create the customer once. Line 1: leave the paper unchanged. Line 2: use INR 9.80 per pen (2% discount for 100 pieces). Line 3: convert 2 boxes at INR 600 per box into 20 notebooks at INR 60 per piece, preserving INR 1,200. Line 4: round 25 markers down to 20 (packs of 10). Line 5: use the catalog 18% GST rate. Line 6: map the missing code to OFF-CLIPS-100. Line 7: remove coffee beans, which are outside the product catalog. Review the recalculated totals before acceptance.",
+      "reviewedTotals": {
+        "subtotal": 10080,
+        "tax": 1814.4,
+        "total": 11894.4
+      },
+      "plan": {
+        "label": "Single shipment",
+        "reason": "All confirmed lines arrive together.",
+        "deliveries": [
+          {
+            "date": "2026-12-24",
+            "window": "09:00-12:00",
+            "quantities": [
+              20,
+              100,
+              20,
+              20,
+              10,
+              10
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

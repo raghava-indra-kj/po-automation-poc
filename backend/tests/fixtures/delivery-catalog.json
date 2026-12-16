@@ -1,0 +1,342 @@
+[
+  {
+    "sku": "9000001",
+    "name": "Reference product 1",
+    "uom": "Bottle",
+    "shipperSize": 10,
+    "listPrice": "700",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "100",
+        "maxQuantity": "499.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "500",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "EA",
+        "factor": "1"
+      },
+      {
+        "alternateUnit": "CS",
+        "factor": "10"
+      },
+      {
+        "alternateUnit": "Carton",
+        "factor": "10"
+      },
+      {
+        "alternateUnit": "Pcs",
+        "factor": "1"
+      }
+    ]
+  },
+  {
+    "sku": "9000002",
+    "name": "Reference product 2",
+    "uom": "Bottle",
+    "shipperSize": 10,
+    "listPrice": "850",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "100",
+        "maxQuantity": "499.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "500",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "EA",
+        "factor": "1"
+      },
+      {
+        "alternateUnit": "CS",
+        "factor": "10"
+      },
+      {
+        "alternateUnit": "Carton",
+        "factor": "10"
+      }
+    ]
+  },
+  {
+    "sku": "9000003",
+    "name": "Reference product 3",
+    "uom": "Bottle",
+    "shipperSize": 10,
+    "listPrice": "2550",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "100",
+        "maxQuantity": "499.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "500",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "EA",
+        "factor": "1"
+      },
+      {
+        "alternateUnit": "CS",
+        "factor": "10"
+      },
+      {
+        "alternateUnit": "Carton",
+        "factor": "10"
+      }
+    ]
+  },
+  {
+    "sku": "9000004",
+    "name": "Reference product 4",
+    "uom": "Bottle",
+    "shipperSize": 10,
+    "listPrice": "710",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "100",
+        "maxQuantity": "499.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "500",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "EA",
+        "factor": "1"
+      },
+      {
+        "alternateUnit": "CS",
+        "factor": "10"
+      },
+      {
+        "alternateUnit": "Carton",
+        "factor": "10"
+      }
+    ]
+  },
+  {
+    "sku": "9000005",
+    "name": "Reference product 5",
+    "uom": "Bottle",
+    "shipperSize": 20,
+    "listPrice": "420",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "100",
+        "maxQuantity": "499.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "500",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "EA",
+        "factor": "1"
+      },
+      {
+        "alternateUnit": "CS",
+        "factor": "20"
+      },
+      {
+        "alternateUnit": "Carton",
+        "factor": "20"
+      },
+      {
+        "alternateUnit": "Nos",
+        "factor": "1"
+      }
+    ]
+  },
+  {
+    "sku": "9000006",
+    "name": "Reference product 6",
+    "uom": "Bottle",
+    "shipperSize": 20,
+    "listPrice": "2200",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "100",
+        "maxQuantity": "499.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "500",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "EA",
+        "factor": "1"
+      },
+      {
+        "alternateUnit": "CS",
+        "factor": "20"
+      },
+      {
+        "alternateUnit": "Carton",
+        "factor": "20"
+      }
+    ]
+  },
+  {
+    "sku": "9000007",
+    "name": "Reference product 7",
+    "uom": "Tube",
+    "shipperSize": 20,
+    "listPrice": "1200",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "100",
+        "maxQuantity": "499.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "500",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "EA",
+        "factor": "1"
+      },
+      {
+        "alternateUnit": "CS",
+        "factor": "20"
+      },
+      {
+        "alternateUnit": "Carton",
+        "factor": "20"
+      }
+    ]
+  },
+  {
+    "sku": "9000008",
+    "name": "Reference product 8",
+    "uom": "Cartridge",
+    "shipperSize": 12,
+    "listPrice": "400",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "100",
+        "maxQuantity": "499.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "500",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "EA",
+        "factor": "1"
+      },
+      {
+        "alternateUnit": "CS",
+        "factor": "12"
+      },
+      {
+        "alternateUnit": "Carton",
+        "factor": "12"
+      }
+    ]
+  },
+  {
+    "sku": "9000009",
+    "name": "Reference product 9",
+    "uom": "Cartridge",
+    "shipperSize": 12,
+    "listPrice": "1250",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "100",
+        "maxQuantity": "499.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "500",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "EA",
+        "factor": "1"
+      },
+      {
+        "alternateUnit": "CS",
+        "factor": "12"
+      },
+      {
+        "alternateUnit": "Carton",
+        "factor": "12"
+      }
+    ]
+  },
+  {
+    "sku": "9000010",
+    "name": "Reference product 10",
+    "uom": "KG",
+    "shipperSize": 25,
+    "listPrice": "500",
+    "taxRate": "18",
+    "discountSlabs": [
+      {
+        "minQuantity": "500",
+        "maxQuantity": "1999.999",
+        "discountPct": "2"
+      },
+      {
+        "minQuantity": "2000",
+        "maxQuantity": null,
+        "discountPct": "4"
+      }
+    ],
+    "unitConversions": [
+      {
+        "alternateUnit": "BAG",
+        "factor": "25"
+      }
+    ]
+  }
+]

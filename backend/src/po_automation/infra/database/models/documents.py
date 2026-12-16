@@ -1,0 +1,51 @@
+"""Unified source documents for manual uploads, contact-page orders and email attachments."""
+
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy.dialects import mysql
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from ..base import ID_TYPE, UNSIGNED_BIGINT, UTC_DATETIME, Base, IdentifierMixin, TimestampsMixin
+from .mail import MailMessage
+
+if TYPE_CHECKING:
+    from .orders import PORequest
+    from .processing import ProcessingJob
+
+
+class SourceDocument(IdentifierMixin, TimestampsMixin, Base):
+    __tablename__ = "source_documents"
+    __table_args__ = (
+        UniqueConstraint("mail_message_id", "mail_part_key", name="uq_sd_mail_part"),
+        Index("idx_sd_classification", "classification"),
+        Index("idx_sd_source_received", "source", "received_at"),
+        CheckConstraint("source IN ('EMAIL', 'UPLOAD', 'CONTACT_FORM')", name="sd_source"),
+        CheckConstraint("classification IS NULL OR classification IN ('PO', 'NOT_PO')", name="sd_classification"),
+        CheckConstraint(
+            "(source = 'EMAIL' AND mail_message_id IS NOT NULL AND mail_part_key IS NOT NULL) "
+            "OR (source IN ('UPLOAD', 'CONTACT_FORM') AND mail_message_id IS NULL AND mail_part_key IS NULL)",
+            name="sd_source_reference",
+        ),
+        CheckConstraint("file_size_bytes IS NULL OR file_size_bytes > 0", name="sd_file_size"),
+        {"mysql_engine": "InnoDB"},
+    )
+
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    mail_message_id: Mapped[int | None] = mapped_column(ID_TYPE, ForeignKey("mail_messages.id", ondelete="CASCADE"))
+    # Where the attachment sits in the email's MIME tree, so it can be found again.
+    mail_part_key: Mapped[str | None] = mapped_column(String(255, collation="utf8mb4_bin"))
+    original_filename: Mapped[str | None] = mapped_column(String(255))
+    sender_email: Mapped[str | None] = mapped_column(String(320))
+    email_subject: Mapped[str | None] = mapped_column(String(500))
+    mime_type: Mapped[str | None] = mapped_column(String(150))
+    file_size_bytes: Mapped[int | None] = mapped_column(UNSIGNED_BIGINT)
+    storage_key: Mapped[str | None] = mapped_column(String(512))
+    file_sha256: Mapped[str | None] = mapped_column(mysql.CHAR(64, charset="ascii", collation="ascii_bin"))
+    classification: Mapped[str | None] = mapped_column(String(8))
+    received_at: Mapped[datetime] = mapped_column(UTC_DATETIME, nullable=False)
+
+    mail_message: Mapped[MailMessage | None] = relationship(back_populates="documents")
+    processing_jobs: Mapped[list[ProcessingJob]] = relationship(back_populates="source_document", passive_deletes=True)
+    request: Mapped[PORequest | None] = relationship(back_populates="source_document", uselist=False)

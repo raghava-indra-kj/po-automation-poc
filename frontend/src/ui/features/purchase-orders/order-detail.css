@@ -1,0 +1,640 @@
+/* Confirmed Purchase Order detail. Scoped styles reuse the existing semantic theme and SectionCard structure. */
+.po-order-detail-page,
+.po-order-detail-main-column,
+.po-order-detail-side-column {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 18px;
+}
+
+.po-order-detail-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    box-shadow: 0 2px 12px rgb(18 26 52 / 4%);
+}
+.po-order-detail-identity {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+    padding: 21px 24px;
+}
+.po-order-detail-identity-copy {
+    min-width: 0;
+}
+.po-order-detail-identity h2 {
+    overflow: hidden;
+    margin: 0;
+    color: var(--foreground);
+    font-size: clamp(16px, 1.5vw, 21px);
+    font-weight: 720;
+    line-height: 1.3;
+    letter-spacing: -0.027em;
+    text-overflow: ellipsis;
+}
+.po-order-detail-identity p {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+.po-order-detail-overview-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
+    padding: 21px 24px;
+    color: var(--muted);
+    font-size: 11.5px;
+    text-align: right;
+    white-space: nowrap;
+}
+.po-order-detail-overview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    grid-column: 1 / -1;
+    padding: 12px 24px;
+    border-top: 1px solid var(--separator);
+}
+.po-order-detail-secondary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 12px;
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.po-order-detail-secondary-action:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.po-order-detail-secondary-action:focus-visible,
+.po-order-detail-inline-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+}
+
+.po-order-detail-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2.1fr) minmax(275px, 0.9fr);
+    gap: 18px;
+    align-items: start;
+}
+.po-order-detail-field-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 22px;
+}
+.po-order-detail-paired-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+.po-order-detail-subsection {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    min-width: 0;
+    padding: 15px;
+    background: color-mix(in oklch, var(--surface-secondary) 42%, var(--surface));
+    border: 1px solid var(--separator);
+    border-radius: 10px;
+}
+.po-order-detail-subsection h3 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 700;
+}
+.po-order-detail-terms-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.po-order-detail-notes {
+    grid-column: 1 / -1;
+}
+.po-order-detail-notes .po-detail-field-value,
+.po-order-detail-subsection .po-detail-field-value {
+    white-space: pre-wrap;
+}
+
+/* A table needs a flush body to keep its header/row separators full width. */
+.po-order-detail-items-section > .po-section-card-body {
+    padding: 0;
+}
+.po-order-detail-items-count {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.po-order-detail-items-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+}
+.po-order-detail-items-table {
+    width: 100%;
+    min-width: 0;
+}
+.po-order-detail-items-table .table__content {
+    width: 100%;
+    min-width: 720px;
+}
+.po-order-detail-items-table .table__column {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--table-header-bg);
+    white-space: nowrap;
+}
+.po-order-detail-items-table .table__row {
+    border-bottom: 1px solid var(--separator);
+}
+.po-order-detail-items-table .table__row:last-child {
+    border-bottom: 0;
+}
+.po-order-detail-items-table .table__cell {
+    padding-block: 12px;
+    vertical-align: middle;
+    font-size: 12px;
+}
+.po-order-detail-product {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    max-width: 360px;
+}
+.po-order-detail-product strong {
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+.po-order-detail-product > span,
+.po-order-detail-product-meta {
+    color: var(--muted);
+    font-size: 10.5px;
+    line-height: 1.4;
+}
+.po-order-detail-product-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 11px;
+}
+.po-order-detail-quantity {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-variant-numeric: tabular-nums;
+}
+.po-order-detail-quantity small {
+    color: var(--muted);
+    font-size: 10.5px;
+}
+.po-order-detail-number {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.po-order-detail-line-num {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.po-section-card > .po-order-detail-totals-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+.po-order-detail-total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    font-size: 12.5px;
+}
+.po-order-detail-total-row span:first-child {
+    color: var(--muted);
+}
+.po-order-detail-total-row span:last-child {
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.po-order-detail-total-final {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 11px -8px -5px;
+    padding: 13px 12px;
+    background: color-mix(in oklch, var(--accent) 7%, var(--surface));
+    border: 1px solid color-mix(in oklch, var(--accent) 12%, var(--border));
+    border-radius: 9px;
+}
+.po-order-detail-total-final > span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+.po-order-detail-total-final > strong {
+    color: var(--foreground);
+    font-size: clamp(17px, 1.7vw, 23px);
+    line-height: 1.3;
+    font-weight: 720;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.po-order-detail-acceptance-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+}
+.po-order-detail-inline-link {
+    color: var(--accent);
+    font-weight: 650;
+    text-decoration: none;
+}
+.po-order-detail-inline-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.po-order-detail-feedback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 220px;
+    padding: 24px;
+    color: var(--muted);
+    font-size: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+}
+
+.po-order-plan {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+/* Each delivery is a band across the table, with its products listed beneath it. */
+.po-order-plan-table [role='columnheader'] {
+    border-bottom: 1px solid var(--separator);
+}
+.po-order-plan-group-row > .table__cell {
+    height: auto;
+    padding-block: 5px;
+    background: var(--surface-secondary);
+}
+.po-order-plan-delivery-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+.po-order-plan-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--accent) 14%, var(--surface));
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+}
+.po-order-plan-delivery-heading h4 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 650;
+}
+.po-order-plan-arrival,
+.po-order-plan-reason {
+    margin: 0;
+    font-size: 12px;
+}
+.po-order-plan-arrival {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 8px;
+}
+.po-order-plan-arrival time {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 9px;
+    border: 1px solid var(--separator);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--foreground);
+    font-weight: 600;
+}
+.po-order-plan-arrival time svg {
+    color: var(--muted);
+}
+.po-order-plan-arrival dt,
+.po-order-plan-reason dt,
+.po-order-plan-note,
+.po-order-plan-loading {
+    color: var(--muted);
+}
+.po-order-plan-arrival dd,
+.po-order-plan-reason dd,
+.po-order-plan-note {
+    margin: 0;
+}
+.po-order-plan-product {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.po-order-plan-product strong {
+    overflow-wrap: anywhere;
+    font-size: 11.5px;
+    font-weight: 650;
+}
+.po-order-plan-product small {
+    color: var(--muted);
+    font-size: 10.5px;
+}
+.po-order-plan-reason dd {
+    margin-top: 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.po-order-plan-note,
+.po-order-plan-loading {
+    font-size: 12px;
+}
+.po-order-plan-loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 1240px) {
+    .po-order-detail-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .po-order-detail-side-column {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+@media (max-width: 740px) {
+    .po-order-detail-field-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .po-order-detail-overview {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .po-order-detail-identity {
+        padding: 17px 17px 5px;
+    }
+    .po-order-detail-overview-side {
+        align-items: flex-start;
+        text-align: left;
+        padding: 8px 17px 17px;
+        white-space: normal;
+    }
+    .po-order-detail-overview-actions {
+        padding: 12px 17px;
+    }
+    .po-order-detail-side-column {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 520px) {
+    .po-order-detail-field-grid,
+    .po-order-detail-paired-grid,
+    .po-order-detail-terms-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .po-order-detail-notes {
+        grid-column: auto;
+    }
+    .po-order-detail-overview-actions > a {
+        flex: 1 1 auto;
+    }
+}
+.po-order-workspace {
+    container-name: order-workspace;
+}
+.po-order-planning-views {
+    display: none;
+}
+.po-order-planning-items .po-review-item-quantity {
+    white-space: nowrap;
+}
+.po-order-planning-items :is(.po-review-item-identity, .po-review-item-tile-copy) > strong {
+    font-weight: 500;
+}
+.po-order-workspace .po-review-workspace-card {
+    grid-template-columns: minmax(0, 1fr);
+}
+.po-order-workspace .po-review-workspace-card[data-preview='true'] {
+    grid-template-columns: minmax(480px, 1fr) 12px minmax(420px, var(--review-pdf-width, 40%));
+    grid-template-rows: minmax(0, 1fr);
+}
+.po-order-workspace .po-review-editor-panel {
+    container-name: order-form request-form;
+    grid-column: 1;
+    grid-row: 1;
+}
+.po-order-workspace .po-review-splitter {
+    grid-column: 2;
+    grid-row: 1;
+}
+.po-order-workspace .po-review-splitter[hidden] {
+    display: none;
+}
+.po-order-workspace .po-review-document-panel {
+    grid-column: 3;
+    grid-row: 1;
+}
+.po-order-workspace .po-review-fields-container {
+    container-name: order-fields request-fields;
+}
+.po-order-workspace .po-review-grouped-fields {
+    container-name: order-groups request-groups;
+}
+.po-order-workspace .po-review-document-toolbar {
+    justify-content: flex-end;
+}
+@container request-pdf (max-width: 360px) {
+    .po-order-workspace .po-review-document-toolbar {
+        flex-basis: auto;
+        height: auto;
+        min-height: 44px;
+    }
+    .po-order-workspace .po-review-pdf-controls {
+        flex-shrink: 1;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+}
+.po-order-file-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--separator);
+}
+.po-order-file-row > svg {
+    color: #dc2626;
+    flex-shrink: 0;
+}
+.po-order-file-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: start;
+    color: var(--foreground);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.po-order-file-name:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.po-order-file-name:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 3px;
+}
+.po-order-file-row > [role='status'],
+.po-order-file-row > [role='alert'] {
+    font-size: 12px;
+    color: var(--muted);
+}
+.po-order-file-row .po-review-pdf-open {
+    flex-shrink: 0;
+}
+@container order-workspace (max-width: 913px) {
+    .po-order-planning-views {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 6px;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-bottom: 0;
+        background: var(--surface);
+    }
+    .po-order-workspace .po-review-workspace-card[data-preview='true'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .po-order-workspace:not(.po-order-workspace--planning)
+        .po-review-workspace-card[data-preview='true']
+        .po-review-editor-panel,
+    .po-order-workspace--plan .po-order-planning-items,
+    .po-order-workspace--items .po-delivery-planning-panel,
+    .po-order-workspace .po-review-splitter {
+        display: none;
+    }
+    .po-order-workspace .po-review-document-panel {
+        grid-column: 1;
+    }
+}
+@container order-form (max-width: 540px) {
+    .po-order-planning-items .po-review-items-table :is(.table__column, .table__cell) {
+        padding-inline: 10px;
+    }
+    .po-order-planning-items .po-review-items-table .po-review-item-detail-row > .table__cell {
+        padding-inline: 0;
+    }
+}
+@container order-form (max-width: 460px) {
+    .po-order-file-row {
+        padding-inline: 12px;
+    }
+}
+.po-order-screen {
+    container: order-screen / inline-size;
+}
+.po-order-screen .po-review-page-badges > :not(.po-order-number-chip) {
+    flex-shrink: 0;
+}
+.po-order-screen .po-order-number-chip {
+    min-width: 0;
+}
+.po-order-screen .po-order-number-chip [data-slot='chip-label'] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@container order-screen (max-width: 1040px) {
+    .po-order-screen .po-review-page-meta {
+        gap: 6px;
+    }
+    .po-order-screen
+        .po-review-page-meta
+        :is(.po-order-view-request-label, .po-order-export-label, .po-order-erp-sync-label) {
+        display: none;
+    }
+}
+@container order-screen (max-width: 790px) {
+    .po-order-screen .po-order-plan-action-label {
+        display: none;
+    }
+    .po-order-screen .po-review-page-meta > :is(.button, .po-review-confirmed-link),
+    .po-order-screen .po-review-page-meta .po-order-export > .button {
+        min-width: 32px;
+        padding-inline: 0;
+        width: 32px;
+    }
+}
+@container order-screen (max-width: 560px) {
+    .po-order-screen .po-review-page-top {
+        flex-basis: 72px;
+        height: 72px;
+        min-height: 72px;
+        padding-bottom: 26px;
+    }
+    .po-order-screen .po-review-page-badges {
+        position: absolute;
+        inset-inline-start: 14px;
+        bottom: 6px;
+        max-width: calc(100% - 28px);
+    }
+}
+@container order-screen (max-width: 380px) {
+    .po-order-screen .po-review-page-customer {
+        gap: 6px;
+    }
+    .po-order-screen .po-review-page-customer .po-customer-avatar {
+        display: none;
+    }
+}
+@media (max-width: 640px) {
+    .po-review-shell:has(.po-order-screen) {
+        --po-shell-secondary-height: 72px;
+    }
+}

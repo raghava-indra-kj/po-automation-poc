@@ -1,0 +1,585 @@
+.po-review-document-panel.po-delivery-planning-panel {
+    container: request-form / inline-size;
+}
+/* A compact banner above the shipment editor: title on the left, the action on the right. */
+.po-auto-banner {
+    margin: 12px 16px;
+    padding: 10px 14px;
+    background: color-mix(in oklch, var(--accent) 6%, var(--surface));
+    border: 1px solid color-mix(in oklch, var(--accent) 22%, var(--border));
+    border-left: 3px solid var(--accent);
+}
+.po-auto-banner.is-error {
+    background: color-mix(in oklch, var(--danger) 6%, var(--surface));
+    border-color: color-mix(in oklch, var(--danger) 26%, var(--border));
+    border-left-color: var(--danger);
+}
+.po-auto-banner-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.po-auto-banner-copy {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
+.po-auto-banner-copy > svg {
+    margin-top: 2px;
+    flex: 0 0 auto;
+    color: var(--accent);
+}
+.po-auto-banner.is-error .po-auto-banner-copy > svg {
+    color: var(--danger);
+}
+.po-auto-banner h3 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+.po-auto-banner p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+.po-auto-banner-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+    max-width: 55%;
+}
+.po-auto-banner-error {
+    margin: 0;
+    color: var(--danger) !important;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: right;
+}
+.po-auto-banner-buttons {
+    display: flex;
+    gap: 8px;
+}
+.po-auto-banner [role='progressbar'] {
+    margin-top: 10px;
+}
+/* Wide enough for the shipment table; the modal keeps its own gutter on narrow screens. */
+.modal__dialog.po-delivery-auto-dialog {
+    width: 100%;
+    max-width: 1040px;
+    max-height: 85dvh;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+/* Header strip, body and shaded footer, like the other dialogs in the app. */
+.po-delivery-auto-dialog .po-delivery-auto-header {
+    margin: 0;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--separator);
+}
+.po-delivery-auto-dialog .modal__heading {
+    font-size: 16px;
+    font-weight: 600;
+}
+.po-delivery-auto-dialog .po-delivery-auto-footer {
+    margin: 0;
+    padding: 12px 20px;
+    border-top: 1px solid var(--separator);
+    background: var(--surface-secondary);
+}
+.po-delivery-auto-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    padding: 16px 20px;
+    overflow-y: auto;
+    /* The modal body is muted grey by default, which makes everything look disabled. */
+    color: var(--foreground);
+    font-size: 13px;
+}
+.po-delivery-auto-body h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+.po-delivery-auto-body p,
+.po-delivery-auto-body dl,
+.po-delivery-auto-body ul {
+    margin: 0;
+}
+/* Where the plan delivers to and how many shipments it has, as ruled rows. */
+/* The PO's own wording, set apart as a quotation. */
+.po-delivery-auto-quote {
+    display: grid;
+    gap: 4px;
+    padding: 10px 14px;
+    background: var(--surface-secondary);
+    border-left: 3px solid var(--accent);
+}
+.po-delivery-auto-quote h3 {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+.po-delivery-auto-reason {
+    display: grid;
+    gap: 4px;
+    padding: 10px 14px;
+    background: color-mix(in oklch, var(--warning) 10%, var(--surface));
+    border-left: 3px solid var(--warning);
+}
+.po-delivery-auto-intro {
+    font-weight: 600;
+}
+.po-delivery-auto-issues {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.po-delivery-auto-issues li {
+    display: grid;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--separator);
+    border-radius: 12px;
+}
+.po-delivery-auto-question {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+.po-delivery-auto-question p {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.po-delivery-auto-number {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    color: var(--accent-foreground);
+    background: var(--accent);
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 600;
+}
+.po-delivery-auto-choices {
+    display: grid;
+    gap: 6px;
+}
+.po-delivery-auto-choice {
+    padding: 8px 12px;
+    border: 1px solid var(--separator);
+    border-radius: 8px;
+}
+.po-delivery-auto-choice[data-selected='true'],
+.po-delivery-auto-choice:has(input:checked) {
+    background: color-mix(in oklch, var(--accent) 8%, var(--surface));
+    border-color: var(--accent);
+}
+.po-delivery-auto-choices .po-delivery-radio-control,
+.po-delivery-auto-choices .po-delivery-radio-indicator,
+.po-delivery-auto-choices .po-delivery-radio-indicator::before {
+    border-radius: 50%;
+}
+.po-delivery-auto-choices .po-delivery-radio-control {
+    --border-width-field: 1px;
+    --field-border: var(--muted);
+    --field-border-hover: var(--foreground);
+}
+.po-delivery-auto-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+.po-delivery-auto-notes {
+    white-space: pre-wrap;
+}
+.po-delivery-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    margin: 0;
+    padding: 8px 16px;
+    background: var(--surface-secondary);
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 600;
+}
+.po-delivery-section-heading > svg {
+    flex-shrink: 0;
+    color: var(--accent);
+}
+.po-delivery-order-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 16px;
+}
+.po-delivery-order-fields .po-delivery-instructions {
+    grid-column: 1 / -1;
+}
+.po-delivery-mode-row {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 16px;
+}
+.po-delivery-mode-row .po-delivery-radio-control,
+.po-delivery-mode-row .po-delivery-radio-indicator,
+.po-delivery-mode-row .po-delivery-radio-indicator::before {
+    border-radius: 50%;
+}
+.po-delivery-mode-row .po-delivery-radio-control {
+    --border-width-field: 1px;
+    --field-border: var(--muted);
+    --field-border-hover: var(--foreground);
+}
+.po-delivery-mode-row
+    .radio:not([data-selected]):not(:has([aria-checked='true'], input:checked))
+    .po-delivery-radio-indicator::before {
+    content: none;
+}
+.po-delivery-shipment-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 1px solid var(--separator);
+}
+.po-delivery-shipment-workspace[data-multiple='true'] {
+    grid-template-columns: minmax(160px, 1fr) minmax(0, 3fr);
+}
+.po-delivery-shipment-list {
+    min-width: 0;
+    padding: 12px;
+    border-inline-end: 1px solid var(--separator);
+}
+.po-delivery-shipment-list h3,
+.po-delivery-shipment-heading h3 {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 650;
+}
+.po-delivery-shipment-list ul {
+    display: grid;
+    gap: 5px;
+    margin: 8px 0;
+    padding: 0;
+    list-style: none;
+}
+.po-delivery-shipment-list .po-delivery-shipment-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    width: 100%;
+    height: auto;
+    min-height: 42px;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    text-align: start;
+    white-space: normal;
+}
+.po-delivery-shipment-list .po-delivery-shipment-option[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: color-mix(in oklch, var(--accent) 9%, var(--surface));
+    color: var(--accent);
+}
+.po-delivery-shipment-name {
+    font-weight: 650;
+}
+.po-delivery-shipment-meta {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+.po-delivery-shipment-problem {
+    color: var(--foreground);
+    font-weight: 600;
+}
+.po-delivery-shipment-editor {
+    container: shipment-editor / inline-size;
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px 16px;
+}
+.po-delivery-shipment-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 30px;
+}
+.po-delivery-shipment-heading h3 {
+    font-size: 15px;
+}
+.po-delivery-shipment-fields {
+    display: grid;
+    grid-template-columns: minmax(152px, 2fr) minmax(0, 3fr);
+    gap: 12px;
+}
+.po-delivery-shipping-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+@container shipment-editor (min-width: 660px) {
+    .po-delivery-shipping-fields {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.75fr);
+    }
+}
+@container shipment-editor (max-width: 350px) {
+    .po-delivery-shipping-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.po-delivery-arrival {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    min-width: 0;
+}
+.po-delivery-date-shortcut,
+.po-delivery-remaining-shortcut {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+.po-delivery-date-shortcut .button {
+    min-height: 26px;
+    padding-inline: 6px;
+}
+.po-delivery-field-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11.5px;
+}
+.po-delivery-planning-panel .po-delivery-compact-textarea .po-review-field-textarea {
+    height: 36px;
+    min-height: 36px;
+}
+.po-delivery-split-reason {
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--separator);
+}
+.po-delivery-allocation-rows {
+    container: delivery-allocations / inline-size;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--separator);
+    list-style: none;
+}
+.po-delivery-allocation-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 16px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--separator);
+}
+.po-delivery-product-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
+.po-delivery-product {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+    font-size: 12px;
+}
+.po-delivery-product strong {
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 500;
+}
+.po-delivery-product-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+    font-weight: 400;
+}
+.po-delivery-allocation-values {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+.po-delivery-quantity-field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+}
+.po-delivery-quantity-field label {
+    color: var(--foreground);
+    font-weight: 600;
+}
+.po-delivery-allocation-values strong {
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.po-delivery-quantity-field .input {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    min-height: 32px;
+    font-size: 12px;
+}
+.po-delivery-quantity-field .input[aria-invalid='true'] {
+    outline: 1px solid var(--danger);
+    outline-offset: -1px;
+}
+.po-delivery-field-error {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--danger);
+    font-size: 11px;
+    line-height: 1.45;
+}
+.po-delivery-planning-panel .po-review-field-error-description {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    color: var(--danger);
+    font-size: 11px;
+    line-height: 1.45;
+}
+.po-delivery-readiness {
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 650;
+}
+.po-delivery-readiness[data-ready='true'] {
+    color: color-mix(in oklch, var(--success) 62%, var(--foreground));
+}
+.po-delivery-planning-panel .po-review-save-feedback .button {
+    align-self: flex-start;
+}
+/* The allocation width already accounts for the order splitter and shipment list. */
+@container delivery-allocations (min-width: 480px) {
+    .po-delivery-allocation-row {
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 44%);
+    }
+}
+@container request-form (max-width: 620px) {
+    .po-delivery-order-fields,
+    .po-delivery-shipment-workspace[data-multiple='true'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .po-delivery-shipment-list {
+        border-inline-end: 0;
+        border-bottom: 1px solid var(--separator);
+    }
+    .po-delivery-shipment-list ul {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+    }
+}
+@container request-form (max-width: 370px) {
+    .po-delivery-shipment-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+/* All proposed shipments in one table: a shipment's number and date span its item rows. */
+.po-delivery-auto-summary {
+    border: 1px solid var(--separator);
+}
+.po-delivery-auto-summary > div {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr);
+}
+.po-delivery-auto-summary dt {
+    padding: 8px 12px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-weight: 600;
+}
+.po-delivery-auto-summary dd {
+    margin: 0;
+    padding: 8px 12px;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+.po-delivery-auto-destination {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.po-delivery-auto-destination span {
+    color: var(--muted);
+    font-weight: 400;
+    white-space: pre-line;
+}
+.po-delivery-auto-table {
+    width: 100%;
+    border: 1px solid var(--separator);
+    border-collapse: collapse;
+}
+.po-delivery-auto-table th,
+.po-delivery-auto-table td {
+    padding: 8px 12px;
+    border-top: 1px solid var(--separator);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.po-delivery-auto-table thead th {
+    border-top: 0;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+.po-delivery-auto-table tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+.po-delivery-auto-table tbody:not(:first-of-type) > tr:first-child > * {
+    border-top: 2px solid var(--separator);
+}
+.po-delivery-auto-table .po-delivery-auto-qty,
+.po-delivery-auto-table thead th:nth-child(4) {
+    text-align: right;
+    white-space: nowrap;
+}
+.po-delivery-auto-table .po-delivery-auto-qty {
+    font-weight: 600;
+}
+.po-delivery-auto-footer {
+    display: flex;
+    justify-content: flex-end;
+}
+.po-auto-banner-issues {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+}
