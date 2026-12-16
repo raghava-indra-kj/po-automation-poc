@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Button, Spinner } from '@heroui/react';
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, XCircle } from 'lucide-react';
-import { FaFilePdf } from 'react-icons/fa6';
+import { DocumentFileIcon } from '@/ui/components/document-file-icon';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { formatDecimalFileSize } from '@/core/formatting/file-size';
@@ -125,7 +125,7 @@ function UploadBatchRow({
 
     return (
         <li className="po-upload-batch-row" data-tone={tone}>
-            <FaFilePdf size={16} className="po-upload-batch-file-icon" aria-hidden="true" />
+            <DocumentFileIcon filename={entry.file.name} size={16} className="po-upload-batch-file-icon" />
             <div className="po-upload-batch-file">
                 <span className="po-upload-selected-name" title={entry.file.name}>
                     {entry.file.name}

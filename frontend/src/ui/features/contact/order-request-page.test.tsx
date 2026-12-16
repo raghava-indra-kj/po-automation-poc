@@ -6,7 +6,7 @@ import { getContactConfig, submitContactOrder } from '@/infra/api/po-automation/
 import OrderRequestPage from './order-request-page';
 
 vi.mock('@/infra/api/po-automation/contact', () => ({ getContactConfig: vi.fn(), submitContactOrder: vi.fn() }));
-const options: ContactConfig = { maxUploadBytes: 20971520, available: true };
+const options: ContactConfig = { maxUploadBytes: 5242880, available: true };
 const receipt = {
     requestReference: 'REQ-7K9M2X8P4Q6D',
     receivedAt: '2026-10-14T12:00:00Z',
@@ -41,7 +41,7 @@ async function fill() {
     ]) {
         fireEvent.change(screen.getByRole('textbox', { name: new RegExp(name) }), { target: { value } });
     }
-    fireEvent.change(screen.getByLabelText('Purchase Order PDF'), {
+    fireEvent.change(screen.getByLabelText('Purchase order file'), {
         target: { files: [new File(['%PDF-1.4'], 'order.pdf', { type: 'application/pdf' })] },
     });
 }
@@ -54,7 +54,7 @@ describe('standalone contact intake', () => {
         expect(screen.queryByText('Reset Demo Data')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Submit Request' }));
         expect(await screen.findByText('Enter your first name.')).toBeInTheDocument();
-        expect(screen.getByText('Attach your purchase order PDF.')).toBeInTheDocument();
+        expect(screen.getByText('Attach your purchase order file.')).toBeInTheDocument();
         expect(submitContactOrder).not.toHaveBeenCalled();
         expect(screen.getByRole('textbox', { name: /First Name/ })).toHaveFocus();
     });

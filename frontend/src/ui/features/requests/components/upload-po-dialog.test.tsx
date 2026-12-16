@@ -117,7 +117,7 @@ describe('purchase order document upload dialog', () => {
         const user = userEvent.setup();
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
-        const input = screen.getByLabelText('Choose PDFs');
+        const input = screen.getByLabelText('Choose files');
         const submit = screen.getByRole('button', { name: 'Upload' });
         expect(submit).toBeDisabled();
         await user.upload(input, new File(['%PDF-1.4'], 'first.pdf', { type: 'application/pdf' }));
@@ -133,7 +133,7 @@ describe('purchase order document upload dialog', () => {
         await user.click(screen.getByRole('button', { name: 'Remove first.pdf' }));
         expect(screen.queryByText('first.pdf')).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Remove second.pdf' }));
-        expect(screen.getByText('Drop your PDFs here')).toBeInTheDocument();
+        expect(screen.getByText('Drop your purchase orders here')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled();
         expect(uploadDocument).not.toHaveBeenCalled();
     });
@@ -162,7 +162,7 @@ describe('purchase order document upload dialog', () => {
         );
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
-        await user.upload(screen.getByLabelText('Choose PDFs'), [
+        await user.upload(screen.getByLabelText('Choose files'), [
             new File(['%PDF-1.4 a'], 'a.pdf', { type: 'application/pdf' }),
             new File(['%PDF-1.4 bb'], 'b.pdf', { type: 'application/pdf' }),
         ]);
@@ -179,9 +179,11 @@ describe('purchase order document upload dialog', () => {
         const user = userEvent.setup({ applyAccept: false });
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
-        const input = screen.getByLabelText('Choose PDFs');
+        const input = screen.getByLabelText('Choose files');
         await user.upload(input, new File(['data'], 'invoice.png', { type: 'image/png' }));
-        expect(await screen.findByRole('alert')).toHaveTextContent('Only PDF files are supported.');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Choose a PDF, Word (.docx), or Excel (.xlsx) file.',
+        );
         expect(uploadDocument).not.toHaveBeenCalled();
         await user.upload(input, new File([], 'empty.pdf', { type: 'application/pdf' }));
         expect(await screen.findByRole('alert')).toHaveTextContent('empty');
@@ -193,7 +195,7 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         const file = new File(['%PDF-1.4 test'], 'request.pdf', { type: 'application/pdf' });
-        await user.upload(screen.getByLabelText('Choose PDFs'), file);
+        await user.upload(screen.getByLabelText('Choose files'), file);
         await user.click(screen.getByRole('button', { name: 'Upload' }));
         await waitFor(() => expect(vi.mocked(uploadDocument).mock.calls[0]?.[0]).toBe(file));
         expect(await screen.findByRole('list', { name: 'Extraction progress' })).toHaveTextContent(
@@ -209,7 +211,7 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose PDFs'),
+            screen.getByLabelText('Choose files'),
             new File(['test'], 'not-po.pdf', { type: 'application/pdf' }),
         );
         await user.click(screen.getByRole('button', { name: 'Upload' }));
@@ -229,7 +231,7 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose PDFs'),
+            screen.getByLabelText('Choose files'),
             new File(['%PDF-1.4'], 'request.pdf', { type: 'application/pdf' }),
         );
         await user.click(screen.getByRole('button', { name: 'Upload' }));
@@ -255,7 +257,7 @@ describe('purchase order document upload dialog', () => {
         const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose PDFs'),
+            screen.getByLabelText('Choose files'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
         );
         await user.click(screen.getByRole('button', { name: 'Upload' }));
@@ -280,7 +282,7 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose PDFs'),
+            screen.getByLabelText('Choose files'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
         );
         await user.click(screen.getByRole('button', { name: 'Upload' }));
@@ -295,7 +297,7 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose PDFs'),
+            screen.getByLabelText('Choose files'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
         );
         await user.click(screen.getByRole('button', { name: 'Upload' }));
@@ -310,7 +312,7 @@ describe('purchase order document upload dialog', () => {
         renderDialog();
         await user.click(screen.getByRole('button', { name: 'New Purchase Order' }));
         await user.upload(
-            screen.getByLabelText('Choose PDFs'),
+            screen.getByLabelText('Choose files'),
             new File(['test'], 'request.pdf', { type: 'application/pdf' }),
         );
         await user.click(screen.getByRole('button', { name: 'Upload' }));

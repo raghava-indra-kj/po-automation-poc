@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from document_fixtures import pdf_bytes
+from document_fixtures import docx_bytes, pdf_bytes, xlsx_bytes
 from fastapi import UploadFile
 from processing_fixtures import processing_test_database
 from pydantic import ValidationError
@@ -156,6 +156,8 @@ def required_stage(factory, document_id: int, stage: str) -> ProcessingJob:
     "filename,contents",
     [
         pytest.param("po.pdf", pdf_bytes(), id="pdf"),
+        pytest.param("po.docx", docx_bytes(), id="docx"),
+        pytest.param("po.xlsx", xlsx_bytes(), id="xlsx"),
     ],
 )
 def test_positive_identification_extraction_and_warnings(pipeline, filename, contents) -> None:

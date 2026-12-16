@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Spinner, Tooltip } from '@heroui/react';
 import { ChevronLeft, ChevronRight, ExternalLink, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { FaFilePdf } from 'react-icons/fa6';
@@ -17,6 +17,8 @@ const pdfOptions = {
     wasmUrl: `${import.meta.env.BASE_URL}pdfjs/wasm/`,
 };
 
+const OfficeDocumentViewer = lazy(() => import('./office-document-viewer'));
+
 export function RequestDocumentViewer({
     request,
     showFilename = true,
@@ -26,6 +28,29 @@ export function RequestDocumentViewer({
     showFilename?: boolean;
     onClose?: () => void;
 }) {
+    const { t } = useTranslation(commonNamespace);
+    const filename = request.document.originalFilename?.toLowerCase() ?? '';
+    const mime = request.document.mimeType ?? '';
+    const isOffice =
+        /\.(docx|xlsx)$/.test(filename) || mime.includes('wordprocessingml') || mime.includes('spreadsheetml');
+    if (isOffice)
+        return (
+            <Suspense
+                fallback={
+                    <div className="po-review-pdf-message" role="status">
+                        <Spinner size="sm" />
+                        {t('review.document.loadingOffice')}
+                    </div>
+                }
+            >
+                <OfficeDocumentViewer
+                    key={request.reference}
+                    request={request}
+                    showFilename={showFilename}
+                    onClose={onClose}
+                />
+            </Suspense>
+        );
     return <PDFDocumentViewer key={request.id} request={request} showFilename={showFilename} onClose={onClose} />;
 }
 

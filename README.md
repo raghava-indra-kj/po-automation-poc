@@ -87,3 +87,9 @@ uv run --locked python ../scripts/demo-samples/render_pdfs.py --reference-date 2
 ```
 
 Omit `--reference-date` to use the current India date. Editing the shared JSON updates both the application download and this command.
+
+## Purchase order file formats
+
+Manual uploads, the contact form, and email attachments accept PDF (`.pdf`), Word (`.docx`), and Excel (`.xlsx`) files, up to 5 MB per file by default (configurable with APP_DOCUMENT_MAX_UPLOAD_BYTES). Legacy `.doc` and `.xls` files must be saved as `.docx` and `.xlsx`. Text, CSV, JSON, and macro-enabled Office files are not accepted.
+
+The review panel displays PDFs, renders Word documents in an isolated preview, and shows visible Excel worksheets in a read-only grid with sheet switching. Hidden worksheets are excluded from preview and extraction. Browser Office previews can differ from Word/Excel print layout; the original file is always downloadable. Formulas are not calculated and macros are not executed. Scanned/image-only documents still need a readable text layer for extraction.

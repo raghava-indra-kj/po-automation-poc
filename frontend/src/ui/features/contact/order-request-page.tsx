@@ -10,7 +10,7 @@ import {
     type ContactConfig,
     type ContactReceipt,
 } from '@/infra/api/po-automation/contracts/contact';
-import { validatePOUpload } from '@/ui/features/requests/upload/upload-file-validation';
+import { PO_UPLOAD_ACCEPT, validatePOUpload } from '@/ui/features/requests/upload/upload-file-validation';
 import './order-request.css';
 
 const initialValues: ContactFormValues = { firstName: '', lastName: '', email: '', phone: '', companyName: '' };
@@ -59,9 +59,9 @@ function OrderRequestForm({
             ...previous,
             file:
                 problem === 'tooLarge'
-                    ? `Choose a PDF under ${Math.floor(options.maxUploadBytes / 1024 / 1024)} MB.`
+                    ? `Choose a file under ${Math.floor(options.maxUploadBytes / 1024 / 1024)} MB.`
                     : problem
-                      ? 'Choose a valid PDF file.'
+                      ? 'Choose a valid PDF, Word (.docx), or Excel (.xlsx) file.'
                       : '',
         }));
         mutation.reset();
@@ -116,7 +116,7 @@ function OrderRequestForm({
             : mutation.error instanceof ApiError && mutation.error.code === 'contact.idempotency_conflict'
               ? 'This request was already received with different details. Submit a new request to send another purchase order.'
               : mutation.error instanceof ApiError && mutation.error.status === 422
-                ? 'Check the details and PDF, then try again.'
+                ? 'Check the details and file, then try again.'
                 : 'Unable to submit your request. Your details are still here. Please try again.';
     return (
         <form
@@ -130,7 +130,7 @@ function OrderRequestForm({
                 const next: Record<string, string> = {};
                 if (!parsed.success)
                     for (const issue of parsed.error.issues) next[String(issue.path[0])] = issue.message;
-                if (!file) next.file = 'Attach your purchase order PDF.';
+                if (!file) next.file = 'Attach your purchase order file.';
                 setErrors(next);
                 if (Object.keys(next).length) {
                     const first = Object.keys(next)[0];
@@ -162,9 +162,9 @@ function OrderRequestForm({
                         id="contact-file"
                         name="file"
                         type="file"
-                        accept="application/pdf,.pdf"
+                        accept={PO_UPLOAD_ACCEPT}
                         className="po-contact-file-input"
-                        aria-label="Purchase Order PDF"
+                        aria-label="Purchase order file"
                         aria-describedby="contact-file-help"
                         onChange={(event) => receiveFile(event.target.files?.[0])}
                     />
@@ -182,7 +182,7 @@ function OrderRequestForm({
                             <Button
                                 variant="tertiary"
                                 isIconOnly
-                                aria-label="Remove PDF"
+                                aria-label="Remove file"
                                 onPress={() => {
                                     receiveFile();
                                     if (fileInput.current) fileInput.current.value = '';
@@ -192,7 +192,7 @@ function OrderRequestForm({
                             </Button>
                         ) : (
                             <Button variant="secondary" onPress={() => fileInput.current?.click()}>
-                                Choose PDF
+                                Choose file
                             </Button>
                         )}
                     </div>

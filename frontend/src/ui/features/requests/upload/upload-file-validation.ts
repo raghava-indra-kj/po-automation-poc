@@ -1,14 +1,20 @@
 /** File types and default size limit match the FastAPI document-storage configuration. */
-export const SUPPORTED_PO_EXTENSIONS = ['pdf'] as const;
-export const MAX_PO_UPLOAD_BYTES = 20 * 1024 * 1024;
+export const SUPPORTED_PO_EXTENSIONS = ['pdf', 'docx', 'xlsx'] as const;
+export const MAX_PO_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 export type UploadValidationIssue = 'missing' | 'multiple' | 'empty' | 'tooLarge' | 'unsupported' | 'mismatch';
 
-const expectedMime: Record<string, string> = { pdf: 'application/pdf' };
+export const PO_UPLOAD_ACCEPT =
+    '.pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const expectedMime: Record<string, string> = {
+    pdf: 'application/pdf',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
 
 const genericMimes = new Set(['application/octet-stream']);
 
-/** The backend remains authoritative: it also checks the PDF signature and content. */
+/** The backend remains authoritative: it also checks file signatures and Office package contents. */
 export function validatePOUpload(
     file: Pick<File, 'name' | 'size' | 'type'> | null,
     maxBytes = MAX_PO_UPLOAD_BYTES,

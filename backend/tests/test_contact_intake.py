@@ -53,7 +53,7 @@ def count(factory, model):
 def test_public_configuration_contains_only_current_upload_settings(application):
     response = application[0].get("/api/v1/contact-form/config")
     assert response.status_code == 200
-    assert response.json() == {"available": True, "maxUploadBytes": 20971520}
+    assert response.json() == {"available": True, "maxUploadBytes": 5242880}
 
 
 def test_intake_is_immediate_and_metadata_survives_review_and_acceptance(application):

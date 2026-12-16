@@ -750,18 +750,14 @@ describe('request review workspace', () => {
         expect(await screen.findByText('Requests list reached')).toBeInTheDocument();
     });
 
-    it('explains that a historical non-PDF document cannot be previewed', async () => {
+    it('explains that an unsupported historical document cannot be previewed', async () => {
         vi.mocked(getRequest).mockResolvedValue(
             fixture({
-                document: {
-                    ...fixture().document,
-                    originalFilename: 'source.docx',
-                    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                },
+                document: { ...fixture().document, originalFilename: 'source.doc', mimeType: 'application/msword' },
             }),
         );
         renderReview();
-        expect(await screen.findByText('Only PDF previews are supported.')).toBeInTheDocument();
+        expect(await screen.findByText('Preview is unavailable for this file type.')).toBeInTheDocument();
         expect(screen.queryByTestId('pdf-document')).not.toBeInTheDocument();
     });
 

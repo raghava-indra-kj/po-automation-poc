@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Button, Modal, Spinner, Tooltip } from '@heroui/react';
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Plus, X, XCircle } from 'lucide-react';
-import { FaFilePdf } from 'react-icons/fa6';
+import { DocumentFileIcon } from '@/ui/components/document-file-icon';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -10,7 +10,12 @@ import { commonNamespace } from '@/infra/i18n/namespaces';
 import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
 import { poQueryKeys } from '@/ui/query/po-query-keys';
 import { getDocumentUploadOutcome, type DocumentUploadOutcome } from '../upload/document-upload-state';
-import { MAX_PO_UPLOAD_BYTES, validatePOUpload, type UploadValidationIssue } from '../upload/upload-file-validation';
+import {
+    MAX_PO_UPLOAD_BYTES,
+    PO_UPLOAD_ACCEPT,
+    validatePOUpload,
+    type UploadValidationIssue,
+} from '../upload/upload-file-validation';
 import { MAX_BATCH_FILES, useBatchUpload } from '../upload/use-batch-upload';
 import { useDocumentUploadStatus, useUploadDocument } from '../upload/use-document-upload';
 import { NewPurchaseOrderButton } from './new-purchase-order-button';
@@ -184,7 +189,7 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
                                         type="file"
                                         multiple
                                         className="po-upload-file-input"
-                                        accept=".pdf,application/pdf"
+                                        accept={PO_UPLOAD_ACCEPT}
                                         aria-label={t('requests.upload.chooseFile')}
                                         onChange={handleFileChange}
                                         disabled={upload.isPending}
@@ -198,7 +203,7 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
                                                 {files.map((selected) => (
                                                     <li key={fileKey(selected)} className="po-upload-selected-file">
                                                         <span className="po-upload-pdf-icon" aria-hidden="true">
-                                                            <FaFilePdf size={24} />
+                                                            <DocumentFileIcon filename={selected.name} size={24} />
                                                         </span>
                                                         <div className="po-upload-file-details">
                                                             <span
@@ -258,7 +263,7 @@ export function UploadPODialog({ initiallyOpen = false }: { initiallyOpen?: bool
                                         >
                                             <label htmlFor={inputId} className="po-upload-file-label">
                                                 <span className="po-upload-pdf-icon" aria-hidden="true">
-                                                    <FaFilePdf size={28} />
+                                                    <DocumentFileIcon size={28} />
                                                 </span>
                                                 <strong>{t('requests.upload.dropHint')}</strong>
                                                 <span>
@@ -391,7 +396,7 @@ function UploadTracking({ statusFilename, outcome, isLoading, isError, safeError
             {statusFilename && (
                 <div className="po-upload-tracking-file">
                     <span className="po-upload-pdf-icon" aria-hidden="true">
-                        <FaFilePdf size={22} />
+                        <DocumentFileIcon filename={statusFilename} size={22} />
                     </span>
                     <span className="po-upload-selected-name" title={statusFilename}>
                         {statusFilename}

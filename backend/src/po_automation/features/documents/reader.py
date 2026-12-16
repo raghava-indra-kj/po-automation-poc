@@ -103,7 +103,9 @@ def _read_xlsx(path: Path, collector: _TextCollector) -> int:
         if len(workbook.sheetnames) > MAX_XLSX_SHEETS:
             raise DocumentReadFailure("document.sheet_limit", "Workbook contains too many worksheets.")
         total_cells = 0
-        for sheet in workbook.worksheets:
+        # Hidden sheets can contain historical orders or calculation helpers, not the submitted PO.
+        visible_sheets = [sheet for sheet in workbook.worksheets if sheet.sheet_state == "visible"]
+        for sheet in visible_sheets:
             collector.add(f"[Sheet: {sheet.title}]")
             if sheet.max_row > MAX_XLSX_ROWS:
                 raise DocumentReadFailure("document.row_limit", "Worksheet exceeds the row processing limit.")
@@ -122,7 +124,7 @@ def _read_xlsx(path: Path, collector: _TextCollector) -> int:
                         cells.append(f"{cell.coordinate}: {value}")
                 if cells:
                     collector.add(" | ".join(cells))
-        return len(workbook.worksheets)
+        return len(visible_sheets)
     finally:
         workbook.close()
 

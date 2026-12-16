@@ -53,7 +53,7 @@ vi.mock('./features/requests/review/request-document-viewer', () => ({
     RequestDocumentViewer: ({ onClose }: { onClose: () => void }) => (
         <section aria-label="Original Document">
             <button type="button" onClick={onClose}>
-                Close PDF preview
+                Close document preview
             </button>
         </section>
     ),
@@ -992,7 +992,7 @@ describe('delivery planning across accepted purchase order routes', () => {
         expect(router.state.location.pathname).toBe(orderPath);
         expect(router.state.location.search).toBe('?panel=source-pdf');
         expect(saveDeliveryPlanDraft).not.toHaveBeenCalled();
-        await user.click(screen.getByRole('button', { name: 'Close PDF preview' }));
+        await user.click(screen.getByRole('button', { name: 'Close document preview' }));
         expect(router.state.location.search).toBe('');
         expect(screen.getByRole('button', { name: 'Original PO.pdf' })).toHaveFocus();
         await user.click(screen.getByRole('button', { name: 'Plan deliveries' }));

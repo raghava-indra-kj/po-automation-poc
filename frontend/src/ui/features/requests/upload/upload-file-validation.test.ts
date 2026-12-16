@@ -9,11 +9,21 @@ describe('PO document frontend validation', () => {
         expect(validatePOUpload(file('order.pdf', 1024, ''))).toBeNull();
         expect(validatePOUpload(file('order.pdf', MAX_PO_UPLOAD_BYTES, 'application/octet-stream'))).toBeNull();
     });
+    it('accepts Word and Excel and rejects mismatched Office MIME types', () => {
+        expect(validatePOUpload(file('order.docx', 2048))).toBeNull();
+        expect(validatePOUpload(file('order.xlsx', 2048))).toBeNull();
+        expect(
+            validatePOUpload(
+                file('order.xlsx', 2048, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+            ),
+        ).toBeNull();
+        expect(validatePOUpload(file('order.docx', 2048, 'image/png'))).toBe('mismatch');
+    });
     it('rejects missing, multiple, unsupported, empty, oversized and mismatched files', () => {
         expect(validatePOUpload(null)).toBe('missing');
         expect(validatePOUpload(file('order.doc', 2048))).toBe('unsupported');
-        expect(validatePOUpload(file('order.docx', 2048))).toBe('unsupported');
-        expect(validatePOUpload(file('order.xlsx', 2048))).toBe('unsupported');
+        expect(validatePOUpload(file('order.txt', 2048))).toBe('unsupported');
+        expect(validatePOUpload(file('order.csv', 2048))).toBe('unsupported');
         expect(validatePOUpload(file('order.pdf', 2048, 'application/zip'))).toBe('mismatch');
         expect(validatePOUpload(file('order.xls', 2048))).toBe('unsupported');
         expect(validatePOUpload(file('invoice.png', 2048, 'image/png'))).toBe('unsupported');

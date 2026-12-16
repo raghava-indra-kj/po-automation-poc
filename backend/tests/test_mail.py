@@ -8,7 +8,7 @@ from email.message import EmailMessage
 from pathlib import Path
 
 import pytest
-from document_fixtures import pdf_bytes
+from document_fixtures import docx_bytes, pdf_bytes, xlsx_bytes
 from fastapi.testclient import TestClient
 from mail_fixtures import ADDRESS, FakeMailbox, create_services, drain, order_email
 from processing_fixtures import processing_test_database
@@ -493,3 +493,22 @@ def test_app_registers_every_stage_with_mail_and_ai(tmp_path: Path, monkeypatch,
     with TestClient(app) as client:
         assert "/api/v1/mail/sync" in app.openapi()["paths"]
         assert client.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("filename", "contents"), [("order.docx", docx_bytes()), ("order.xlsx", xlsx_bytes())], ids=["docx", "xlsx"]
+)
+def test_office_email_attachments_are_downloaded_for_the_shared_pipeline(tmp_path: Path, filename, contents) -> None:
+    mailbox = FakeMailbox()
+    mailbox.deliver(order_email(attachments=((filename, contents),)))
+    engine, factory, sync, worker, storage = create_services(tmp_path, mailbox)
+    try:
+        sync.sync()
+        drain(worker)
+        with factory() as session:
+            document = session.scalar(select(SourceDocument))
+            assert document.original_filename == filename
+            assert storage.path_for(document.storage_key).read_bytes() == contents
+            assert session.scalar(select(ProcessingJob.id).where(ProcessingJob.stage == "IDENTIFY")) is not None
+    finally:
+        engine.dispose()

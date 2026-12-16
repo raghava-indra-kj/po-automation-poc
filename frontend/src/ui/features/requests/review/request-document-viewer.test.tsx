@@ -84,7 +84,7 @@ describe('PDF document viewer', () => {
         expect(Number(screen.getByTestId('pdf-page').getAttribute('data-width'))).toBeGreaterThan(initialWidth);
         await user.click(screen.getByRole('button', { name: 'Fit Width' }));
         expect(screen.getByTestId('pdf-page')).toHaveAttribute('data-width', String(initialWidth));
-        expect(screen.getByRole('link', { name: 'Open PDF in a new tab' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: 'Open document in a new tab' })).toHaveAttribute(
             'rel',
             'noopener noreferrer',
         );

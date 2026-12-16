@@ -191,7 +191,7 @@ describe('accepted Purchase Order detail', () => {
         const user = userEvent.setup();
         renderDetail();
         await screen.findByText('Chromatica Labs');
-        const original = screen.getByRole('link', { name: 'Open PDF in a new tab' });
+        const original = screen.getByRole('link', { name: 'Open document in a new tab' });
         expect(original.getAttribute('href')).toMatch(/\/api\/v1\/requests\/REQ-7K9M2X8P4Q6D\/document$/);
         expect(original).toHaveAttribute('target', '_blank');
         expect(original).toHaveAttribute('rel', 'noopener noreferrer');
@@ -252,7 +252,7 @@ describe('accepted Purchase Order detail', () => {
         expect(
             within(screen.getByRole('region', { name: 'Original Document' })).queryByRole('heading'),
         ).not.toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Close PDF preview' }));
+        await user.click(screen.getByRole('button', { name: 'Close document preview' }));
         expect(screen.queryByTestId('pdf-document')).not.toBeInTheDocument();
         expect(container.querySelector('.po-review-editor-scroll')).toBe(scroll);
         expect(scroll.scrollTop).toBe(123);

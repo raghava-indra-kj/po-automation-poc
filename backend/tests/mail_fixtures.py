@@ -107,7 +107,7 @@ class FakeMailbox:
 def create_services(tmp_path: Path, mailbox: FakeMailbox):
     engine, factory = processing_test_database(tmp_path / "mail.sqlite")
     processing = ProcessingService(factory)
-    storage = LocalDocumentStorage(tmp_path / "documents", max_upload_bytes=20971520)
+    storage = LocalDocumentStorage(tmp_path / "documents", max_upload_bytes=5242880)
     sync = MailSyncService(factory, mailbox, processing, address=ADDRESS, folder=FOLDER, sync_days=7)
     worker = ProcessingWorker(processing)
     pipeline = MailProcessingPipeline(factory, mailbox, storage, processing, address=ADDRESS)

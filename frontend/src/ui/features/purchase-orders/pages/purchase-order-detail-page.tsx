@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Button, Chip, Spinner } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, CalendarClock, ExternalLink, Link2 } from 'lucide-react';
-import { FaFilePdf } from 'react-icons/fa6';
+import { DocumentFileIcon } from '@/ui/components/document-file-icon';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import type { OrderDetails } from '@/infra/api/po-automation/contracts/orders';
@@ -131,7 +131,7 @@ function OrderWorkspace({
                 id={planningOpen ? itemsId : undefined}
                 fileRow={
                     <div className="po-order-file-row">
-                        <FaFilePdf size={20} aria-hidden="true" />
+                        <DocumentFileIcon filename={request?.document.originalFilename ?? undefined} size={20} />
                         {source.isPending ? (
                             <span role="status">{t('orders.detail.loadingDocument')}</span>
                         ) : source.isError ? (

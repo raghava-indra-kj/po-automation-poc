@@ -84,3 +84,20 @@ def test_xlsx_row_limit_fails_before_expensive_iteration(tmp_path: Path) -> None
     with pytest.raises(DocumentReadFailure) as failure:
         read_document_text(path, "xlsx")
     assert failure.value.code == "document.row_limit"
+
+
+def test_hidden_excel_sheets_are_not_included_in_the_submitted_order(tmp_path: Path) -> None:
+    from openpyxl import Workbook
+
+    book = Workbook()
+    book.active["A1"] = "Purchase Order CURRENT"
+    hidden = book.create_sheet("Historical order")
+    hidden["A1"] = "Purchase Order OLD"
+    hidden.sheet_state = "hidden"
+    path = tmp_path / "order.xlsx"
+    book.save(path)
+    book.close()
+    result = read_document_text(path, "xlsx")
+    assert result.section_count == 1
+    assert "CURRENT" in result.text
+    assert "OLD" not in result.text

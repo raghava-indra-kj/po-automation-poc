@@ -134,7 +134,7 @@ class PODocumentPipeline:
                 document = session.get(SourceDocument, lease.source_document_id)
                 if document is not None and document.source == "CONTACT_FORM":
                     raise ProcessingFailure(
-                        "contact.not_po", "The uploaded PDF is not a purchase order.", retryable=False
+                        "contact.not_po", "The uploaded document is not a purchase order.", retryable=False
                     )
         return StageResult(
             payload=IdentificationOutput(result.classification),
