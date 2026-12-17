@@ -20,6 +20,7 @@ from ..resolutions.product_suggestions import BatchProductSuggestions, ProductSu
 from .contracts import (
     AcceptBody,
     AcceptedOrder,
+    CreateLineProduct,
     CustomerList,
     DuplicateCheckBody,
     DuplicateCheckResult,
@@ -175,6 +176,16 @@ def resolve_line(
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> RequestDetails:
     return service.resolve_line(request_id, line_number, body)
+
+
+@request_router.post("/{request_id}/lines/{line_number}/product", response_model=RequestDetails)
+def create_line_product(
+    request_id: RequestIdentifier,
+    line_number: Annotated[int, APIPath(ge=1, le=2_147_483_647)],
+    body: CreateLineProduct,
+    service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+) -> RequestDetails:
+    return service.create_line_product(request_id, line_number, body)
 
 
 @request_router.post("/{request_id}/product-suggestions", response_model=BatchProductSuggestions)

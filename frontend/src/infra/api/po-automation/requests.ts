@@ -114,6 +114,22 @@ export function resolveLine(requestId: string | number, lineNumber: number, body
     );
 }
 
+export function createLineProduct(
+    requestId: string | number,
+    lineNumber: number,
+    body: {
+        issue: 'MISSING_CODE' | 'NOT_SUPPLIED';
+        expectedProductCode: string | null;
+        expectedDescription: string | null;
+        product: import('./contracts/products').ProductInput;
+    },
+) {
+    return requestPOApi(
+        { method: 'POST', url: `/requests/${encodeURIComponent(requestId)}/lines/${lineNumber}/product`, data: body },
+        requestDetailsSchema,
+    );
+}
+
 /** Links or creates the request's customer or delivery address and returns the updated request. */
 export function resolveCustomer(requestId: string | number, body: CustomerResolutionBody) {
     return requestPOApi(

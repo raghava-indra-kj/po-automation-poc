@@ -31,6 +31,7 @@ type RequestItemsEditorProps = {
     productImages?: Record<string, string>;
     /** Omitted when lines can no longer be resolved, e.g. after a decision. */
     onResolve?: LineResolveHandler;
+    onCreateProduct?: (lineNumber: number, issue: 'MISSING_CODE' | 'NOT_SUPPLIED') => void;
     resolveDisabledReason?: string | null;
     conversionError?: { lineNumber: number; message: string };
 };
@@ -74,6 +75,7 @@ export function RequestItemsEditor({
     resolutions = [],
     productImages = {},
     onResolve,
+    onCreateProduct,
     resolveDisabledReason,
     conversionError,
 }: RequestItemsEditorProps) {
@@ -140,6 +142,7 @@ export function RequestItemsEditor({
                         item={selected}
                         resolutions={resolutions.filter((resolution) => resolution.lineNumber === selected.lineNumber)}
                         onResolve={onResolve}
+                        onCreateProduct={onCreateProduct}
                         resolveDisabledReason={resolveDisabledReason}
                         conversionError={
                             conversionError?.lineNumber === selected.lineNumber ? conversionError.message : undefined
@@ -155,7 +158,7 @@ export function RequestItemsEditor({
                             ? calculateLineAmount(selected.quantity, selected.unitPrice)
                             : displayValue && key === 'quantity' && (selected.quantity !== null || selected.uom?.trim())
                               ? formatRequestQuantity(selected.quantity, selected.uom)
-                            : (selected[key] ?? null);
+                              : (selected[key] ?? null);
                         return (
                             <ReviewField
                                 key={path}
@@ -170,7 +173,9 @@ export function RequestItemsEditor({
                                     isReadOnly || (LOCKED_WHEN_FLAGGED.has(key) && isFlagged(selected.lineNumber))
                                 }
                                 displayValue={displayValue || config.calculated}
-                                className={key === 'description' || key === 'notes' ? 'po-review-field-wide' : undefined}
+                                className={
+                                    key === 'description' || key === 'notes' ? 'po-review-field-wide' : undefined
+                                }
                                 onChange={(next) => updateField(key, next)}
                                 error={errors[path]}
                             />
@@ -231,7 +236,9 @@ export function RequestItemsEditor({
                                                     </span>
                                                     <span>
                                                         {item.sourceLineNumber &&
-                                                            t('review.items.sourceLineLabel', { number: item.sourceLineNumber }) + ' · '}
+                                                            t('review.items.sourceLineLabel', {
+                                                                number: item.sourceLineNumber,
+                                                            }) + ' · '}
                                                         {item.productCode ||
                                                             t('review.items.line', { number: item.lineNumber })}
                                                     </span>
@@ -329,7 +336,9 @@ export function RequestItemsEditor({
                                                 <span className="po-review-item-tile-meta">
                                                     <span>
                                                         {item.sourceLineNumber &&
-                                                            t('review.items.sourceLineLabel', { number: item.sourceLineNumber }) + ' · '}
+                                                            t('review.items.sourceLineLabel', {
+                                                                number: item.sourceLineNumber,
+                                                            }) + ' · '}
                                                         {item.productCode ||
                                                             t('review.items.line', { number: item.lineNumber })}
                                                     </span>

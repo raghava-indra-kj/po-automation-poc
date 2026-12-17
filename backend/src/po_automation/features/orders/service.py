@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -25,7 +26,7 @@ from ..customers.service import address_dto
 from ..documents.storage import LocalDocumentStorage
 from ..emails.service import CustomerEmails
 from ..line_checks.contracts import LineCheck
-from ..line_checks.service import load_line_checks, refresh_line_checks
+from ..line_checks.service import load_line_checks, refresh_line_checks, refresh_pending_line_checks
 from ..po_processing.contracts import (
     PO_HEADER_COLUMNS,
     PO_ITEM_COLUMNS,
@@ -34,6 +35,7 @@ from ..po_processing.contracts import (
 )
 from ..processing.service import utc_database_now
 from ..products.images import product_image_url
+from ..products.service import ProductService
 from ..resolutions.contracts import CustomerResolutionBody, ProductMatchApplyBody, ResolutionBody
 from ..resolutions.service import (
     apply_customer_resolution,
@@ -44,6 +46,7 @@ from ..resolutions.service import (
 from .amounts import recalculate_request
 from .contracts import (
     AcceptedOrder,
+    CreateLineProduct,
     CustomerList,
     CustomerOption,
     DocumentInfo,
@@ -462,6 +465,41 @@ class PurchaseOrderService:
             apply_resolution(session, request.id, line_number, body, now=utc_database_now())
             recalculate_request(session, request)
             self._refresh_warnings(session, request)
+        return self.get_request(request_id)
+
+    def create_line_product(self, request_id: int | str, line_number: int, body: CreateLineProduct) -> RequestDetails:
+        """Create and map a product atomically, with stale-line and duplicate protection."""
+        products = ProductService(self.factory)
+        try:
+            with self.factory.begin() as session:
+                request = self._request(session, request_id, lock=True)
+                self._editable(request)
+                line = session.scalar(
+                    select(PORequestItem)
+                    .where(PORequestItem.request_id == request.id, PORequestItem.line_number == line_number)
+                    .with_for_update()
+                )
+                if (
+                    line is None
+                    or line.product_code != body.expected_product_code
+                    or line.description != body.expected_description
+                ):
+                    raise ApiException(
+                        409, "Line changed", "Refresh the request and review the line again.", "requests.line_changed"
+                    )
+                product = products.create_in_session(session, body.product)
+                apply_resolution(
+                    session,
+                    request.id,
+                    line_number,
+                    ResolutionBody.model_validate({"issue": body.issue, "action": "MAP_PRODUCT", "productId": product.id}),
+                    now=utc_database_now(),
+                )
+                refresh_pending_line_checks(session, [product.sku], now=utc_database_now())
+                recalculate_request(session, request)
+                self._refresh_warnings(session, request)
+        except IntegrityError as exc:
+            raise products._duplicate_sku() from exc
         return self.get_request(request_id)
 
     def apply_product_matches(self, request_id: int | str, body: ProductMatchApplyBody) -> RequestDetails:

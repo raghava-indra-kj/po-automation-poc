@@ -31,6 +31,7 @@ import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate
 import {
     acceptRequest,
     applyProductMatches,
+    createLineProduct,
     getRequest,
     rejectRequest,
     resolveCustomer,
@@ -60,6 +61,7 @@ import { LineChecksSummary } from '../review/line-check-flags';
 import { summarizeLineChecks } from '../review/line-check-issues';
 import { type ConvertTo, ResolveLineDialog, type ResolveTarget } from '../review/resolve-line-dialog';
 import { ProductMatchesDialog } from '../review/product-matches-dialog';
+import { ProductFormDialog } from '../../products/components/product-form-dialog';
 import { CustomerPanel, ResolveCustomerDialog, type CustomerResolveTarget } from '../review/customer-panel';
 import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
 import '../review/request-review.css';
@@ -246,6 +248,14 @@ export default function RequestReviewPage() {
     const [rejectOpen, setRejectOpen] = useState(false);
     const [duplicateOrder, setDuplicateOrder] = useState<DuplicateOrder | null>(null);
     const [resolveTarget, setResolveTarget] = useState<ResolveTarget | null>(null);
+    const [createProductTarget, setCreateProductTarget] = useState<{
+        lineNumber: number;
+        issue: 'MISSING_CODE' | 'NOT_SUPPLIED';
+        productCode: string | null;
+        description: string | null;
+        uom: string | null;
+        unitPrice: string | null;
+    } | null>(null);
     const [productMatchesOpen, setProductMatchesOpen] = useState(false);
     const [customerTarget, setCustomerTarget] = useState<CustomerResolveTarget | null>(null);
     const [rejectionReason, setRejectionReason] = useState('');
@@ -462,6 +472,7 @@ export default function RequestReviewPage() {
         duplicateOrder !== null ||
         resolving.isPending ||
         resolveTarget !== null ||
+        createProductTarget !== null ||
         resolvingCustomer.isPending ||
         productSuggestions.isPending ||
         productMatches.isPending ||
@@ -1165,6 +1176,24 @@ export default function RequestReviewPage() {
                                                           }
                                                         : undefined
                                                 }
+                                                onCreateProduct={
+                                                    editable
+                                                        ? (lineNumber, issue) => {
+                                                              const line = request.po.items.find(
+                                                                  (item) => item.lineNumber === lineNumber,
+                                                              );
+                                                              if (line)
+                                                                  setCreateProductTarget({
+                                                                      lineNumber,
+                                                                      issue,
+                                                                      productCode: line.productCode,
+                                                                      description: line.description,
+                                                                      uom: line.uom,
+                                                                      unitPrice: line.unitPrice,
+                                                                  });
+                                                          }
+                                                        : undefined
+                                                }
                                                 resolveDisabledReason={resolveDisabledReason}
                                                 conversionError={conversionError}
                                             />
@@ -1309,6 +1338,33 @@ export default function RequestReviewPage() {
                 onConfirm={(productId, note, convertTo) => {
                     if (resolveTarget) resolving.mutate({ target: resolveTarget, productId, note, convertTo });
                 }}
+            />
+            <ProductFormDialog
+                target={createProductTarget ? { id: null } : null}
+                onClose={() => setCreateProductTarget(null)}
+                onSaved={() => {}}
+                createForLine={
+                    createProductTarget
+                        ? {
+                              name: (createProductTarget.description ?? '').slice(0, 255),
+                              reference: {
+                                  code: createProductTarget.productCode,
+                                  unit: createProductTarget.uom,
+                                  price: createProductTarget.unitPrice,
+                              },
+                              submit: async (product) => {
+                                  const updated = await createLineProduct(requestId, createProductTarget.lineNumber, {
+                                      issue: createProductTarget.issue,
+                                      expectedProductCode: createProductTarget.productCode,
+                                      expectedDescription: createProductTarget.description,
+                                      product,
+                                  });
+                                  applyResolution(updated);
+                                  void queryClient.invalidateQueries({ queryKey: poQueryKeys.products.all });
+                              },
+                          }
+                        : undefined
+                }
             />
             <ResolveCustomerDialog
                 target={customerTarget}

@@ -647,6 +647,9 @@
             "notChecked": "Not checked"
         },
         "resolutions": {
+            "createProduct": "Create product",
+            "createAndLink": "Save & link product",
+            "poReference": "On the purchase order: code {{code}}, unit {{unit}}, unit price {{price}}. Confirm the product's standard details below.",
             "title": "Resolutions",
             "lineIssue": "Line {{number}} · {{issue}}",
             "note": "Note: {{note}}",

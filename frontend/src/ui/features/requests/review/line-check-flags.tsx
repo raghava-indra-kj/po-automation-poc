@@ -204,6 +204,7 @@ export function LineCheckDetails({
     item,
     resolutions,
     onResolve,
+    onCreateProduct,
     resolveDisabledReason,
     conversionError,
 }: {
@@ -212,6 +213,7 @@ export function LineCheckDetails({
     resolutions: LineResolution[];
     /** Omitted when the request can no longer be changed. */
     onResolve?: LineResolveHandler;
+    onCreateProduct?: (lineNumber: number, issue: 'MISSING_CODE' | 'NOT_SUPPLIED') => void;
     resolveDisabledReason?: string | null;
     conversionError?: string;
 }) {
@@ -500,6 +502,16 @@ export function LineCheckDetails({
                             >
                                 <span>{t(`review.checks.flags.${lineIssueKey[issue]}`)}</span>
                                 <div className="po-line-check-action-buttons">
+                                    {(issue === 'MISSING_CODE' || issue === 'NOT_SUPPLIED') && onCreateProduct && (
+                                        <Button
+                                            size="sm"
+                                            variant="secondary"
+                                            isDisabled={Boolean(resolveDisabledReason)}
+                                            onPress={() => onCreateProduct(check.lineNumber, issue)}
+                                        >
+                                            {t('review.resolutions.createProduct')}
+                                        </Button>
+                                    )}
                                     {allowedActions[issue].map((action) => (
                                         <Button
                                             key={action}

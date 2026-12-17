@@ -26,6 +26,59 @@ def item(details: dict, line_number: int) -> dict:
     return next(entry for entry in details["po"]["items"] if entry["lineNumber"] == line_number)
 
 
+def test_create_product_from_unmatched_line_is_atomic_and_rechecks(application) -> None:
+    client, _factory, _app, _ai = application
+    request_id, _ = create_request(application)
+    before = request_details(client, request_id)
+    line = item(before, 2)
+    body = {
+        "issue": "NOT_SUPPLIED",
+        "expectedProductCode": line["productCode"],
+        "expectedDescription": line["description"],
+        "product": {
+            "sku": "DEV-NEW",
+            "name": "Developer",
+            "uom": "L",
+            "shipperSize": 1,
+            "listPrice": "301",
+            "taxRate": "18",
+        },
+    }
+    url = f"/api/v1/requests/{request_id}/lines/2/product"
+    stale = client.post(url, json={**body, "expectedDescription": "stale"})
+    assert_problem(stale, "requests.line_changed", 409)
+    assert client.get("/api/v1/products", params={"search": "DEV-NEW"}).json()["total"] == 0
+    bad_issue = client.post(url, json={**body, "issue": "MISSING_CODE"})
+    assert_problem(bad_issue, "requests.issue_not_present", 409)
+    assert client.get("/api/v1/products", params={"search": "DEV-NEW"}).json()["total"] == 0
+    saved = client.post(url, json=body)
+    assert saved.status_code == 200, saved.text
+    details = saved.json()
+    assert item(details, 2)["productCode"] == "DEV-NEW"
+    assert checks_by_line(details)[2]["productMatchStatus"] == "MATCHED"
+    assert "PRICE_MISMATCH" in checks_by_line(details)[2]["issues"]
+    assert details["resolutions"][-1]["action"] == "MAP_PRODUCT"
+    assert client.get("/api/v1/products", params={"search": "DEV-NEW"}).json()["total"] == 1
+
+
+def test_create_product_from_line_rejects_duplicate_without_changing_line(application) -> None:
+    client, _factory, _app, _ai = application
+    create_product(client, HAIR_COLOR)
+    request_id, _ = create_request(application)
+    line = item(request_details(client, request_id), 2)
+    response = client.post(
+        f"/api/v1/requests/{request_id}/lines/2/product",
+        json={
+            "issue": "NOT_SUPPLIED",
+            "expectedProductCode": line["productCode"],
+            "expectedDescription": line["description"],
+            "product": HAIR_COLOR,
+        },
+    )
+    assert_problem(response, "products.duplicate_sku", 409)
+    assert item(request_details(client, request_id), 2)["productCode"] == line["productCode"]
+
+
 def test_acceptance_waits_for_product_and_packing_resolutions(application) -> None:
     client, _factory, _app, _ai = application
     create_product(client, HAIR_COLOR)

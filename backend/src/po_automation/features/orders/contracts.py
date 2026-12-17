@@ -12,6 +12,7 @@ from ..contact.contracts import ContactDetails
 from ..customers.contracts import Address, CustomerLink
 from ..line_checks.contracts import LineCheck
 from ..po_processing.contracts import ExtractedPO
+from ..products.contracts import ProductInput
 from ..resolutions.contracts import CustomerIssue, LineResolution
 
 OrderSortColumn = Literal[
@@ -90,6 +91,13 @@ class ReviewItem(ApiSchema):
     @classmethod
     def strip_text(cls, value: str | None) -> str | None:
         return value.strip() or None if value is not None else None
+
+
+class CreateLineProduct(ApiSchema):
+    issue: Literal["MISSING_CODE", "NOT_SUPPLIED"]
+    expected_product_code: str | None
+    expected_description: str | None
+    product: ProductInput
 
 
 class ReviewPatch(ApiSchema):

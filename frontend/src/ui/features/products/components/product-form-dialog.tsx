@@ -33,19 +33,27 @@ export function ProductFormDialog({
     target,
     onClose,
     onSaved,
+    createForLine,
 }: {
     target: ProductFormTarget | null;
     onClose: () => void;
     onSaved: (product: ProductDetails) => void;
+    createForLine?: {
+        name: string;
+        reference: { code: string | null; unit: string | null; price: string | null };
+        submit: (product: ProductInput) => Promise<void>;
+    };
 }) {
     const { t } = useTranslation(commonNamespace);
     const editingId = target?.id ?? null;
     const details = useProduct(editingId);
     const save = useSaveProduct();
+    const [creatingForLine, setCreatingForLine] = useState(false);
+    const pending = save.isPending || creatingForLine;
     const title = t(editingId === null ? 'products.form.createTitle' : 'products.form.editTitle');
 
     function close() {
-        if (!save.isPending) onClose();
+        if (!pending) onClose();
     }
 
     let content;
@@ -73,14 +81,27 @@ export function ProductFormDialog({
                 productId={editingId}
                 imageUrl={details.data?.imageUrl}
                 initial={
-                    details.data && editingId !== null ? productDraftFromDetails(details.data) : emptyProductDraft()
+                    details.data && editingId !== null
+                        ? productDraftFromDetails(details.data)
+                        : { ...emptyProductDraft(), name: createForLine?.name ?? '' }
                 }
-                isPending={save.isPending}
+                isPending={pending}
+                createForLine={Boolean(createForLine)}
+                reference={createForLine?.reference}
                 onCancel={close}
-                onSubmit={(product, image, removeImage) =>
-                    save.mutateAsync({ id: editingId, product, image, removeImage })
-                }
-                onSaved={onSaved}
+                onSubmit={async (product, image, removeImage) => {
+                    if (createForLine) {
+                        setCreatingForLine(true);
+                        try {
+                            await createForLine.submit(product);
+                            onClose();
+                        } finally {
+                            setCreatingForLine(false);
+                        }
+                    } else {
+                        onSaved(await save.mutateAsync({ id: editingId, product, image, removeImage }));
+                    }
+                }}
             />
         );
     }
@@ -92,14 +113,14 @@ export function ProductFormDialog({
                 onOpenChange={(open) => {
                     if (!open) close();
                 }}
-                isDismissable={!save.isPending}
-                isKeyboardDismissDisabled={save.isPending}
+                isDismissable={!pending}
+                isKeyboardDismissDisabled={pending}
             >
                 <Modal.Container size="lg" placement="center" scroll="inside">
                     <Modal.Dialog aria-label={title} className="po-products-dialog po-products-form-dialog">
                         <Modal.Header className="po-products-dialog-header">
                             <Modal.Heading>{title}</Modal.Heading>
-                            {!save.isPending && <Modal.CloseTrigger />}
+                            {!pending && <Modal.CloseTrigger />}
                         </Modal.Header>
                         {content}
                     </Modal.Dialog>
@@ -116,15 +137,17 @@ function ProductForm({
     isPending,
     onCancel,
     onSubmit,
-    onSaved,
+    createForLine,
+    reference,
 }: {
     productId: number | null;
     imageUrl?: string | null;
     initial: ProductDraft;
     isPending: boolean;
     onCancel: () => void;
-    onSubmit: (product: ProductInput, image?: File | null, removeImage?: boolean) => Promise<ProductDetails>;
-    onSaved: (product: ProductDetails) => void;
+    onSubmit: (product: ProductInput, image?: File | null, removeImage?: boolean) => Promise<void>;
+    createForLine: boolean;
+    reference?: { code: string | null; unit: string | null; price: string | null };
 }) {
     const { t } = useTranslation(commonNamespace);
     const [draft, setDraft] = useState(initial);
@@ -157,7 +180,7 @@ function ProductForm({
         setErrors(result.errors);
         if (!result.input) return;
         try {
-            onSaved(await onSubmit(result.input, image, removeImage));
+            await onSubmit(result.input, image, removeImage);
         } catch (error) {
             if (error instanceof ApiError && error.code === 'products.duplicate_sku') {
                 setErrors((current) => ({ ...current, sku: 'products.form.errors.duplicateSku' }));
@@ -177,16 +200,27 @@ function ProductForm({
             }}
         >
             <Modal.Body className="po-products-dialog-body">
-                <ProductImageEditor
-                    url={imageUrl}
-                    file={image}
-                    removed={removeImage}
-                    disabled={isPending}
-                    onChange={(file, removed) => {
-                        setImage(file);
-                        setRemoveImage(removed);
-                    }}
-                />
+                {reference && (
+                    <p>
+                        {t('review.resolutions.poReference', {
+                            code: reference.code || '—',
+                            unit: reference.unit || '—',
+                            price: reference.price || '—',
+                        })}
+                    </p>
+                )}
+                {!createForLine && (
+                    <ProductImageEditor
+                        url={imageUrl}
+                        file={image}
+                        removed={removeImage}
+                        disabled={isPending}
+                        onChange={(file, removed) => {
+                            setImage(file);
+                            setRemoveImage(removed);
+                        }}
+                    />
+                )}
                 <div className="po-products-form-grid po-product-fields">
                     <ProductField
                         label={t('products.form.sku')}
@@ -386,7 +420,9 @@ function ProductForm({
                         isPending
                             ? 'products.form.saving'
                             : productId === null
-                              ? 'products.form.create'
+                              ? createForLine
+                                  ? 'review.resolutions.createAndLink'
+                                  : 'products.form.create'
                               : 'products.form.save',
                     )}
                 </Button>

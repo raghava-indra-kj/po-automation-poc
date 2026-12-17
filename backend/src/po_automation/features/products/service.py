@@ -164,23 +164,27 @@ class ProductService:
         with self.factory() as session:
             return self._details(session, self._product(session, product_id))
 
+    def create_in_session(self, session: Session, body: ProductInput, *, image_file: str | None = None) -> Product:
+        self._ensure_unique_sku(session, body.sku)
+        product = Product(
+            image_file=image_file,
+            sku=body.sku,
+            name=body.name,
+            uom=body.uom,
+            shipper_size=body.shipper_size,
+            list_price=body.list_price,
+            tax_rate=body.tax_rate,
+        )
+        session.add(product)
+        session.flush()
+        self._replace_slabs(session, product.id, body)
+        self._replace_conversions(session, product.id, body.unit_conversions)
+        return product
+
     def create_product(self, body: ProductInput, *, image_file: str | None = None) -> ProductDetails:
         try:
             with self.factory.begin() as session:
-                self._ensure_unique_sku(session, body.sku)
-                product = Product(
-                    image_file=image_file,
-                    sku=body.sku,
-                    name=body.name,
-                    uom=body.uom,
-                    shipper_size=body.shipper_size,
-                    list_price=body.list_price,
-                    tax_rate=body.tax_rate,
-                )
-                session.add(product)
-                session.flush()
-                self._replace_slabs(session, product.id, body)
-                self._replace_conversions(session, product.id, body.unit_conversions)
+                product = self.create_in_session(session, body, image_file=image_file)
                 # Requests waiting for review may now match this product.
                 refresh_pending_line_checks(session, [product.sku], now=utc_database_now())
                 product_id = product.id

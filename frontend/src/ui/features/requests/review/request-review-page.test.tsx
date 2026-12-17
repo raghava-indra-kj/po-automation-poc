@@ -13,6 +13,7 @@ import {
     acceptRequest,
     applyProductMatches,
     checkRequestDuplicate,
+    createLineProduct,
     getRequest,
     rejectRequest,
     resolveCustomer,
@@ -45,6 +46,7 @@ vi.mock('@/infra/api/po-automation/requests', () => ({
     acceptRequest: vi.fn(),
     rejectRequest: vi.fn(),
     resolveLine: vi.fn(),
+    createLineProduct: vi.fn(),
     resolveCustomer: vi.fn(),
     suggestLineProducts: vi.fn(),
     suggestRequestProducts: vi.fn(),
@@ -2072,6 +2074,50 @@ describe('line checks', () => {
         expect(within(details).getByText('Used our price: ₹245 → ₹232.75')).toBeInTheDocument();
         expect(screen.queryByRole('status', { name: 'Product checks' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
+    });
+
+    it('creates and links a product from an unmatched line', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1),
+                    check(2, {
+                        productId: null,
+                        productName: null,
+                        productMatchStatus: 'NOT_SUPPLIED',
+                        issues: ['NOT_SUPPLIED'],
+                    }),
+                ],
+            }),
+        );
+        vi.mocked(createLineProduct).mockResolvedValue(fixture({ lineChecks: [check(1), check(2)] }));
+        const user = userEvent.setup();
+        renderReview();
+
+        await user.click(await screen.findByRole('button', { name: 'Show details for line 2' }));
+        await user.click(screen.getByRole('button', { name: 'Create product' }));
+        const dialog = await screen.findByRole('dialog', { name: 'New Product' });
+        expect(within(dialog).getByLabelText('Product name')).toHaveValue('Developer');
+        expect(dialog).toHaveTextContent('DEV-1');
+        await user.type(within(dialog).getByLabelText('SKU'), 'NEW-DEV');
+        await user.type(within(dialog).getByLabelText('Unit of measure'), 'pieces');
+        await user.type(within(dialog).getByLabelText('Units per shipper'), '1');
+        await user.type(within(dialog).getByLabelText('Unit Price'), '300');
+        await user.type(within(dialog).getByLabelText('Tax rate (%)'), '18');
+        await user.click(within(dialog).getByRole('button', { name: 'Save & link product' }));
+        await waitFor(() =>
+            expect(createLineProduct).toHaveBeenCalledWith(
+                'REQ-7K9M2X8P4Q6D',
+                2,
+                expect.objectContaining({
+                    issue: 'NOT_SUPPLIED',
+                    expectedProductCode: 'DEV-1',
+                    expectedDescription: 'Developer',
+                    product: expect.objectContaining({ sku: 'NEW-DEV', name: 'Developer' }),
+                }),
+            ),
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Product' })).not.toBeInTheDocument());
     });
 
     it('maps a line to a product chosen from the product master', async () => {
