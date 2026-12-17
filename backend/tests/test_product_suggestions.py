@@ -13,6 +13,83 @@ from po_automation.features.processing.contracts import ProcessingFailure
 from po_automation.infra.database.models.products import Product
 
 
+def test_batch_suggestions_and_reviewed_mappings_are_applied_together(application):
+    client, _factory, _app, ai = application
+    first_id = create_product(client, {**HAIR_COLOR, "sku": "YDOM-430@B", "name": "YDOM-430@B module"})
+    second_id = create_product(client, {**HAIR_COLOR, "sku": "YRI32ADV-224*B", "name": "YRI32ADV-224*B module"})
+    data = sample_po()
+    data["items"][0].update(productCode="BOP104252", description="YDOM-430@B")
+    data["items"][1].update(productCode="BOP104257", description="YRI32ADV-224*B")
+    request_id, _ = create_request(application, data=data)
+    before = client.get(f"/api/v1/requests/{request_id}").json()
+    ai.responses.append({"matches": [{"lineNumber": 2, "productId": None}, {"lineNumber": 1, "productId": first_id}]})
+    response = client.post(f"/api/v1/requests/{request_id}/product-suggestions")
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    result = response.json()["lines"]
+    assert [line["product"]["id"] if line["product"] else None for line in result] == [first_id, None]
+    payload = json.loads(ai.calls[-1][1])
+    assert set(payload) == {"purchaseOrderLines", "productMaster"}
+    assert payload["purchaseOrderLines"][0] == {
+        "lineNumber": 1,
+        "productCode": "BOP104252",
+        "description": "YDOM-430@B",
+    }
+    assert client.get(f"/api/v1/requests/{request_id}").json() == before
+    matches = [
+        {
+            "lineNumber": line["lineNumber"],
+            "productId": product_id,
+            "expectedProductCode": line["productCode"],
+            "expectedDescription": line["description"],
+            "expectedProductSku": sku,
+            "expectedProductName": name,
+        }
+        for line, product_id, sku, name in zip(
+            result,
+            (first_id, second_id),
+            ("YDOM-430@B", "YRI32ADV-224*B"),
+            ("YDOM-430@B module", "YRI32ADV-224*B module"),
+            strict=True,
+        )
+    ]
+    # A stale second selection rolls back the entire batch.
+    stale = [{**matches[0]}, {**matches[1], "expectedProductName": "Outdated"}]
+    response = client.post(f"/api/v1/requests/{request_id}/product-matches", json={"matches": stale})
+    assert response.status_code == 409
+    assert client.get(f"/api/v1/requests/{request_id}").json() == before
+    response = client.post(f"/api/v1/requests/{request_id}/product-matches", json={"matches": matches})
+    assert response.status_code == 200, response.text
+    updated = response.json()
+    assert [line["productCode"] for line in updated["po"]["items"]] == ["YDOM-430@B", "YRI32ADV-224*B"]
+    assert [entry["action"] for entry in updated["resolutions"]] == ["MAP_PRODUCT", "MAP_PRODUCT"]
+    assert all("NOT_SUPPLIED" not in check["issues"] for check in updated["lineChecks"])
+    assert client.post(f"/api/v1/requests/{request_id}/product-matches", json={"matches": matches}).status_code == 409
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"matches": [{"lineNumber": 1, "productId": 99999}, {"lineNumber": 2, "productId": None}]},
+        {"matches": [{"lineNumber": 1, "productId": None}]},
+        {"matches": [{"lineNumber": 1, "productId": None}, {"lineNumber": 1, "productId": None}]},
+        {"matches": [{"lineNumber": 1, "productId": "1"}, {"lineNumber": 2, "productId": None}]},
+        ProcessingFailure("ai.timeout", "Timed out.", retryable=True),
+    ],
+)
+def test_batch_invalid_ai_output_never_changes_request(application, answer):
+    client, _factory, _app, ai = application
+    create_product(client, HAIR_COLOR)
+    data = sample_po()
+    data["items"][0]["productCode"] = "UNKNOWN"
+    request_id, _ = create_request(application, data=data)
+    before = client.get(f"/api/v1/requests/{request_id}").json()
+    ai.responses.append(answer)
+    response = client.post(f"/api/v1/requests/{request_id}/product-suggestions")
+    assert response.status_code == 502
+    assert client.get(f"/api/v1/requests/{request_id}").json() == before
+
+
 def test_model_in_description_can_be_suggested_then_explicitly_mapped(application):
     client, _factory, _app, ai = application
     product_id = create_product(client, {**HAIR_COLOR, "sku": "YRI32ADV-224*B", "name": "Relay module YRI32ADV-224*B"})

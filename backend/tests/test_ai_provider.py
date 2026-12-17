@@ -44,6 +44,7 @@ def test_json_provider_request_and_response() -> None:
     assert response.request_id == "response-123"
     assert response.provider == "openai-compatible"
     assert response.model == "model-test"
+    assert response.raw_content == '{"classification":"PO"}'
 
 
 def test_json_mode_can_be_disabled_for_compatible_providers() -> None:
@@ -96,6 +97,8 @@ def test_invalid_responses_are_not_treated_as_success(envelope, error) -> None:
         provider(lambda _: httpx.Response(200, json=envelope)).generate_json("", "")
     assert caught.value.code == error
     assert caught.value.retryable is True
+    if error in ("ai.invalid_json", "ai.invalid_schema"):
+        assert caught.value.raw_ai_response == envelope["choices"][0]["message"]["content"]
 
 
 def test_reject_oversized_ai_response() -> None:
@@ -111,6 +114,7 @@ def test_reject_oversized_ai_response() -> None:
         ).generate_json("", "")
     assert caught.value.code == "ai.response_too_large"
     assert caught.value.retryable is False
+    assert caught.value.raw_ai_response == huge
 
 
 def test_provider_requires_credentials_and_valid_base_url() -> None:

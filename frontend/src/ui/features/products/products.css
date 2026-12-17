@@ -77,16 +77,20 @@
     border-radius: 9px;
     font-size: 12.5px;
 }
+/* The SKU is a muted second line under the product name, so a long SKU never overlaps another column. */
+.po-product-text {
+    min-width: 0;
+    flex: 1;
+}
 .po-products-sku {
-    font-weight: 700;
-    font-size: 12.5px;
-    color: var(--foreground);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
-/* SKU and unit are as wide as their values need; the product name takes the remaining width. */
-.po-list-table--products .po-products-sku-column {
-    width: 148px;
-}
+/* The unit is as wide as its value needs; the product name takes the remaining width. */
 .po-list-table--products .po-products-uom-column {
     width: 112px;
 }

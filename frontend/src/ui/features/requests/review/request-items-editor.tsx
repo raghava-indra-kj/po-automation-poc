@@ -48,6 +48,7 @@ export const itemFieldConfig: {
     required?: boolean;
     calculated?: boolean;
 }[] = [
+    { key: 'sourceLineNumber', titleKey: 'review.items.sourceLineNumber', maxLength: 100 },
     { key: 'description', titleKey: 'review.items.description', maxLength: 10000, required: true },
     { key: 'productCode', titleKey: 'review.items.productCode', maxLength: 100, required: true },
     { key: 'hsnCode', titleKey: 'review.items.hsnCode', maxLength: 20 },
@@ -153,7 +154,7 @@ export function RequestItemsEditor({
                             ? calculateLineAmount(selected.quantity, selected.unitPrice)
                             : displayValue && key === 'quantity' && (selected.quantity !== null || selected.uom?.trim())
                               ? formatRequestQuantity(selected.quantity, selected.uom)
-                              : selected[key];
+                            : (selected[key] ?? null);
                         return (
                             <ReviewField
                                 key={path}
@@ -228,6 +229,8 @@ export function RequestItemsEditor({
                                                         <LineStatusIcon check={checksByLine.get(item.lineNumber)} />
                                                     </span>
                                                     <span>
+                                                        {item.sourceLineNumber &&
+                                                            t('review.items.sourceLineLabel', { number: item.sourceLineNumber }) + ' · '}
                                                         {item.productCode ||
                                                             t('review.items.line', { number: item.lineNumber })}
                                                     </span>
@@ -324,6 +327,8 @@ export function RequestItemsEditor({
                                                 <strong>{item.description || t('review.items.unnamed')}</strong>
                                                 <span className="po-review-item-tile-meta">
                                                     <span>
+                                                        {item.sourceLineNumber &&
+                                                            t('review.items.sourceLineLabel', { number: item.sourceLineNumber }) + ' · '}
                                                         {item.productCode ||
                                                             t('review.items.line', { number: item.lineNumber })}
                                                     </span>

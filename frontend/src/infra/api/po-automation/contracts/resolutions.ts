@@ -16,6 +16,48 @@ export const productSuggestionsSchema = z.strictObject({
         .max(3),
 });
 
+export const batchProductSuggestionsSchema = z.strictObject({
+    lines: z
+        .array(
+            z.strictObject({
+                lineNumber: z.number().int().positive(),
+                sourceLineNumber: z.string().nullable(),
+                productCode: z.string().nullable(),
+                description: z.string().nullable(),
+                issue: z.enum(['MISSING_CODE', 'NOT_SUPPLIED']),
+                product: z
+                    .strictObject({
+                        id: z.number().int().positive(),
+                        sku: z.string(),
+                        name: z.string(),
+                        imageUrl: productImageUrlSchema.nullable(),
+                        reason: z.string(),
+                    })
+                    .nullable(),
+            }),
+        )
+        .max(500),
+});
+
+export const productMatchApplySchema = z.strictObject({
+    matches: z
+        .array(
+            z.strictObject({
+                lineNumber: z.number().int().positive(),
+                productId: z.number().int().positive(),
+                expectedProductCode: z.string().nullable(),
+                expectedDescription: z.string().nullable(),
+                expectedProductSku: z.string().min(1),
+                expectedProductName: z.string().min(1),
+            }),
+        )
+        .min(1)
+        .max(500),
+});
+
+export type BatchProductSuggestions = z.infer<typeof batchProductSuggestionsSchema>;
+export type ProductMatchApply = z.infer<typeof productMatchApplySchema>;
+
 export const lineIssueSchema = z.enum([
     'PRICE_MISMATCH',
     'MISSING_PO_PRICE',

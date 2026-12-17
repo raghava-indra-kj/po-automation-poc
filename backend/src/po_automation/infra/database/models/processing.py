@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from sqlalchemy import JSON, Boolean, CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint, text
+from sqlalchemy.dialects.mysql import LONGTEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..base import ID_TYPE, UNSIGNED_INT, UNSIGNED_SMALLINT, UTC_DATETIME, Base, IdentifierMixin, TimestampsMixin
@@ -67,6 +68,7 @@ class ProcessingAttempt(IdentifierMixin, Base):
     error_code: Mapped[str | None] = mapped_column(String(100))
     error_message: Mapped[str | None] = mapped_column(Text)
     error_details: Mapped[dict[str, object] | None] = mapped_column(JSON)
+    raw_ai_response: Mapped[str | None] = mapped_column(Text().with_variant(LONGTEXT(), "mysql"))
     is_retryable: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="0")
     http_status: Mapped[int | None] = mapped_column(UNSIGNED_SMALLINT)
     provider: Mapped[str | None] = mapped_column(String(64))

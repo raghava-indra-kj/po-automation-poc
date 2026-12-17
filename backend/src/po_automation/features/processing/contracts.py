@@ -34,18 +34,19 @@ class JobLease:
 
 @dataclass(frozen=True, slots=True)
 class StageResult:
-    """Transient execution result; payload is never persisted in attempt logs."""
+    """Transient stage result and optional extraction diagnostics."""
 
     payload: object | None = None
     provider: str | None = None
     model: str | None = None
     provider_request_id: str | None = None
+    raw_ai_response: str | None = None
 
 
 class ProcessingFailure(Exception):
     """Known failure with a deliberately sanitized persistent message.
 
-    Do not pass raw remote exception text, document contents, prompts or tokens.
+    The public message stays sanitized. Extraction diagnostics are stored separately.
     """
 
     def __init__(
@@ -58,6 +59,8 @@ class ProcessingFailure(Exception):
         provider: str | None = None,
         model: str | None = None,
         provider_request_id: str | None = None,
+        raw_ai_response: str | None = None,
+        error_details: dict[str, object] | None = None,
     ) -> None:
         if len(code) > 100 or not _ERROR_CODE.fullmatch(code):
             raise ValueError("Failure codes must be short, namespaced, lowercase identifiers.")
@@ -73,6 +76,8 @@ class ProcessingFailure(Exception):
         self.provider = provider
         self.model = model
         self.provider_request_id = provider_request_id
+        self.raw_ai_response = raw_ai_response
+        self.error_details = error_details
 
 
 # External calls belong in execute (outside database transactions). Successful

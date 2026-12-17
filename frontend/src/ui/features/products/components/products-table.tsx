@@ -52,9 +52,6 @@ export function ProductsTable({
                                 <Table.Column id="name" isRowHeader className="po-products-name-column">
                                     {t('products.table.name')}
                                 </Table.Column>
-                                <Table.Column id="sku" className="po-products-sku-column">
-                                    {t('products.table.sku')}
-                                </Table.Column>
                                 <Table.Column id="uom" className="po-products-uom-column">
                                     {t('products.table.uom')}
                                 </Table.Column>
@@ -97,11 +94,13 @@ export function ProductsTable({
                                         <Table.Cell>
                                             <div className="po-product-identity">
                                                 <ProductImage url={product.imageUrl} />
-                                                <span className="po-products-name">{product.name}</span>
+                                                <div className="po-product-text">
+                                                    <span className="po-products-name">{product.name}</span>
+                                                    <span className="po-products-sku" title={product.sku}>
+                                                        {product.sku}
+                                                    </span>
+                                                </div>
                                             </div>
-                                        </Table.Cell>
-                                        <Table.Cell>
-                                            <strong className="po-products-sku">{product.sku}</strong>
                                         </Table.Cell>
                                         <Table.Cell>{product.uom}</Table.Cell>
                                         <Table.Cell className="po-list-numeric">{product.shipperSize}</Table.Cell>

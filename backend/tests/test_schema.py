@@ -9,6 +9,7 @@ from sqlalchemy.sql.schema import ScalarElementColumnDefault
 from po_automation.infra.database.base import Base
 
 EXPECTED_TABLES = {
+    "app_settings",
     "contact_submissions",
     "contact_submission_limits",
     "mail_sync_runs",
@@ -58,6 +59,7 @@ HEADER_FIELDS = {
 
 ITEM_FIELDS = {
     "line_number",
+    "source_line_number",
     "product_code",
     "description",
     "hsn_code",
@@ -81,7 +83,7 @@ def test_fixed_header_and_item_shapes_agree_between_draft_and_confirmed() -> Non
     confirmed_items = set(Base.metadata.tables["purchase_order_items"].c.keys())
 
     assert len(HEADER_FIELDS) == 20
-    assert len(ITEM_FIELDS) == 9
+    assert len(ITEM_FIELDS) == 10
     assert HEADER_FIELDS.issubset(requests)
     assert HEADER_FIELDS.issubset(confirmed)
     assert ITEM_FIELDS.issubset(draft_items)
@@ -153,12 +155,16 @@ def test_jobs_enforce_subject_and_uniqueness() -> None:
 
 def test_mysql_types_and_precision() -> None:
     dialect = mysql.dialect()
-    for name in EXPECTED_TABLES:
+    for name in EXPECTED_TABLES - {"app_settings"}:
         ddl = str(CreateTable(Base.metadata.tables[name]).compile(dialect=dialect))
         assert "BIGINT UNSIGNED" in ddl
         assert "ENGINE=InnoDB" in ddl
         assert "DATETIME(6)" in ddl or name.endswith("_items")
         assert "DEFAULT 'CURRENT_TIMESTAMP(6)'" not in ddl
+    settings = Base.metadata.tables["app_settings"]
+    assert tuple(settings.primary_key.columns.keys()) == ("key",)
+    assert str(settings.c.key.type.compile(dialect=dialect)) == "VARCHAR(64)"
+    assert str(settings.c.value.type.compile(dialect=dialect)) == "VARCHAR(128)"
     assert "CHAR(3)" in str(CreateTable(Base.metadata.tables["purchase_orders"]).compile(dialect=dialect))
     assert "DECIMAL(18, 4)" in str(CreateTable(Base.metadata.tables["purchase_order_items"]).compile(dialect=dialect))
     assert "CHAR(64) CHARACTER SET ascii COLLATE ascii_bin" in str(

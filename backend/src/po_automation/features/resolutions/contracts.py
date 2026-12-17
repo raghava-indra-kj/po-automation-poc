@@ -80,6 +80,26 @@ class ResolutionBody(ApiSchema):
         return self
 
 
+class ProductMatchSelection(ApiSchema):
+    line_number: int = Field(ge=1, le=2_147_483_647)
+    product_id: int = Field(ge=1)
+    expected_product_code: str | None
+    expected_description: str | None
+    expected_product_sku: str = Field(min_length=1, max_length=100)
+    expected_product_name: str = Field(min_length=1, max_length=255)
+
+
+class ProductMatchApplyBody(ApiSchema):
+    matches: list[ProductMatchSelection] = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def distinct_lines(self) -> Self:
+        numbers = [match.line_number for match in self.matches]
+        if len(numbers) != len(set(numbers)):
+            raise ValueError("Each line can be matched only once.")
+        return self
+
+
 class CustomerResolutionBody(ApiSchema):
     """One action for the request's customer or delivery address; linking needs the chosen record's id."""
 

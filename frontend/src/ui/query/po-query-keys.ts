@@ -7,6 +7,7 @@ import type { CustomerScope } from '@/infra/api/po-automation/customers';
 
 /** Central query identities; feature hooks may be added when their screens are implemented. */
 export const poQueryKeys = {
+    settings: { aiModel: ['settings', 'ai-model'] as const },
     customers: {
         all: ['customers'] as const,
         lookup: (scope: CustomerScope, search: string) => ['customers', scope, search] as const,

@@ -11,6 +11,7 @@ import { AppShell } from './layout/app-shell';
 import { ReviewShell } from './layout/review-shell';
 import OrderRequestPage from './features/contact/order-request-page';
 import HomePage from './features/home/pages/home-page';
+import SettingsPage from './features/settings/settings-page';
 
 function LegacyDeliveryPlanRedirect() {
     const { orderId } = useParams();
@@ -41,6 +42,7 @@ export const appRouteObjects: RouteObject[] = [
             { path: '/products', element: <ProductsPage /> },
             { path: '/customers', element: <CustomersPage /> },
             { path: '/processing-issues', element: <ProcessingIssuesPage /> },
+            { path: '/settings', element: <SettingsPage /> },
             { path: '*', element: <NotFoundPage /> },
         ],
     },

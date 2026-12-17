@@ -32,7 +32,7 @@ export function OrderItemsTable({ items }: OrderItemsTableProps) {
                         {(item) => (
                             <Table.Row id={item.lineNumber}>
                                 <Table.Cell>
-                                    <span className="po-order-detail-line-num">{item.lineNumber}</span>
+                                    <span className="po-order-detail-line-num">{item.sourceLineNumber || item.lineNumber}</span>
                                 </Table.Cell>
                                 <Table.Cell>
                                     <div className="po-order-detail-product">

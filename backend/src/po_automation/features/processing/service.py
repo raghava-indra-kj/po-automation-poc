@@ -230,6 +230,9 @@ class ProcessingService:
             attempt.finished_at = now
             attempt.error_code = failure.code
             attempt.error_message = failure.message
+            if job.stage == "EXTRACT":
+                attempt.raw_ai_response = failure.raw_ai_response
+                attempt.error_details = failure.error_details
             attempt.is_retryable = failure.retryable
             attempt.http_status = failure.http_status
             attempt.provider = failure.provider
@@ -300,6 +303,8 @@ class ProcessingService:
             attempt.provider = result.provider
             attempt.model = result.model
             attempt.provider_request_id = result.provider_request_id
+            if job.stage == "EXTRACT":
+                attempt.raw_ai_response = result.raw_ai_response
             job.status = "SUCCEEDED"
             job.lease_expires_at = None
             job.completed_at = now

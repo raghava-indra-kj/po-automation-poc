@@ -1,5 +1,6 @@
 """Register the ORM table definitions with Base.metadata."""
 
+from .app_settings import AppSetting
 from .contact import ContactSubmission, ContactSubmissionLimit
 from .customers import Customer, CustomerAddress
 from .delivery_plans import DeliveryPlan, PlannedDelivery, PlannedDeliveryItem
@@ -13,6 +14,7 @@ from .products import Product, ProductDiscountSlab, ProductUnitConversion
 from .resolutions import PoLineResolution
 
 __all__ = [
+    "AppSetting",
     "ContactSubmission",
     "ContactSubmissionLimit",
     "Customer",

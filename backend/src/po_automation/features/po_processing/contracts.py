@@ -49,6 +49,7 @@ class Totals(AIData):
 
 class ExtractedItem(AIData):
     line_number: int = Field(ge=1, le=2_147_483_647)
+    source_line_number: str | None = Field(default=None, max_length=100)
     product_code: str | None = Field(max_length=100)
     description: str | None = Field(max_length=10000)
     hsn_code: str | None = Field(max_length=20)
@@ -58,7 +59,7 @@ class ExtractedItem(AIData):
     tax_rate: Decimal | None = Field(max_digits=7, decimal_places=4)
     line_amount: Decimal | None = Field(max_digits=18, decimal_places=2)
 
-    @field_validator("product_code", "description", "hsn_code", "uom", mode="after")
+    @field_validator("source_line_number", "product_code", "description", "hsn_code", "uom", mode="after")
     @classmethod
     def strip_text(cls, value: str | None) -> str | None:
         return value.strip() or None if value is not None else None
@@ -121,6 +122,7 @@ PO_HEADER_COLUMNS: tuple[str, ...] = (
 )
 PO_ITEM_COLUMNS: tuple[str, ...] = (
     "line_number",
+    "source_line_number",
     "product_code",
     "description",
     "hsn_code",

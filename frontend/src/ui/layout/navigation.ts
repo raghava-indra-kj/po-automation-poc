@@ -1,4 +1,4 @@
-import { ClipboardList, Inbox, Package, TriangleAlert, Users } from 'lucide-react';
+import { ClipboardList, Inbox, Package, Settings, TriangleAlert, Users } from 'lucide-react';
 
 /** Keeps the primary navigation small and independent of future feature modules. */
 export const primaryNavigation = [
@@ -7,6 +7,7 @@ export const primaryNavigation = [
     { to: '/products', titleKey: 'navigation.products', icon: Package, tone: 'products' },
     { to: '/customers', titleKey: 'navigation.customers', icon: Users, tone: 'customers' },
     { to: '/processing-issues', titleKey: 'navigation.processingIssues', icon: TriangleAlert, tone: 'issues' },
+    { to: '/settings', titleKey: 'navigation.settings', icon: Settings, tone: 'settings' },
 ] as const;
 
 /** Resolves a readable breadcrumb for both standard and immersive routes. */

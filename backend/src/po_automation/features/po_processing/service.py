@@ -1,5 +1,6 @@
 """Step 4/5 pipeline: binary identification, then fixed-schema PO extraction."""
 
+import json
 from dataclasses import dataclass
 from typing import cast
 
@@ -103,7 +104,7 @@ class PODocumentPipeline:
             raise DocumentReadFailure("document.invalid_storage_key", "Invalid stored document reference.") from exc
 
     @staticmethod
-    def _model_schema_error(response: object) -> ProcessingFailure:
+    def _model_schema_error(response: object, error: ValidationError) -> ProcessingFailure:
         return ProcessingFailure(
             "ai.invalid_schema",
             "AI response did not match the required PO schema.",
@@ -111,6 +112,8 @@ class PODocumentPipeline:
             provider=getattr(response, "provider", None),
             model=getattr(response, "model", None),
             provider_request_id=getattr(response, "request_id", None),
+            raw_ai_response=getattr(response, "raw_content", None),
+            error_details={"validation_errors": json.loads(error.json(include_input=False, include_url=False))},
         )
 
     def identify(self, lease: JobLease) -> StageResult:
@@ -128,7 +131,7 @@ class PODocumentPipeline:
         try:
             result = Classification.model_validate(response.data)
         except ValidationError as exc:
-            raise self._model_schema_error(response) from exc
+            raise self._model_schema_error(response, exc) from exc
         if result.classification == "NOT_PO":
             with self.factory() as session:
                 document = session.get(SourceDocument, lease.source_document_id)
@@ -212,14 +215,35 @@ class PODocumentPipeline:
             )
         response = self.client.generate_json(EXTRACTION_SYSTEM, extraction_user_prompt(content))
         try:
-            po = ExtractedPO.model_validate(response.data)
+            data = response.data
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                if any(isinstance(item, dict) and "lineNumber" in item for item in data["items"]):
+                    raise ProcessingFailure(
+                        "ai.invalid_schema",
+                        "AI response did not match the required PO schema.",
+                        retryable=True,
+                        provider=response.provider,
+                        model=response.model,
+                        provider_request_id=response.request_id,
+                        raw_ai_response=response.raw_content,
+                        error_details={"validation_errors": [{"loc": ["items", "lineNumber"], "msg": "Use sourceLineNumber as text."}]},
+                    )
+                data = {
+                    **data,
+                    "items": [
+                        {**item, "lineNumber": index} if isinstance(item, dict) else item
+                        for index, item in enumerate(data["items"], start=1)
+                    ],
+                }
+            po = ExtractedPO.model_validate(data)
         except ValidationError as exc:
-            raise self._model_schema_error(response) from exc
+            raise self._model_schema_error(response, exc) from exc
         return StageResult(
             payload=ExtractionOutput(po),
             provider=response.provider,
             model=response.model,
             provider_request_id=response.request_id,
+            raw_ai_response=response.raw_content,
         )
 
     def commit_extraction(self, session: Session, lease: JobLease, result: StageResult) -> None:

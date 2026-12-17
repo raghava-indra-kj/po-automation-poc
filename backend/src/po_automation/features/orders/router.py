@@ -15,8 +15,8 @@ from starlette.background import BackgroundTask
 from ...api.errors import ApiException, problem_response
 from ...core.request_references import REQUEST_REFERENCE_PATTERN
 from ...infra.logging import get_request_id
-from ..resolutions.contracts import CustomerResolutionBody, ResolutionBody
-from ..resolutions.product_suggestions import ProductSuggestions, ProductSuggestionService
+from ..resolutions.contracts import CustomerResolutionBody, ProductMatchApplyBody, ResolutionBody
+from ..resolutions.product_suggestions import BatchProductSuggestions, ProductSuggestions, ProductSuggestionService
 from .contracts import (
     AcceptBody,
     AcceptedOrder,
@@ -175,6 +175,25 @@ def resolve_line(
     service: Annotated[PurchaseOrderService, Depends(get_order_service)],
 ) -> RequestDetails:
     return service.resolve_line(request_id, line_number, body)
+
+
+@request_router.post("/{request_id}/product-suggestions", response_model=BatchProductSuggestions)
+def suggest_request_products(
+    request_id: RequestIdentifier,
+    response: Response,
+    service: Annotated[ProductSuggestionService, Depends(get_product_suggestion_service)],
+) -> BatchProductSuggestions:
+    response.headers["Cache-Control"] = "no-store"
+    return service.suggest_batch(request_id)
+
+
+@request_router.post("/{request_id}/product-matches", response_model=RequestDetails)
+def apply_request_product_matches(
+    request_id: RequestIdentifier,
+    body: ProductMatchApplyBody,
+    service: Annotated[PurchaseOrderService, Depends(get_order_service)],
+) -> RequestDetails:
+    return service.apply_product_matches(request_id, body)
 
 
 @request_router.post("/{request_id}/lines/{line_number}/product-suggestions", response_model=ProductSuggestions)

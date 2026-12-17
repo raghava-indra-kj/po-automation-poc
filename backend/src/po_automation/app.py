@@ -11,6 +11,7 @@ from .api.health import router as health_router
 from .api.request_id import RequestIdMiddleware
 from .api.router import router as api_router
 from .config import Settings, load_settings
+from .features.app_settings.service import ModelSettings, SelectedModelClient
 from .features.contact.service import ContactIntakeService
 from .features.contact.upload_boundary import ContactUploadBoundary
 from .features.customers.service import CustomerService
@@ -74,6 +75,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else None
     )
 
+    def make_model_client(model: str) -> JsonAIClient:
+        assert resolved.ai_api_key is not None
+        return OpenAICompatibleJsonClient(
+            base_url=resolved.ai_base_url,
+            api_key=resolved.ai_api_key.get_secret_value(),
+            model=model,
+            timeout_seconds=resolved.ai_timeout_seconds,
+            json_mode=resolved.ai_json_mode,
+        )
+
+    model_client_factory = make_model_client if resolved.ai_enabled and resolved.ai_api_key else None
+    model_settings = (
+        ModelSettings(database.session_factory, resolved.ai_model, model_client_factory)
+        if database is not None
+        else None
+    )
     po_pipeline: PODocumentPipeline | None = None
     client: JsonAIClient | None = None
     if (
@@ -83,15 +100,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         and document_ingestion_service is not None
         and resolved.ai_enabled
         and resolved.ai_api_key
-        and resolved.ai_model
+        and model_settings
     ):
-        client = OpenAICompatibleJsonClient(
-            base_url=resolved.ai_base_url,
-            api_key=resolved.ai_api_key.get_secret_value(),
-            model=resolved.ai_model,
-            timeout_seconds=resolved.ai_timeout_seconds,
-            json_mode=resolved.ai_json_mode,
-        )
+        client = SelectedModelClient(model_settings)
         po_pipeline = PODocumentPipeline(
             database.session_factory,
             document_ingestion_service.storage,
@@ -195,6 +206,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if is_production else "/openapi.json",
     )
     app.state.settings = resolved
+    app.state.model_settings = model_settings
     app.state.database = database
     app.state.processing_service = processing_service
     app.state.processing_worker = processing_worker

@@ -1,7 +1,7 @@
 """Small OpenAI-compatible JSON chat adapter; business logic never imports an AI SDK.
 
-Only caller-controlled model configuration is transmitted. Remote failure bodies,
-prompts, document text and credentials are never logged or persisted.
+Only caller-controlled model configuration is transmitted. Prompts, document text,
+credentials and remote failure bodies are not logged.
 """
 
 import json
@@ -19,6 +19,7 @@ class AIJsonResponse:
     provider: str
     model: str
     request_id: str | None = None
+    raw_content: str | None = None
 
 
 class JsonAIClient(Protocol):
@@ -108,6 +109,7 @@ class OpenAICompatibleJsonClient:
                 "AI provider returned an invalid response envelope.",
                 retryable=True,
                 request_id=request_id,
+                raw_ai_response=response.text,
             ) from exc
         # Limit the amount of untrusted JSON a provider can make the worker parse.
         if len(content) > 350_000:
@@ -116,6 +118,7 @@ class OpenAICompatibleJsonClient:
                 "The AI response exceeded the supported size.",
                 retryable=False,
                 request_id=request_id,
+                raw_ai_response=content,
             )
         try:
             data = json.loads(content)
@@ -125,6 +128,7 @@ class OpenAICompatibleJsonClient:
                 "AI provider returned invalid JSON.",
                 retryable=True,
                 request_id=request_id,
+                raw_ai_response=content,
             ) from exc
         if not isinstance(data, dict):
             raise self._failure(
@@ -132,8 +136,9 @@ class OpenAICompatibleJsonClient:
                 "AI provider returned an unexpected JSON structure.",
                 retryable=True,
                 request_id=request_id,
+                raw_ai_response=content,
             )
-        return AIJsonResponse(data, self.provider_name, self.model, request_id)
+        return AIJsonResponse(data, self.provider_name, self.model, request_id, content)
 
     def _failure(
         self,
@@ -143,6 +148,7 @@ class OpenAICompatibleJsonClient:
         retryable: bool,
         http_status: int | None = None,
         request_id: str | None = None,
+        raw_ai_response: str | None = None,
     ) -> ProcessingFailure:
         return ProcessingFailure(
             code,
@@ -152,4 +158,5 @@ class OpenAICompatibleJsonClient:
             provider=self.provider_name,
             model=self.model,
             provider_request_id=request_id,
+            raw_ai_response=raw_ai_response,
         )

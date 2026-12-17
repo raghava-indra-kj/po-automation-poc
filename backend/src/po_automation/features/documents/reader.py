@@ -97,8 +97,8 @@ def _read_docx(path: Path, collector: _TextCollector) -> int:
 
 
 def _read_xlsx(path: Path, collector: _TextCollector) -> int:
-    # Never calculate or execute document formulas; retain them as literal strings.
-    workbook = load_workbook(path, read_only=True, data_only=False, keep_links=False)
+    # Read saved formula results without evaluating the workbook or following external links.
+    workbook = load_workbook(path, read_only=True, data_only=True, keep_links=False)
     try:
         if len(workbook.sheetnames) > MAX_XLSX_SHEETS:
             raise DocumentReadFailure("document.sheet_limit", "Workbook contains too many worksheets.")

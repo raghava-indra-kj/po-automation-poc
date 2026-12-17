@@ -506,6 +506,77 @@
 .po-review-section-heading {
     margin: 0;
 }
+.po-product-match-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid color-mix(in oklch, var(--accent) 24%, var(--border));
+    border-radius: 10px;
+    background: color-mix(in oklch, var(--accent) 5%, var(--surface));
+}
+.po-product-match-banner-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.po-product-match-banner-title svg {
+    color: var(--accent);
+    flex-shrink: 0;
+}
+.po-product-match-banner .po-review-decision-error {
+    flex-basis: 100%;
+    margin: 0;
+}
+.po-batch-match-list {
+    display: grid;
+    gap: 12px;
+}
+.po-batch-match-card {
+    border: 1px solid var(--separator);
+    border-radius: 10px;
+    padding: 14px;
+    display: grid;
+    gap: 8px;
+}
+.po-batch-match-card small {
+    display: block;
+    color: var(--muted);
+}
+.po-batch-match-choice {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.po-batch-match-picker {
+    display: grid;
+    gap: 8px;
+}
+.po-batch-match-picker ul {
+    max-height: 220px;
+    overflow: auto;
+}
+.po-batch-match-picker li button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px;
+    text-align: left;
+    border-radius: 6px;
+}
+.po-batch-match-picker li button:hover {
+    background: var(--surface-secondary);
+}
+.po-batch-match-picker nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
 .po-review-section-heading button {
     display: flex;
     align-items: center;

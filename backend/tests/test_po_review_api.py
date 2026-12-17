@@ -130,8 +130,11 @@ def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
     }
     assert client.post("/api/v1/products", json=product).status_code == 201
     data = sample_po()
-    data["items"][0].update(productCode="000123", hsnCode="003505", description="=SUM(1,2)")
+    data["items"][0].update(productCode="000123", hsnCode="003505", description="=SUM(1,2)", sourceLineNumber="1.10")
     request_id, _ = create_request(application, data=data)
+    draft_items = client.get(f"/api/v1/requests/{request_id}").json()["po"]["items"]
+    assert draft_items[0]["sourceLineNumber"] == "1.10"
+    assert client.patch(f"/api/v1/requests/{request_id}", json={"items": draft_items}).status_code == 200
     corrected = client.patch(
         f"/api/v1/requests/{request_id}",
         json={
@@ -149,6 +152,7 @@ def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
     with factory.begin() as session:
         session.get(PORequest, request_id).notes = "Changed draft"
     before = client.get(f"/api/v1/purchase-orders/{order_id}").json()
+    assert before["po"]["items"][0]["sourceLineNumber"] == "1.10"
     response = client.get(f"/api/v1/purchase-orders/{order_id}/export/excel")
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -177,7 +181,8 @@ def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
         assert items["G2"].value == 245
         assert items["H2"].value == 18
         assert items["H2"].number_format == '0.####"%"'
-        assert items.freeze_panes == "A2" and items.auto_filter.ref == "A1:I3"
+        assert items["J2"].value == "1.10" and items["J2"].data_type == "s"
+        assert items.freeze_panes == "A2" and items.auto_filter.ref == "A1:J3"
         workbook.close()
     assert client.get(f"/api/v1/purchase-orders/{order_id}").json() == before
 

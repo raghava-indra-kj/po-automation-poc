@@ -109,6 +109,7 @@ class ProcessingWorker:
                     "processing.commit_failed",
                     "Unable to save the processing result.",
                     retryable=True,
+                    raw_ai_response=result.raw_ai_response,
                 ),
             )
         return True

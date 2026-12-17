@@ -261,6 +261,9 @@
     --po-rail-color: #996313;
     margin-top: auto;
 }
+.po-rail-link--settings {
+    --po-rail-color: #526781;
+}
 .po-rail-icon {
     display: grid;
     place-items: center;

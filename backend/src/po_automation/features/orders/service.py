@@ -34,7 +34,7 @@ from ..po_processing.contracts import (
 )
 from ..processing.service import utc_database_now
 from ..products.images import product_image_url
-from ..resolutions.contracts import CustomerResolutionBody, ResolutionBody
+from ..resolutions.contracts import CustomerResolutionBody, ProductMatchApplyBody, ResolutionBody
 from ..resolutions.service import (
     apply_customer_resolution,
     apply_resolution,
@@ -460,6 +460,62 @@ class PurchaseOrderService:
             request = self._request(session, request_id, lock=True)
             self._editable(request)
             apply_resolution(session, request.id, line_number, body, now=utc_database_now())
+            recalculate_request(session, request)
+            self._refresh_warnings(session, request)
+        return self.get_request(request_id)
+
+    def apply_product_matches(self, request_id: int | str, body: ProductMatchApplyBody) -> RequestDetails:
+        """Apply the reviewed mappings as one transaction, rejecting stale lines or products."""
+        with self.factory.begin() as session:
+            request = self._request(session, request_id, lock=True)
+            self._editable(request)
+            line_numbers = [match.line_number for match in body.matches]
+            items = {
+                item.line_number: item
+                for item in session.scalars(
+                    select(PORequestItem)
+                    .where(PORequestItem.request_id == request.id, PORequestItem.line_number.in_(line_numbers))
+                    .with_for_update()
+                )
+            }
+            products = {
+                product.id: product
+                for product in session.scalars(
+                    select(Product)
+                    .where(Product.id.in_([match.product_id for match in body.matches]))
+                    .with_for_update()
+                )
+            }
+            checks = {check.line_number: check for check in load_line_checks(session, request.id)}
+            for match in body.matches:
+                item = items.get(match.line_number)
+                product = products.get(match.product_id)
+                check = checks.get(match.line_number)
+                if (
+                    item is None
+                    or product is None
+                    or item.product_code != match.expected_product_code
+                    or item.description != match.expected_description
+                    or product.sku != match.expected_product_sku
+                    or product.name != match.expected_product_name
+                    or check is None
+                    or not any(issue in check.issues for issue in ("NOT_SUPPLIED", "MISSING_CODE"))
+                ):
+                    raise ApiException(
+                        409,
+                        "Product match changed",
+                        "An order line or product changed. Refresh the request and find matches again.",
+                        "requests.product_matches_changed",
+                    )
+            now = utc_database_now()
+            for match in body.matches:
+                issue = next(
+                    issue for issue in checks[match.line_number].issues if issue in ("NOT_SUPPLIED", "MISSING_CODE")
+                )
+                resolution = ResolutionBody.model_validate(
+                    {"issue": issue, "action": "MAP_PRODUCT", "product_id": match.product_id}, by_name=True
+                )
+                apply_resolution(session, request.id, match.line_number, resolution, now=now)
             recalculate_request(session, request)
             self._refresh_warnings(session, request)
         return self.get_request(request_id)

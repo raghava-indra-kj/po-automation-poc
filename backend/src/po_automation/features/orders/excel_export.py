@@ -42,6 +42,7 @@ ITEM_COLUMNS = [
     ("Unit Price (INR)", "unit_price", 22, "#,##0.00##"),
     ("Tax Rate", "tax_rate", 16, RATE_FORMAT),
     ("Amount (INR)", "line_amount", 22, MONEY_FORMAT),
+    ("PO Line Number", "source_line_number", 18, None),
 ]
 type ExcelValue = str | int | Decimal | date | None
 

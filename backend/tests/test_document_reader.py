@@ -24,7 +24,7 @@ from po_automation.features.documents.reader import read_document_text
             "purchase.xlsx",
             xlsx_bytes(),
             "xlsx",
-            ("[Sheet: Order]", "B1: PO-33", "D2: =SUM(10,14)", "[Sheet: Delivery]"),
+            ("[Sheet: Order]", "B1: PO-33", "D2: 24", "[Sheet: Delivery]"),
             2,
         ),
     ],
@@ -44,6 +44,9 @@ def test_text_parsing_preserves_pdf_pages_docx_tables_and_excel_coordinates(
     assert result.section_count == sections
     for snippet in expected:
         assert snippet in result.text
+    if kind == "xlsx":
+        assert "=SUM(" not in result.text
+        assert "E2:" not in result.text  # The second formula has no saved result.
 
 
 def test_scanned_pdf_without_text_is_not_assumed_to_be_not_po(tmp_path: Path) -> None:

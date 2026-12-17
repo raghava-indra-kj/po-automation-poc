@@ -1,6 +1,7 @@
 """Small synthetic readable files; no customer documents or credentials in tests."""
 
 from io import BytesIO
+from zipfile import ZipFile
 
 from docx import Document
 from openpyxl import Workbook
@@ -55,9 +56,18 @@ def xlsx_bytes() -> bytes:
     sheet.append(["PO Number", "PO-33", "Quantity"])
     sheet.append(["Hair Color", "HC-1N", 24])
     sheet["D2"] = "=SUM(10,14)"
+    sheet["E2"] = "=SUM(1,2)"
     second = workbook.create_sheet("Delivery")
     second["A1"] = "Warehouse 2"
     stream = BytesIO()
     workbook.save(stream)
     workbook.close()
-    return stream.getvalue()
+    # openpyxl writes formulas without caches. Add a saved result for D2 only.
+    cached = BytesIO()
+    with ZipFile(stream) as source, ZipFile(cached, "w") as target:
+        for entry in source.infolist():
+            content = source.read(entry)
+            if entry.filename == "xl/worksheets/sheet1.xml":
+                content = content.replace(b"<f>SUM(10,14)</f><v></v>", b"<f>SUM(10,14)</f><v>24</v>")
+            target.writestr(entry, content)
+    return cached.getvalue()

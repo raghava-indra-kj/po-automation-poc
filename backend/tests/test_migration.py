@@ -37,6 +37,9 @@ def test_initial_migration_generates_all_mysql_tables() -> None:
     ddl = run.stdout
     assert "ALTER TABLE products ADD COLUMN image_file VARCHAR(40)" in ddl
     assert "ALTER TABLE products ADD COLUMN image_url VARCHAR(2048)" in ddl
+    assert "ALTER TABLE processing_attempts ADD COLUMN raw_ai_response LONGTEXT" in ddl
+    assert "ALTER TABLE po_request_items ADD COLUMN source_line_number VARCHAR(100)" in ddl
+    assert "ALTER TABLE purchase_order_items ADD COLUMN source_line_number VARCHAR(100)" in ddl
     # Plus alembic_version and the three Gmail tables that 0019_mailbox drops again.
     assert ddl.count("CREATE TABLE ") == len(Base.metadata.tables) + 4
     for table_name in Base.metadata.tables:
@@ -89,7 +92,10 @@ def test_initial_migration_has_reverse_downgrade() -> None:
     config = Config(str(ROOT / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
     revision = script.get_current_head()
-    assert revision == "0024_product_image_urls"
+    assert revision == "0027_app_settings"
+    assert script.get_revision("0027_app_settings").down_revision == "0026_source_line_number"
+    assert script.get_revision("0026_source_line_number").down_revision == "0025_raw_ai_response"
+    assert script.get_revision("0025_raw_ai_response").down_revision == "0024_product_image_urls"
     assert script.get_revision("0024_product_image_urls").down_revision == "0023_convert_to_our_unit"
     assert script.get_revision("0023_convert_to_our_unit").down_revision == "0022_missing_unit"
     assert script.get_revision("0022_missing_unit").down_revision == "0021_our_price_and_tax_only"

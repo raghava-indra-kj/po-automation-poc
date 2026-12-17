@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@heroui/react';
-import { Plus, Upload } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import type { ProductSummary } from '@/infra/api/po-automation/contracts/products';
@@ -116,7 +116,7 @@ export default function ProductsPage() {
                                         setImporting(true);
                                     }}
                                 >
-                                    <Upload size={16} aria-hidden="true" /> {t('products.import.title')}
+                                    <Download size={16} aria-hidden="true" /> {t('products.import.title')}
                                 </Button>
                                 <Button
                                     size="sm"

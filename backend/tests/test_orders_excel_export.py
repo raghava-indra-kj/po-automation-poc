@@ -30,6 +30,7 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
         data["poNumber"] = "DUPLICATE-PO" if index < 2 else f"PO-{index}"
         data["buyer"]["name"] = f"Customer {index}"
         data["items"] = list(reversed(data["items"]))
+        data["items"][0]["sourceLineNumber"] = "00020"
         request_id, _ = create_request(application, data=data)
         if index == 0:
             assert (
@@ -91,7 +92,7 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
         orders = workbook["Purchase Orders"]
         items = workbook["Line Items"]
         assert orders.max_row == 22 and items.max_row == 43
-        assert orders.max_column == 23 and items.max_column == 12
+        assert orders.max_column == 23 and items.max_column == 13
         expected_order = sorted(before, key=lambda entry: (entry["createdAt"], entry["id"]), reverse=True)
         assert [row[0].value for row in list(orders.rows)[1:]] == [str(entry["id"]) for entry in expected_order]
         rows_by_id = {row[0].value: row for row in list(orders.rows)[1:]}
@@ -122,7 +123,7 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
         ]:
             assert fields[label].value == (float(po["totals"][key]) if po["totals"][key] is not None else None)
         assert orders.freeze_panes == "C2" and orders.auto_filter.ref == "A1:W22"
-        assert items.freeze_panes == "D2" and items.auto_filter.ref == "A1:L43"
+        assert items.freeze_panes == "D2" and items.auto_filter.ref == "A1:M43"
         assert not orders.sheet_view.showGridLines and not items.sheet_view.showGridLines
         assert orders["A1"].fill.fgColor.rgb == "00153A5B"
         assert orders["A1"].font.color.rgb == "00FFFFFF" and orders["A1"].font.bold
@@ -133,6 +134,8 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
         item_rows = list(items.rows)[1:]
         assert [int(item[0].value) for item in item_rows] == [entry["id"] for entry in expected_order for _ in range(2)]
         assert [item[3].value for item in item_rows] == [1, 2] * 21
+        assert items["M1"].value == "PO Line Number"
+        assert [item[12].value for item in item_rows] == ["00020", None] * 21
         assert len([item for item in item_rows if item[1].value == "DUPLICATE-PO"]) == 4
         workbook.close()
     assert [client.get(f"/api/v1/purchase-orders/{order_id}").json() for order_id in order_ids] == before

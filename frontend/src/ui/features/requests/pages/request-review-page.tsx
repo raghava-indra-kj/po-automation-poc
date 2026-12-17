@@ -16,6 +16,7 @@ import {
     MapPin,
     ReceiptText,
     Save,
+    Sparkles,
     XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -25,15 +26,17 @@ import type { ExtractedPO } from '@/infra/api/po-automation/contracts/common';
 import { requestReferenceSchema } from '@/infra/api/po-automation/contracts/common';
 import type commonMessages from '../../../../../public/locales/en/common.json';
 import type { DuplicateOrder, RequestDetails, ReviewPatch } from '@/infra/api/po-automation/contracts/requests';
-import type { UnitConversion } from '@/infra/api/po-automation/contracts/resolutions';
+import type { ProductMatchApply, UnitConversion } from '@/infra/api/po-automation/contracts/resolutions';
 import { DuplicatePurchaseOrderError } from '@/infra/api/po-automation/duplicate-purchase-order';
 import {
     acceptRequest,
+    applyProductMatches,
     getRequest,
     rejectRequest,
     resolveCustomer,
     resolveLine,
     saveRequest,
+    suggestRequestProducts,
 } from '@/infra/api/po-automation/requests';
 import { commonNamespace } from '@/infra/i18n/namespaces';
 import { CustomerAvatar } from '@/ui/components/customer-avatar';
@@ -56,6 +59,7 @@ import { RequestDuplicateBanner } from '../review/request-duplicate-banner';
 import { LineChecksSummary } from '../review/line-check-flags';
 import { summarizeLineChecks } from '../review/line-check-issues';
 import { type ConvertTo, ResolveLineDialog, type ResolveTarget } from '../review/resolve-line-dialog';
+import { ProductMatchesDialog } from '../review/product-matches-dialog';
 import { CustomerPanel, ResolveCustomerDialog, type CustomerResolveTarget } from '../review/customer-panel';
 import { ContactDetailsSection } from '@/ui/features/contact/contact-details-section';
 import '../review/request-review.css';
@@ -242,6 +246,7 @@ export default function RequestReviewPage() {
     const [rejectOpen, setRejectOpen] = useState(false);
     const [duplicateOrder, setDuplicateOrder] = useState<DuplicateOrder | null>(null);
     const [resolveTarget, setResolveTarget] = useState<ResolveTarget | null>(null);
+    const [productMatchesOpen, setProductMatchesOpen] = useState(false);
     const [customerTarget, setCustomerTarget] = useState<CustomerResolveTarget | null>(null);
     const [rejectionReason, setRejectionReason] = useState('');
     const [rejectionValidation, setRejectionValidation] = useState<string | null>(null);
@@ -353,6 +358,18 @@ export default function RequestReviewPage() {
         onSuccess: (updated: RequestDetails) => applyResolution(updated),
     });
 
+    const productSuggestions = useMutation({
+        mutationFn: () => suggestRequestProducts(requestId),
+        onSuccess: () => setProductMatchesOpen(true),
+    });
+    const productMatches = useMutation({
+        mutationFn: (body: ProductMatchApply) => applyProductMatches(requestId, body),
+        onSuccess: (updated: RequestDetails) => {
+            setProductMatchesOpen(false);
+            applyResolution(updated);
+        },
+    });
+
     function applyResolution(updated: RequestDetails) {
         const snapshot = clonePO(updated.po);
         setSavedPO(snapshot);
@@ -446,6 +463,9 @@ export default function RequestReviewPage() {
         resolving.isPending ||
         resolveTarget !== null ||
         resolvingCustomer.isPending ||
+        productSuggestions.isPending ||
+        productMatches.isPending ||
+        productMatchesOpen ||
         customerTarget !== null;
     // Customer and address flags block acceptance just like blocking line issues.
     const openBlockingIssues =
@@ -453,7 +473,12 @@ export default function RequestReviewPage() {
         (requestQuery.data?.customerIssues.length ?? 0);
     const resolveDisabledReason = isDirty
         ? t('review.resolutions.saveFirst')
-        : saving.isPending || deciding || resolving.isPending || resolvingCustomer.isPending
+        : saving.isPending ||
+            deciding ||
+            resolving.isPending ||
+            resolvingCustomer.isPending ||
+            productSuggestions.isPending ||
+            productMatches.isPending
           ? t('review.resolutions.busy')
           : null;
     const failedTarget = resolving.isError ? resolving.variables?.target : undefined;
@@ -1076,6 +1101,43 @@ export default function RequestReviewPage() {
                                             {editable && (
                                                 <LineChecksSummary checks={request.lineChecks} isDirty={isDirty} />
                                             )}
+                                            {editable &&
+                                            request.lineChecks.some((check) =>
+                                                check.issues.some(
+                                                    (issue) => issue === 'MISSING_CODE' || issue === 'NOT_SUPPLIED',
+                                                ),
+                                            ) ? (
+                                                <div className="po-product-match-banner">
+                                                    <div className="po-product-match-banner-title">
+                                                        <Sparkles size={18} aria-hidden="true" />
+                                                        <strong>{t('review.productMatches.banner')}</strong>
+                                                    </div>
+                                                    <span title={resolveDisabledReason ?? undefined}>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="secondary"
+                                                            isDisabled={!!resolveDisabledReason || isReadOnly}
+                                                            isPending={productSuggestions.isPending}
+                                                            onPress={() => {
+                                                                productMatches.reset();
+                                                                productSuggestions.mutate();
+                                                            }}
+                                                        >
+                                                            {t(
+                                                                productSuggestions.isPending
+                                                                    ? 'review.productMatches.finding'
+                                                                    : 'review.productMatches.find',
+                                                            )}
+                                                        </Button>
+                                                    </span>
+                                                    {productSuggestions.isError && (
+                                                        <p className="po-review-decision-error" role="alert">
+                                                            {getSafeErrorMessage(productSuggestions.error) ||
+                                                                t('review.productMatches.error')}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            ) : null}
                                             <RequestItemsEditor
                                                 items={draft.items}
                                                 isReadOnly={isReadOnly}
@@ -1154,7 +1216,12 @@ export default function RequestReviewPage() {
                                             <Button
                                                 size="sm"
                                                 variant="danger-soft"
-                                                isDisabled={saving.isPending || deciding}
+                                                isDisabled={
+                                                    saving.isPending ||
+                                                    deciding ||
+                                                    productSuggestions.isPending ||
+                                                    productMatches.isPending
+                                                }
                                                 onPress={openRejection}
                                             >
                                                 <XCircle size={16} aria-hidden="true" />
@@ -1181,7 +1248,13 @@ export default function RequestReviewPage() {
                                                 <Button
                                                     size="sm"
                                                     variant="primary"
-                                                    isDisabled={saving.isPending || deciding || openBlockingIssues > 0}
+                                                    isDisabled={
+                                                        saving.isPending ||
+                                                        deciding ||
+                                                        productSuggestions.isPending ||
+                                                        productMatches.isPending ||
+                                                        openBlockingIssues > 0
+                                                    }
                                                     isPending={accepting.isPending}
                                                     onPress={() => accept()}
                                                 >
@@ -1209,6 +1282,22 @@ export default function RequestReviewPage() {
             )}
             <Toast.Provider queue={saveToasts} placement="bottom end" />
             <DiscardChangesDialog blocker={blocker} isSaving={saving.isPending || deciding} subject={dialogSubject} />
+            {productMatchesOpen && productSuggestions.data && (
+                <ProductMatchesDialog
+                    lines={productSuggestions.data.lines}
+                    pending={productMatches.isPending}
+                    error={
+                        productMatches.isError
+                            ? getSafeErrorMessage(productMatches.error) || t('review.productMatches.applyError')
+                            : null
+                    }
+                    onClose={() => {
+                        setProductMatchesOpen(false);
+                        productMatches.reset();
+                    }}
+                    onApply={(body) => productMatches.mutate(body)}
+                />
+            )}
             <ResolveLineDialog
                 target={resolveTarget}
                 request={requestQuery.data}

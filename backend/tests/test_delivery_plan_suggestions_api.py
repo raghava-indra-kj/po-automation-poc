@@ -390,7 +390,7 @@ def test_uses_configured_ai_http_endpoint_and_timeout(planning_app, monkeypatch)
             lambda **settings: OpenAICompatibleJsonClient(**settings, http_client=http),
         )
         settings = app.state.settings.model_copy(
-            update={"ai_base_url": "https://planning.example/v1", "ai_model": "test-planner", "ai_timeout_seconds": 7.0}
+            update={"ai_base_url": "https://planning.example/v1", "ai_model": "gpt-6.1-terra", "ai_timeout_seconds": 7.0}
         )
         with TestClient(app_module.create_app(settings)) as planner:
             response = planner.post(f"{url}/suggestion")
@@ -403,6 +403,6 @@ def test_uses_configured_ai_http_endpoint_and_timeout(planning_app, monkeypatch)
     assert request.headers["Authorization"] == "Bearer secret"
     assert request.extensions["timeout"]["read"] == 7.0
     payload = json.loads(request.content)
-    assert payload["model"] == "test-planner"
+    assert payload["model"] == "gpt-6.1-terra"
     assert payload["response_format"] == {"type": "json_object"}
     assert [message["role"] for message in payload["messages"]] == ["system", "user"]

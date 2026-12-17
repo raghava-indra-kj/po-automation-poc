@@ -8,12 +8,14 @@
         "processingIssues": "Processing Issues",
         "products": "Products",
         "customers": "Customers",
+        "settings": "Settings",
         "rail": {
             "orders": "Purchase Orders",
             "requests": "Requests",
             "products": "Products",
             "customers": "Customers",
-            "issues": "Issues"
+            "issues": "Issues",
+            "settings": "Settings"
         },
         "openMenu": "Open navigation",
         "closeMenu": "Close navigation",
@@ -24,6 +26,10 @@
         "backToPurchaseOrders": "Back to Purchase Orders"
     },
     "pages": {
+        "settings": {
+            "title": "Settings",
+            "description": "Manage application settings."
+        },
         "requests": {
             "title": "Requests",
             "description": "Review incoming purchase order documents and follow their processing status.",
@@ -69,6 +75,21 @@
             "placeholderTitle": "This route is unavailable",
             "placeholderDescription": "Use the navigation to return to a supported workspace."
         }
+    },
+    "settings": {
+        "aiModel": "AI model",
+        "description": "Choose the model used for purchase order processing and other AI features.",
+        "selected": "Currently selected",
+        "save": "Save changes",
+        "saving": "Checking and saving…",
+        "test": "Test connection",
+        "testing": "Testing…",
+        "testSuccess": "Connection successful.",
+        "saved": "AI model updated.",
+        "unavailable": "AI is not configured. Contact your administrator.",
+        "testFailed": "Could not verify this model. Check its availability and try again.",
+        "loadFailed": "Could not load settings.",
+        "reload": "Try again"
     },
     "deliveryPlanning": {
         "title": "Delivery planning",
@@ -422,8 +443,39 @@
             "attention_other": "{{count}} fields need attention",
             "lineField": "Line {{number}} · {{field}}"
         },
+        "productMatches": {
+            "banner": "Match products with AI",
+            "find": "Find product matches",
+            "finding": "Finding matches…",
+            "title": "Product match suggestions",
+            "description": "Review the suggested products before applying them.",
+            "line": "PO line {{number}}",
+            "poCode": "PO code {{code}}",
+            "suggested": "Suggested product",
+            "selectedProduct": "Selected product",
+            "sku": "SKU {{sku}}",
+            "change": "Change",
+            "search": "Search products",
+            "noMatch": "No reliable match found.",
+            "select": "Select match for PO line {{number}}",
+            "apply_one": "Apply {{count}} match",
+            "apply_other": "Apply {{count}} matches",
+            "selected_one": "{{count}} match selected",
+            "selected_other": "{{count}} matches selected",
+            "error": "Could not find product matches. Try again or search manually.",
+            "applyError": "Could not apply the matches. Refresh the request and try again.",
+            "retry": "Try again",
+            "closePicker": "Close search",
+            "previous": "Previous",
+            "next": "Next",
+            "page": "Page {{page}} of {{total}}",
+            "searchError": "Could not load products. Try again.",
+            "empty": "No products found."
+        },
         "items": {
             "tableLabel": "Purchase order line items",
+            "sourceLineNumber": "PO line number",
+            "sourceLineLabel": "PO line {{number}}",
             "count": "{{count}} item",
             "count_other": "{{count}} items",
             "add": "Add Item",
@@ -1113,7 +1165,6 @@
         "filters": { "search": "Search products", "searchPlaceholder": "Search by SKU or product name" },
         "table": {
             "label": "Products",
-            "sku": "SKU",
             "name": "Product Name",
             "uom": "Unit",
             "shipperSize": "Shipper Size",

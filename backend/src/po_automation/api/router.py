@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from ..features.app_settings.router import router as app_settings_router
 from ..features.contact.router import router as contact_router
 from ..features.customers.router import router as customer_master_router
 from ..features.delivery_plans.router import router as delivery_plan_router
@@ -14,6 +15,7 @@ from ..features.products.router import router as product_router
 
 router = APIRouter(prefix="/api/v1")
 
+router.include_router(app_settings_router)
 router.include_router(processing_router)
 router.include_router(upload_router)
 router.include_router(document_router)

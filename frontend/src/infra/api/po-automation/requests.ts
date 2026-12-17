@@ -4,6 +4,9 @@ import {
     customerResolutionBodySchema,
     resolutionBodySchema,
     productSuggestionsSchema,
+    batchProductSuggestionsSchema,
+    productMatchApplySchema,
+    type ProductMatchApply,
     type CustomerResolutionBody,
     type ResolutionBody,
 } from './contracts/resolutions';
@@ -44,6 +47,24 @@ export function suggestLineProducts(requestId: string | number, lineNumber: numb
             timeout: 210_000,
         },
         productSuggestionsSchema,
+    );
+}
+
+export function suggestRequestProducts(requestId: string | number) {
+    return requestPOApi(
+        { method: 'POST', url: `/requests/${encodeURIComponent(requestId)}/product-suggestions`, timeout: 210_000 },
+        batchProductSuggestionsSchema,
+    );
+}
+
+export function applyProductMatches(requestId: string | number, body: ProductMatchApply) {
+    return requestPOApi(
+        {
+            method: 'POST',
+            url: `/requests/${encodeURIComponent(requestId)}/product-matches`,
+            data: productMatchApplySchema.parse(body),
+        },
+        requestDetailsSchema,
     );
 }
 

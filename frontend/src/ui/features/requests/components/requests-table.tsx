@@ -120,7 +120,7 @@ export function RequestsTable({
                             <small>{date.time}</small>
                         </div>,
                         <StatusChip key="status" status={request.status} />,
-                        <RequestSourceBadge key="source" source={request.source} />,
+                        <RequestSourceBadge key="source" source={request.source} filename={request.originalFilename} />,
                         <ListRowAction
                             key="action"
                             to={`/requests/${request.reference}`}

@@ -158,7 +158,8 @@ describe('application shell routes', () => {
         renderRoute('/requests');
         expect(screen.queryByRole('button', { name: /sidebar|navigation/i })).not.toBeInTheDocument();
         const rail = screen.getByRole('navigation', { name: 'Primary navigation' });
-        expect(within(rail).getAllByRole('link')).toHaveLength(5);
+        expect(within(rail).getAllByRole('link')).toHaveLength(6);
+        expect(within(rail).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
         expect(within(rail).queryByRole('button')).not.toBeInTheDocument();
         fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
         await user.hover(within(rail).getByRole('link', { name: 'Purchase Orders' }));

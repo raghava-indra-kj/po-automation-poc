@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Button, Modal, Spinner, TextArea } from '@heroui/react';
-import { FileJson, Upload, X } from 'lucide-react';
+import { Download, FileJson, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatDecimalFileSize } from '@/core/formatting/file-size';
 import { getSafeErrorMessage } from '@/ui/components/get-safe-error-message';
@@ -248,7 +248,7 @@ export function ProductImportDialog({
                                 isDisabled={(mode === 'file' ? !file : !jsonText.trim()) || importer.isPending}
                                 isPending={importer.isPending}
                             >
-                                {importer.isPending ? <Spinner size="sm" /> : <Upload size={16} aria-hidden="true" />}
+                                {importer.isPending ? <Spinner size="sm" /> : <Download size={16} aria-hidden="true" />}
                                 {t(importer.isPending ? 'products.import.importing' : 'products.import.title')}
                             </Button>
                         </Modal.Footer>

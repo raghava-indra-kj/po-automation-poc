@@ -53,6 +53,13 @@ class FakeAI:
         result = self.responses.pop(0)
         if isinstance(result, Exception):
             raise result
+        if isinstance(result, AIJsonResponse):
+            return result
+        if isinstance(result, dict) and isinstance(result.get("items"), list):
+            result = {
+                **result,
+                "items": [{key: value for key, value in item.items() if key != "lineNumber"} for item in result["items"]],
+            }
         return AIJsonResponse(result, "fake-provider", "model-test", f"request-{len(self.calls)}")
 
 
@@ -315,6 +322,44 @@ def test_extraction_exhaustion_marks_request_failed_and_manual_retry_restores_it
         assert all(a.error_code == "ai.invalid_schema" for a in attempts[:3])
 
 
+def test_extraction_attempts_store_unchanged_responses_and_validation_details(pipeline) -> None:
+    _engine, factory, clock, processing, storage, ingestion = pipeline
+    doc_id = ingest_file(ingestion)
+    raw_invalid = '  {  "currency" : "USD" }\n'
+    raw_malformed = '  { invalid JSON  '
+    raw_success = '  { "valid" : "original formatting" }\n'
+    valid_po = sample_po()
+    for item in valid_po["items"]:
+        del item["lineNumber"]
+    fake = FakeAI(
+        [
+            {"classification": "PO"},
+            AIJsonResponse({"currency": "USD"}, "fake", "test", raw_content=raw_invalid),
+            ProcessingFailure("ai.invalid_json", "Invalid JSON.", retryable=True, raw_ai_response=raw_malformed),
+            AIJsonResponse(valid_po, "fake", "test", raw_content=raw_success),
+        ]
+    )
+    worker = create_worker(factory, storage, processing, fake)
+    assert worker.run_once()
+    assert worker.run_once()
+    clock.advance(31)
+    assert worker.run_once()
+    clock.advance(121)
+    assert worker.run_once()
+    job = required_stage(factory, doc_id, "EXTRACT")
+    with factory() as session:
+        attempts = session.scalars(
+            select(ProcessingAttempt)
+            .where(ProcessingAttempt.job_id == job.id)
+            .order_by(ProcessingAttempt.attempt_number)
+        ).all()
+        assert [attempt.raw_ai_response for attempt in attempts] == [raw_invalid, raw_malformed, raw_success]
+        assert attempts[0].error_details["validation_errors"]
+        assert any(error["loc"] == ["currency"] for error in attempts[0].error_details["validation_errors"])
+        assert attempts[1].error_details is None
+        assert attempts[2].status == "SUCCEEDED"
+
+
 def test_missing_required_fields_are_null_with_review_warnings(pipeline) -> None:
     _engine, factory, _clock, processing, storage, ingestion = pipeline
     ingest_file(ingestion)
@@ -349,7 +394,7 @@ def test_total_mismatch_is_review_warning_not_ai_retry() -> None:
     assert not any(w["code"] == "total_mismatch" for w in matching)
 
 
-def test_duplicate_lines_and_unexpected_fields_are_rejected(pipeline) -> None:
+def test_duplicate_model_line_numbers_are_reassigned_and_unexpected_fields_are_rejected(pipeline) -> None:
     _engine, factory, _clock, processing, storage, ingestion = pipeline
     doc_id = ingest_file(ingestion)
     po = sample_po()
@@ -357,12 +402,35 @@ def test_duplicate_lines_and_unexpected_fields_are_rejected(pipeline) -> None:
     worker = create_worker(factory, storage, processing, FakeAI([{"classification": "PO"}, po]))
     assert worker.run_once() and worker.run_once()
     with factory() as session:
-        assert session.scalar(select(func.count()).select_from(PORequestItem)) == 0
-        assert required_stage(factory, doc_id, "EXTRACT").status == "RETRY_WAIT"
+        assert session.scalar(select(func.count()).select_from(PORequestItem)) == 2
+        assert required_stage(factory, doc_id, "EXTRACT").status == "SUCCEEDED"
     po = sample_po()
     po["buyer"]["injectedField"] = "yes"
     with pytest.raises(ValidationError):
         ExtractedPO.model_validate(po)
+
+
+def test_printed_line_identifiers_are_preserved_and_internal_numbers_follow_document_order(pipeline) -> None:
+    _engine, factory, _clock, processing, storage, ingestion = pipeline
+    doc_id = ingest_file(ingestion)
+    po = sample_po()
+    first = po["items"][0]
+    po["items"] = [
+        {**first, "sourceLineNumber": source}
+        for source in ("1.1", "1.10", "001", "A-03", None, "1.1")
+    ]
+    for item in po["items"]:
+        del item["lineNumber"]
+    worker = create_worker(factory, storage, processing, FakeAI([{"classification": "PO"}, po]))
+    assert worker.run_once() and worker.run_once()
+    with factory() as session:
+        items = session.scalars(
+            select(PORequestItem).where(PORequestItem.request_id == session.scalar(select(PORequest.id)))
+            .order_by(PORequestItem.line_number)
+        ).all()
+        assert [item.line_number for item in items] == [1, 2, 3, 4, 5, 6]
+        assert [item.source_line_number for item in items] == ["1.1", "1.10", "001", "A-03", None, "1.1"]
+        assert required_stage(factory, doc_id, "EXTRACT").status == "SUCCEEDED"
 
 
 def test_extraction_does_not_silently_truncate_large_document(pipeline) -> None:
@@ -472,7 +540,7 @@ def test_po_header_and_item_contracts_match_database_columns() -> None:
     from po_automation.infra.database.models.orders import PORequest, PORequestItem
 
     assert len(PO_HEADER_COLUMNS) == 20
-    assert len(PO_ITEM_COLUMNS) == 9
+    assert len(PO_ITEM_COLUMNS) == 10
     assert set(header_values(ExtractedPO.model_validate(sample_po()))) == set(PO_HEADER_COLUMNS)
     assert all(name in PORequest.__table__.columns for name in PO_HEADER_COLUMNS)
     assert all(name in PORequestItem.__table__.columns for name in PO_ITEM_COLUMNS)

@@ -11,6 +11,7 @@ import { ApiError, ApiErrorKind } from '@/infra/api/api-error';
 import type { RequestDetails } from '@/infra/api/po-automation/contracts/requests';
 import {
     acceptRequest,
+    applyProductMatches,
     checkRequestDuplicate,
     getRequest,
     rejectRequest,
@@ -18,6 +19,7 @@ import {
     resolveLine,
     saveRequest,
     suggestLineProducts,
+    suggestRequestProducts,
 } from '@/infra/api/po-automation/requests';
 import { getCustomer, listCustomerMaster } from '@/infra/api/po-automation/customer-master';
 import { getProduct, listProducts, updateProduct } from '@/infra/api/po-automation/products';
@@ -45,6 +47,8 @@ vi.mock('@/infra/api/po-automation/requests', () => ({
     resolveLine: vi.fn(),
     resolveCustomer: vi.fn(),
     suggestLineProducts: vi.fn(),
+    suggestRequestProducts: vi.fn(),
+    applyProductMatches: vi.fn(),
 }));
 
 vi.mock('@/infra/api/po-automation/customer-master', () => ({ listCustomerMaster: vi.fn(), getCustomer: vi.fn() }));
@@ -1212,6 +1216,147 @@ describe('line checks', () => {
             ...changes,
         };
     }
+
+    it('reviews one AI suggestion, searches another product and applies selected mappings together', async () => {
+        const original = fixture({
+            lineChecks: [
+                check(1, { productId: null, productMatchStatus: 'NOT_SUPPLIED', issues: ['NOT_SUPPLIED'] }),
+                check(2, { productId: null, productMatchStatus: 'NOT_SUPPLIED', issues: ['NOT_SUPPLIED'] }),
+            ],
+        });
+        vi.mocked(getRequest).mockResolvedValue(original);
+        vi.mocked(suggestRequestProducts).mockResolvedValue({
+            lines: [
+                {
+                    lineNumber: 1,
+                    sourceLineNumber: '1.1',
+                    productCode: 'HC-1N',
+                    description: 'Hair Color',
+                    issue: 'NOT_SUPPLIED',
+                    product: { id: 11, sku: 'HAIR-1', name: 'Hair product', imageUrl: null, reason: '' },
+                },
+                {
+                    lineNumber: 2,
+                    sourceLineNumber: null,
+                    productCode: 'DEV-20',
+                    description: 'Developer',
+                    issue: 'NOT_SUPPLIED',
+                    product: null,
+                },
+            ],
+        });
+        vi.mocked(listProducts).mockResolvedValue({
+            items: [
+                {
+                    id: 12,
+                    sku: 'DEV-20L',
+                    name: 'Developer 20 vol',
+                    uom: 'L',
+                    shipperSize: 5,
+                    listPrice: '300',
+                    taxRate: '18',
+                    updatedAt: '2026-10-09T09:00:00+00:00',
+                },
+            ],
+            page: 1,
+            pageSize: 20,
+            total: 1,
+            totalPages: 1,
+        });
+        vi.mocked(applyProductMatches).mockResolvedValue(fixture({ lineChecks: [check(1), check(2)] }));
+        const user = userEvent.setup();
+        renderReview();
+        await user.click(await screen.findByRole('button', { name: 'Find product matches' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Product match suggestions' });
+        expect(suggestRequestProducts).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D');
+        expect(within(dialog).getByRole('button', { name: 'Apply 1 match' })).toBeEnabled();
+        await user.click(within(dialog).getByRole('button', { name: 'Search products' }));
+        await user.click(await within(dialog).findByRole('button', { name: /Developer 20 vol/ }));
+        await user.click(within(dialog).getByRole('button', { name: 'Apply 2 matches' }));
+        await waitFor(() =>
+            expect(applyProductMatches).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', {
+                matches: [
+                    {
+                        lineNumber: 1,
+                        productId: 11,
+                        expectedProductCode: 'HC-1N',
+                        expectedDescription: 'Hair Color',
+                        expectedProductSku: 'HAIR-1',
+                        expectedProductName: 'Hair product',
+                    },
+                    {
+                        lineNumber: 2,
+                        productId: 12,
+                        expectedProductCode: 'DEV-20',
+                        expectedDescription: 'Developer',
+                        expectedProductSku: 'DEV-20L',
+                        expectedProductName: 'Developer 20 vol',
+                    },
+                ],
+            }),
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Product match suggestions' })).toBeNull());
+    });
+
+    it('applies only checked suggestions and leaves other lines unresolved', async () => {
+        vi.mocked(getRequest).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1, { productId: null, productMatchStatus: 'NOT_SUPPLIED', issues: ['NOT_SUPPLIED'] }),
+                    check(2, { productId: null, productMatchStatus: 'NOT_SUPPLIED', issues: ['NOT_SUPPLIED'] }),
+                ],
+            }),
+        );
+        vi.mocked(suggestRequestProducts).mockResolvedValue({
+            lines: [
+                {
+                    lineNumber: 1,
+                    sourceLineNumber: null,
+                    productCode: 'HC-1N',
+                    description: 'Hair Color',
+                    issue: 'NOT_SUPPLIED',
+                    product: { id: 11, sku: 'HAIR-1', name: 'Hair product', imageUrl: null, reason: '' },
+                },
+                {
+                    lineNumber: 2,
+                    sourceLineNumber: null,
+                    productCode: 'DEV-20',
+                    description: 'Developer',
+                    issue: 'NOT_SUPPLIED',
+                    product: { id: 12, sku: 'DEV-20L', name: 'Developer 20 vol', imageUrl: null, reason: '' },
+                },
+            ],
+        });
+        vi.mocked(applyProductMatches).mockResolvedValue(
+            fixture({
+                lineChecks: [
+                    check(1),
+                    check(2, { productId: null, productMatchStatus: 'NOT_SUPPLIED', issues: ['NOT_SUPPLIED'] }),
+                ],
+            }),
+        );
+        const user = userEvent.setup();
+        renderReview();
+        await user.click(await screen.findByRole('button', { name: 'Find product matches' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Product match suggestions' });
+        await user.click(within(dialog).getByRole('checkbox', { name: 'Select match for PO line 2' }));
+        await user.click(within(dialog).getByRole('button', { name: 'Apply 1 match' }));
+        await waitFor(() =>
+            expect(applyProductMatches).toHaveBeenCalledWith('REQ-7K9M2X8P4Q6D', {
+                matches: [
+                    {
+                        lineNumber: 1,
+                        productId: 11,
+                        expectedProductCode: 'HC-1N',
+                        expectedDescription: 'Hair Color',
+                        expectedProductSku: 'HAIR-1',
+                        expectedProductName: 'Hair product',
+                    },
+                ],
+            }),
+        );
+        expect(await screen.findByRole('button', { name: 'Find product matches' })).toBeVisible();
+    });
 
     it('reloads the request when Accept finds blocking issues so the fresh flags show', async () => {
         const notSupplied = check(2, {
