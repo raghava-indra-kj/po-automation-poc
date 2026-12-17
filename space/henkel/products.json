@@ -1,0 +1,354 @@
+{
+  "products": [
+    {
+      "sku": "1335884",
+      "name": "LOCTITE 243 medium-strength threadlocker, 50 mL",
+      "uom": "Bottle",
+      "unitPrice": 700,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/1335884.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Pcs",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "1367281",
+      "name": "LOCTITE 263 red high-strength threadlocker, 50 mL",
+      "uom": "Bottle",
+      "unitPrice": 850,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/1367281.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "1511183",
+      "name": "LOCTITE 263 red high-strength threadlocker, 250 mL",
+      "uom": "Bottle",
+      "unitPrice": 2550,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/1511183.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "848742",
+      "name": "LOCTITE 577 pipe thread sealant, 50 mL",
+      "uom": "Bottle",
+      "unitPrice": 710,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/848742.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "1669715",
+      "name": "LOCTITE 401 general-purpose instant adhesive, 20 g",
+      "uom": "Bottle",
+      "unitPrice": 420,
+      "taxRate": 18,
+      "shipperSize": 20,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/1669715.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 20
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 20
+        },
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "271857",
+      "name": "LOCTITE 460 low-odour instant adhesive, 20 g",
+      "uom": "Bottle",
+      "unitPrice": 2200,
+      "taxRate": 18,
+      "shipperSize": 20,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/271857.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 20
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 20
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "135462",
+      "name": "LOCTITE 454 instant adhesive gel, 20 g",
+      "uom": "Tube",
+      "unitPrice": 1200,
+      "taxRate": 18,
+      "shipperSize": 20,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/135462.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 20
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 20
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "2789092",
+      "name": "TEROSON BOND 180 TRUE PRIMERLESS windscreen adhesive, 310 mL",
+      "uom": "Cartridge",
+      "unitPrice": 400,
+      "taxRate": 18,
+      "shipperSize": 12,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/2789092.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 12
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 12
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "2969712",
+      "name": "TEROSON MS 934 clear polymer sealant, 310 mL",
+      "uom": "Cartridge",
+      "unitPrice": 1250,
+      "taxRate": 18,
+      "shipperSize": 12,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/2969712.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 12
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 12
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "446180",
+      "name": "TECHNOMELT SUPRA 100 hot-melt adhesive, 25 kg bag-in-box",
+      "uom": "KG",
+      "unitPrice": 500,
+      "taxRate": 18,
+      "shipperSize": 25,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/henkel/446180.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "BAG",
+          "factor": 25
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 500,
+          "maxQuantity": 1999,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 2000,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    }
+  ]
+}

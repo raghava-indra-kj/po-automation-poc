@@ -1,0 +1,484 @@
+{
+  "products": [
+    {
+      "sku": "NA-20061FBHI-R",
+      "name": "Digital output relay module, 16-channel, right orientation",
+      "uom": "EA",
+      "unitPrice": 2160,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/na20061fbhir.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NAAB-DI16-PI24HF/G5V2-1NO-L",
+      "name": "Digital input relay module, 16-channel, left orientation",
+      "uom": "EA",
+      "unitPrice": 2565,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/naabdi16pi24hfg5v21nol.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NA-20081FBH(G2RL)-G3",
+      "name": "Relay logic module, 8-channel, fused, G3 coating",
+      "uom": "EA",
+      "unitPrice": 1475,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/na20081fbhg2rlg3.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NA-08AI4-2W-1I1O-ISO-24-G3",
+      "name": "Isolated analog input module, 8-channel, G3 coating",
+      "uom": "EA",
+      "unitPrice": 12350,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/na08ai42w1i1oiso24g3.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "DOM10-24@A-G3",
+      "name": "Diode OR-ing module, 24 VDC / 10 A, G3 coating",
+      "uom": "EA",
+      "unitPrice": 1350,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/dom1024ag3.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NA-20081(G2RL)",
+      "name": "Relay logic module, 8-channel, without output fuse",
+      "uom": "EA",
+      "unitPrice": 850,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/na20081g2rl.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NA-UVOVMR/230VAC",
+      "name": "Under/over-voltage monitoring module, 230 VAC",
+      "uom": "EA",
+      "unitPrice": 2825,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/nauvovmr230vac.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NA-TDURTD420-24",
+      "name": "Temperature detection unit without RTD PT100 sensor",
+      "uom": "EA",
+      "unitPrice": 1800,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/natdurtd42024.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NAN-RLY-4CH-2CO-230VAC",
+      "name": "Relay board, 4-channel, 2 changeover contacts, 230 VAC",
+      "uom": "EA",
+      "unitPrice": 750,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/nanrly4ch2co230vac.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NA-20082(G2RL)",
+      "name": "Relay logic module, 8-channel, 2 changeover contacts",
+      "uom": "EA",
+      "unitPrice": 1200,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/na20082g2rl.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NA-PTL/ACS",
+      "name": "Panel tube light with on/off switch, 6 W",
+      "uom": "EA",
+      "unitPrice": 460,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/naptlacs.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "ST",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NAN-RLY-4CH-24VDC-001",
+      "name": "Relay board, 4-channel, 24 VDC",
+      "uom": "EA",
+      "unitPrice": 431,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/nanrly4ch24vdc001.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NAN-RLY-8CH-24VDC-001",
+      "name": "Relay board, 8-channel, 24 VDC",
+      "uom": "EA",
+      "unitPrice": 873,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/nanrly8ch24vdc001.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "NAN-ANN-PANEL-001",
+      "name": "Remote annunciation panel",
+      "uom": "EA",
+      "unitPrice": 5062,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/nanannpanel001.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "YDOM-430@B",
+      "name": "YDOM-430@B module",
+      "uom": "EA",
+      "unitPrice": 1000,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/ydom430b.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "YRI32ADV-224*B",
+      "name": "YRI32ADV-224*B module",
+      "uom": "EA",
+      "unitPrice": 10380,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/yri32adv224b.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    },
+    {
+      "sku": "FCSFANU-110*C",
+      "name": "FCSFANU-110*C unit",
+      "uom": "EA",
+      "unitPrice": 3865,
+      "taxRate": 18,
+      "shipperSize": 1,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/nandi-demo/fcsfanu110c.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "PC",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Each",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "items",
+          "factor": 1
+        }
+      ],
+      "discountSlabs": []
+    }
+  ]
+}

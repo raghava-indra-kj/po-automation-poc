@@ -1,0 +1,474 @@
+{
+  "products": [
+    {
+      "sku": "OFF-PAPER-A4",
+      "name": "A4 printing paper, 80 gsm, 500 sheets per ream",
+      "uom": "Ream",
+      "unitPrice": 280,
+      "taxRate": 18,
+      "shipperSize": 5,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/01_paper-a4.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Box",
+          "factor": 5
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 5
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 5
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "OFF-PEN-BLUE",
+      "name": "Ballpoint pen, blue ink",
+      "uom": "Piece",
+      "unitPrice": 10,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/02_ballpoint-pen.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pcs",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Box",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "OFF-NOTE-A5",
+      "name": "Notebook, A5, ruled",
+      "uom": "Piece",
+      "unitPrice": 60,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/03_notebook.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pcs",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Box",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "OFF-MARKER-BLK",
+      "name": "Permanent marker, black",
+      "uom": "Piece",
+      "unitPrice": 25,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/04_permanent-marker.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pcs",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Box",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "OFF-STAPLER",
+      "name": "Desktop stapler",
+      "uom": "Piece",
+      "unitPrice": 150,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/05_stapler.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pcs",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Box",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "OFF-STAPLES-1000",
+      "name": "Staple pins, box of 1,000",
+      "uom": "Box",
+      "unitPrice": 20,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/06_staples.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "OFF-CLIPS-100",
+      "name": "Paper clips, box of 100",
+      "uom": "Box",
+      "unitPrice": 30,
+      "taxRate": 18,
+      "shipperSize": 5,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/07_paper-clips.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 5
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 5
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "OFF-FOLDER-A4",
+      "name": "Document folder, A4",
+      "uom": "Piece",
+      "unitPrice": 15,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/08_document-folder.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pcs",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Box",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "OFF-TAPE-48",
+      "name": "Packing tape, 48 mm wide",
+      "uom": "Roll",
+      "unitPrice": 45,
+      "taxRate": 18,
+      "shipperSize": 6,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/09_packing-tape.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 6
+        },
+        {
+          "alternateUnit": "Box",
+          "factor": 6
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 6
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 6
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    },
+    {
+      "sku": "OFF-BOX-MED",
+      "name": "Cardboard box, medium",
+      "uom": "Piece",
+      "unitPrice": 40,
+      "taxRate": 18,
+      "shipperSize": 10,
+      "imageUrl": "https://ik.imagekit.io/raghavaindrakj/Projects/Companies/BC/POCs/po-automation/products/demo/10_cardboard-box.png",
+      "unitConversions": [
+        {
+          "alternateUnit": "EA",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pcs",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Nos",
+          "factor": 1
+        },
+        {
+          "alternateUnit": "Pack",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Box",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "CS",
+          "factor": 10
+        },
+        {
+          "alternateUnit": "Carton",
+          "factor": 10
+        }
+      ],
+      "discountSlabs": [
+        {
+          "minQuantity": 100,
+          "maxQuantity": 499,
+          "discountPct": 2
+        },
+        {
+          "minQuantity": 500,
+          "maxQuantity": null,
+          "discountPct": 4
+        }
+      ]
+    }
+  ]
+}
