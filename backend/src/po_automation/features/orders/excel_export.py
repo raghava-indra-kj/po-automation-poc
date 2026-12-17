@@ -43,6 +43,7 @@ ITEM_COLUMNS = [
     ("Tax Rate", "tax_rate", 16, RATE_FORMAT),
     ("Amount (INR)", "line_amount", 22, MONEY_FORMAT),
     ("PO Line Number", "source_line_number", 18, None),
+    ("Line Notes", "notes", 55, None),
 ]
 type ExcelValue = str | int | Decimal | date | None
 
@@ -205,7 +206,7 @@ def build_order_excel(order: OrderDetails) -> bytes:
                 _set_value(items.cell(row, column), getattr(item, field), number_format)
                 if row % 2 == 0:
                     items.cell(row, column).fill = STRIPE_FILL
-            items.row_dimensions[row].height = _text_height(item.description, 50)
+            items.row_dimensions[row].height = max(_text_height(item.description, 50), _text_height(item.notes, 50))
         items.freeze_panes = "A2"
         items.auto_filter.ref = f"A1:{get_column_letter(len(columns))}{items.max_row}"
         items.print_title_rows = "1:1"

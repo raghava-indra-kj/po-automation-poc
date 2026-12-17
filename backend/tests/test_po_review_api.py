@@ -130,10 +130,18 @@ def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
     }
     assert client.post("/api/v1/products", json=product).status_code == 201
     data = sample_po()
-    data["items"][0].update(productCode="000123", hsnCode="003505", description="=SUM(1,2)", sourceLineNumber="1.10")
+    data["items"][0].update(
+        productCode="000123",
+        hsnCode="003505",
+        description="=SUM(1,2)",
+        sourceLineNumber="1.10",
+        notes="Include test certificate",
+    )
     request_id, _ = create_request(application, data=data)
     draft_items = client.get(f"/api/v1/requests/{request_id}").json()["po"]["items"]
     assert draft_items[0]["sourceLineNumber"] == "1.10"
+    assert draft_items[0]["notes"] == "Include test certificate"
+    draft_items[0]["notes"] = "Include test certificate\nPack separately"
     assert client.patch(f"/api/v1/requests/{request_id}", json={"items": draft_items}).status_code == 200
     corrected = client.patch(
         f"/api/v1/requests/{request_id}",
@@ -153,6 +161,8 @@ def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
         session.get(PORequest, request_id).notes = "Changed draft"
     before = client.get(f"/api/v1/purchase-orders/{order_id}").json()
     assert before["po"]["items"][0]["sourceLineNumber"] == "1.10"
+    assert before["po"]["items"][0]["notes"] == "Include test certificate\nPack separately"
+    assert before["po"]["items"][1]["notes"] is None
     response = client.get(f"/api/v1/purchase-orders/{order_id}/export/excel")
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -182,7 +192,8 @@ def test_excel_exports_only_the_selected_accepted_snapshot(application) -> None:
         assert items["H2"].value == 18
         assert items["H2"].number_format == '0.####"%"'
         assert items["J2"].value == "1.10" and items["J2"].data_type == "s"
-        assert items.freeze_panes == "A2" and items.auto_filter.ref == "A1:J3"
+        assert items["K2"].value == "Include test certificate\nPack separately"
+        assert items.freeze_panes == "A2" and items.auto_filter.ref == "A1:K3"
         workbook.close()
     assert client.get(f"/api/v1/purchase-orders/{order_id}").json() == before
 

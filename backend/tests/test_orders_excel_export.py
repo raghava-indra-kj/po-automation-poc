@@ -92,7 +92,7 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
         orders = workbook["Purchase Orders"]
         items = workbook["Line Items"]
         assert orders.max_row == 22 and items.max_row == 43
-        assert orders.max_column == 23 and items.max_column == 13
+        assert orders.max_column == 23 and items.max_column == 14
         expected_order = sorted(before, key=lambda entry: (entry["createdAt"], entry["id"]), reverse=True)
         assert [row[0].value for row in list(orders.rows)[1:]] == [str(entry["id"]) for entry in expected_order]
         rows_by_id = {row[0].value: row for row in list(orders.rows)[1:]}
@@ -123,7 +123,7 @@ def test_bulk_export_contains_all_pages_and_only_accepted_snapshots(application,
         ]:
             assert fields[label].value == (float(po["totals"][key]) if po["totals"][key] is not None else None)
         assert orders.freeze_panes == "C2" and orders.auto_filter.ref == "A1:W22"
-        assert items.freeze_panes == "D2" and items.auto_filter.ref == "A1:M43"
+        assert items.freeze_panes == "D2" and items.auto_filter.ref == "A1:N43"
         assert not orders.sheet_view.showGridLines and not items.sheet_view.showGridLines
         assert orders["A1"].fill.fgColor.rgb == "00153A5B"
         assert orders["A1"].font.color.rgb == "00FFFFFF" and orders["A1"].font.bold

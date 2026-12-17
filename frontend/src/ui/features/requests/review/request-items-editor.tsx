@@ -50,6 +50,7 @@ export const itemFieldConfig: {
 }[] = [
     { key: 'sourceLineNumber', titleKey: 'review.items.sourceLineNumber', maxLength: 100 },
     { key: 'description', titleKey: 'review.items.description', maxLength: 10000, required: true },
+    { key: 'notes', titleKey: 'review.items.notes', kind: 'multiline', maxLength: 10000 },
     { key: 'productCode', titleKey: 'review.items.productCode', maxLength: 100, required: true },
     { key: 'hsnCode', titleKey: 'review.items.hsnCode', maxLength: 20 },
     { key: 'quantity', titleKey: 'review.items.quantity', kind: 'decimal', required: true },
@@ -169,7 +170,7 @@ export function RequestItemsEditor({
                                     isReadOnly || (LOCKED_WHEN_FLAGGED.has(key) && isFlagged(selected.lineNumber))
                                 }
                                 displayValue={displayValue || config.calculated}
-                                className={key === 'description' ? 'po-review-field-wide' : undefined}
+                                className={key === 'description' || key === 'notes' ? 'po-review-field-wide' : undefined}
                                 onChange={(next) => updateField(key, next)}
                                 error={errors[path]}
                             />

@@ -142,6 +142,7 @@ function reviewDecimal(places: number, digits = 18) {
 const itemPatchSchema = z.strictObject({
     lineNumber: z.number().int().min(1),
     sourceLineNumber: z.string().max(100).nullable().optional(),
+    notes: z.string().max(10000).nullable().optional(),
     productCode: z.string().max(100).nullable().optional(),
     description: z.string().max(10000).nullable().optional(),
     hsnCode: z.string().max(20).nullable().optional(),

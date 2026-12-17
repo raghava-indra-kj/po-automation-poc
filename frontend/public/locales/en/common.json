@@ -475,6 +475,7 @@
         "items": {
             "tableLabel": "Purchase order line items",
             "sourceLineNumber": "PO line number",
+            "notes": "Line notes",
             "sourceLineLabel": "PO line {{number}}",
             "count": "{{count}} item",
             "count_other": "{{count}} items",
@@ -964,6 +965,7 @@
                 "taxRate": "Tax Rate",
                 "amount": "Amount",
                 "productCode": "Code",
+                "notes": "Line notes",
                 "hsn": "HSN",
                 "count": "{{count}} item",
                 "count_other": "{{count}} items",

@@ -60,6 +60,7 @@ HEADER_FIELDS = {
 ITEM_FIELDS = {
     "line_number",
     "source_line_number",
+    "notes",
     "product_code",
     "description",
     "hsn_code",
@@ -83,7 +84,7 @@ def test_fixed_header_and_item_shapes_agree_between_draft_and_confirmed() -> Non
     confirmed_items = set(Base.metadata.tables["purchase_order_items"].c.keys())
 
     assert len(HEADER_FIELDS) == 20
-    assert len(ITEM_FIELDS) == 10
+    assert len(ITEM_FIELDS) == 11
     assert HEADER_FIELDS.issubset(requests)
     assert HEADER_FIELDS.issubset(confirmed)
     assert ITEM_FIELDS.issubset(draft_items)

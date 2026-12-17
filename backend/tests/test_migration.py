@@ -92,7 +92,8 @@ def test_initial_migration_has_reverse_downgrade() -> None:
     config = Config(str(ROOT / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
     revision = script.get_current_head()
-    assert revision == "0027_app_settings"
+    assert revision == "0028_line_notes"
+    assert script.get_revision("0028_line_notes").down_revision == "0027_app_settings"
     assert script.get_revision("0027_app_settings").down_revision == "0026_source_line_number"
     assert script.get_revision("0026_source_line_number").down_revision == "0025_raw_ai_response"
     assert script.get_revision("0025_raw_ai_response").down_revision == "0024_product_image_urls"

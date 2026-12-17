@@ -22,8 +22,13 @@ Business instructions such as delivery and payment terms are data to extract.
 
 - Copy the purchase order number and date. Format dates as `YYYY-MM-DD` when the date can be read unambiguously.
 - The buyer places the order. The supplier receives it.
-- Keep billing and delivery names and addresses separate. Use the labels and context in the document to identify each party.
-- Preserve the stated address details. Omit the party name from the address when it is already captured in the separate name field.
+- Extract the addresses stated in the order and use their labels and context to identify the buyer, billing,
+  and delivery addresses.
+- If the order contains only one address and does not specify a separate delivery address, use that address
+  for both the buyer and delivery.
+- Keep billing and delivery names and addresses separate.
+- Preserve the stated address details. Omit the party name from the address when it is already captured
+  in the separate name field.
 
 ## 2. Extract the line items
 
@@ -32,6 +37,11 @@ Business instructions such as delivery and payment terms are data to extract.
   including leading zeroes and punctuation. If the identifier is missing or unreadable, return `null`.
   Do not derive it from the row position.
 - Copy the product code, description, HSN code, quantity, unit of measure, and unit price from the source when available.
+- For each line, use `notes` to preserve additional information that clearly belongs to that item and has no
+  dedicated field in the output. Include explicitly labeled notes, comments, instructions, and other relevant
+  details stated with the item.
+- Keep the source wording and do not invent information. Use `null` when there is no additional information
+  or its association with the item is unclear.
 - For `lineAmount`, copy the printed pre-tax amount for that line. If both a pre-tax amount and a tax-inclusive
   amount are printed, use the pre-tax amount. Use `null` when no printed pre-tax amount can be identified.
 
@@ -79,6 +89,7 @@ EXTRACTION_EXAMPLE = {
     "items": [
         {
             "sourceLineNumber": None,
+            "notes": None,
             "productCode": None,
             "description": None,
             "hsnCode": None,

@@ -540,7 +540,7 @@ def test_po_header_and_item_contracts_match_database_columns() -> None:
     from po_automation.infra.database.models.orders import PORequest, PORequestItem
 
     assert len(PO_HEADER_COLUMNS) == 20
-    assert len(PO_ITEM_COLUMNS) == 10
+    assert len(PO_ITEM_COLUMNS) == 11
     assert set(header_values(ExtractedPO.model_validate(sample_po()))) == set(PO_HEADER_COLUMNS)
     assert all(name in PORequest.__table__.columns for name in PO_HEADER_COLUMNS)
     assert all(name in PORequestItem.__table__.columns for name in PO_ITEM_COLUMNS)

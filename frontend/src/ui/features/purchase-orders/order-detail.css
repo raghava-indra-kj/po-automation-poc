@@ -195,6 +195,10 @@
     font-size: 10.5px;
     line-height: 1.4;
 }
+.po-order-detail-line-notes {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
 .po-order-detail-product-meta {
     display: flex;
     flex-wrap: wrap;

@@ -37,6 +37,11 @@ export function OrderItemsTable({ items }: OrderItemsTableProps) {
                                 <Table.Cell>
                                     <div className="po-order-detail-product">
                                         <strong>{item.description || '—'}</strong>
+                                        {item.notes && (
+                                            <span className="po-order-detail-line-notes">
+                                                {t('orders.detail.items.notes')}: {item.notes}
+                                            </span>
+                                        )}
                                         <span>
                                             {t('orders.detail.items.productCode')}: {item.productCode || '—'}
                                         </span>

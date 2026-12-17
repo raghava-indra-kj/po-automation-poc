@@ -100,6 +100,7 @@ export function validateReviewPatch(
 export function newReviewItem(items: POItem[]): POItem {
     return {
         lineNumber: Math.max(0, ...items.map((item) => item.lineNumber)) + 1,
+        notes: null,
         productCode: null,
         description: null,
         hsnCode: null,

@@ -75,6 +75,7 @@ class ReviewItem(ApiSchema):
 
     line_number: int = Field(ge=1, le=2_147_483_647)
     source_line_number: str | None = Field(default=None, max_length=100)
+    notes: str | None = Field(default=None, max_length=10000)
     product_code: str | None = Field(default=None, max_length=100)
     description: str | None = Field(default=None, max_length=10000)
     hsn_code: str | None = Field(default=None, max_length=20)
@@ -85,7 +86,7 @@ class ReviewItem(ApiSchema):
     # Read-only: the server calculates it. Accepted so a line read from a response can be sent back unchanged.
     line_amount: Decimal | None = Field(default=None, exclude=True)
 
-    @field_validator("source_line_number", "product_code", "description", "hsn_code", "uom")
+    @field_validator("source_line_number", "product_code", "description", "hsn_code", "uom", "notes")
     @classmethod
     def strip_text(cls, value: str | None) -> str | None:
         return value.strip() or None if value is not None else None

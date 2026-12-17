@@ -631,6 +631,9 @@ describe('request review workspace', () => {
         await screen.findByRole('heading', { name: 'Purchase Order' });
         expect(screen.queryByRole('textbox', { name: /^Quantity/ })).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Show details for line 1' }));
+        fireEvent.change(screen.getByRole('textbox', { name: 'Line notes' }), {
+            target: { value: 'Include a test certificate' },
+        });
         fireEvent.change(screen.getByRole('textbox', { name: /^Quantity/ }), { target: { value: '4.000' } });
         await user.click(screen.getByRole('button', { name: 'Show details for line 2' }));
         expect(screen.queryByRole('region', { name: 'Details for line 1' })).not.toBeInTheDocument();
@@ -644,7 +647,7 @@ describe('request review workspace', () => {
         // Line amounts are calculated by the server, so they are not sent.
         const [first, second] = clonePO(fixture().po).items.map(({ lineAmount: _calculated, ...item }) => item);
         expect(vi.mocked(saveRequest).mock.calls[0][1].items).toEqual([
-            { ...first, quantity: '4.000' },
+            { ...first, quantity: '4.000', notes: 'Include a test certificate' },
             { ...second, quantity: '8.000' },
         ]);
     });

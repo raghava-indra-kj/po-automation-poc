@@ -49,6 +49,7 @@ class POItemMixin:
 
     line_number: Mapped[int] = mapped_column(UNSIGNED_INT, nullable=False)
     source_line_number: Mapped[str | None] = mapped_column(String(100))
+    notes: Mapped[str | None] = mapped_column(Text)
     product_code: Mapped[str | None] = mapped_column(String(100))
     description: Mapped[str | None] = mapped_column(Text)
     hsn_code: Mapped[str | None] = mapped_column(String(20))

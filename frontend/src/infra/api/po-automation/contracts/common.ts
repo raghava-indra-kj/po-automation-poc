@@ -53,6 +53,7 @@ export const totalsSchema = z.strictObject({
 export const poItemSchema = z.strictObject({
     lineNumber: z.number().int().min(1),
     sourceLineNumber: z.string().nullable().optional(),
+    notes: z.string().nullable().optional(),
     productCode: z.string().nullable(),
     description: z.string().nullable(),
     hsnCode: z.string().nullable(),
